@@ -111,11 +111,635 @@
    "bytes": 12988838,
    "sha256": "c2ee8f93098a1f4a4a4ca766364fed91339b98bdc8b82b843c80b127a63aa6a6"
   },
+  "frentes.csv": {
+   "url": "https://dadosabertos.camara.leg.br/arquivos/frentes/csv/frentes.csv",
+   "capturado_em": "2026-12-28T14:00:57Z",
+   "bytes": 1441274,
+   "sha256": "383e0955b57ca90cd474187b58eeec7e3c498cbee518a6766f4866842b021481"
+  },
+  "frentesDeputados.csv": {
+   "url": "https://dadosabertos.camara.leg.br/arquivos/frentesDeputados/csv/frentesDeputados.csv",
+   "capturado_em": "2026-12-28T14:01:04Z",
+   "bytes": 98474147,
+   "sha256": "e7a36aea5ac20748d5bce0438a5e5cb656d77a31ae799255e9de56c376e7290c"
+  },
   "legislaturas.csv": {
    "url": "https://dadosabertos.camara.leg.br/arquivos/legislaturas/csv/legislaturas.csv",
    "capturado_em": "2026-12-28T13:19:38Z",
    "bytes": 5843,
    "sha256": "3a48fe1cc2d666796083e48f96b529c045dc13a78d734859fd2b322d6fe49b95"
+  },
+  "orgaos.csv": {
+   "url": "https://dadosabertos.camara.leg.br/arquivos/orgaos/csv/orgaos.csv",
+   "capturado_em": "2026-12-28T14:00:57Z",
+   "bytes": 1734647,
+   "sha256": "1aa8a831b5e3752125403d65ed092d2016c7755ef8170988386187d886bb3b24"
+  },
+  "orgaosDeputados-L56.csv": {
+   "url": "https://dadosabertos.camara.leg.br/arquivos/orgaosDeputados/csv/orgaosDeputados-L56.csv",
+   "capturado_em": "2026-12-28T14:00:58Z",
+   "bytes": 5547974,
+   "sha256": "114ee5c86c3cbbc01c570f38246dcf33a8948e5991ad1a7b218346ad064596b6"
+  },
+  "orgaosDeputados-L57.csv": {
+   "url": "https://dadosabertos.camara.leg.br/arquivos/orgaosDeputados/csv/orgaosDeputados-L57.csv",
+   "capturado_em": "2026-12-28T14:00:58Z",
+   "bytes": 4575258,
+   "sha256": "d1c01fb5b9b3421779b9b296a0f86fda9d1edca615412c85348024913e69e0ef"
+  },
+  "proposicoes-1994.csv": {
+   "url": "https://dadosabertos.camara.leg.br/arquivos/proposicoes/csv/proposicoes-1994.csv",
+   "capturado_em": "2026-12-28T14:04:00Z",
+   "bytes": 1934185,
+   "sha256": "7661afae1439f7a20addfe4849c5b617190505f9d3576f078ee2315a98b9e25b"
+  },
+  "proposicoes-1995.csv": {
+   "url": "https://dadosabertos.camara.leg.br/arquivos/proposicoes/csv/proposicoes-1995.csv",
+   "capturado_em": "2026-12-28T14:04:01Z",
+   "bytes": 4914946,
+   "sha256": "dcc44cf632bfa8bf305be457853f519927eeeb4a1b6cdd6b09d74f8d458b198d"
+  },
+  "proposicoes-1996.csv": {
+   "url": "https://dadosabertos.camara.leg.br/arquivos/proposicoes/csv/proposicoes-1996.csv",
+   "capturado_em": "2026-12-28T14:04:02Z",
+   "bytes": 3576424,
+   "sha256": "8935def28e8907afe552eb90792b813d7e369815da462ca117c264657aacb59c"
+  },
+  "proposicoes-1997.csv": {
+   "url": "https://dadosabertos.camara.leg.br/arquivos/proposicoes/csv/proposicoes-1997.csv",
+   "capturado_em": "2026-12-28T14:04:03Z",
+   "bytes": 4310968,
+   "sha256": "a6c2fe59e6c4989074ee73bdeb0c34eb4f1ae2aaa58f88a4d9cb82f94fc5f6a6"
+  },
+  "proposicoes-1998.csv": {
+   "url": "https://dadosabertos.camara.leg.br/arquivos/proposicoes/csv/proposicoes-1998.csv",
+   "capturado_em": "2026-12-28T14:04:05Z",
+   "bytes": 3011954,
+   "sha256": "178fd2d7e01a15106107669c9c10051ba6a9fe64f1368ce8ac1fc65db55e1b9c"
+  },
+  "proposicoes-1999.csv": {
+   "url": "https://dadosabertos.camara.leg.br/arquivos/proposicoes/csv/proposicoes-1999.csv",
+   "capturado_em": "2026-12-28T14:04:06Z",
+   "bytes": 6628275,
+   "sha256": "02c5b98a483583d74c9732e3b105a97d6543f99cd1ce4c9760edee2d680b1220"
+  },
+  "proposicoes-2000.csv": {
+   "url": "https://dadosabertos.camara.leg.br/arquivos/proposicoes/csv/proposicoes-2000.csv",
+   "capturado_em": "2026-12-28T14:04:08Z",
+   "bytes": 6847960,
+   "sha256": "a857e576d5e461a121d6205356ad560c61b32d6bad6a31c545f7d3ca760cc47f"
+  },
+  "proposicoes-2001.csv": {
+   "url": "https://dadosabertos.camara.leg.br/arquivos/proposicoes/csv/proposicoes-2001.csv",
+   "capturado_em": "2026-12-28T14:04:10Z",
+   "bytes": 11636431,
+   "sha256": "404ed7d8a90bc05be3fbce79d6ee75baf704513c5ecc1a99393bd005ef7cc830"
+  },
+  "proposicoes-2002.csv": {
+   "url": "https://dadosabertos.camara.leg.br/arquivos/proposicoes/csv/proposicoes-2002.csv",
+   "capturado_em": "2026-12-28T14:04:12Z",
+   "bytes": 13905973,
+   "sha256": "da8ce3b28194bfb14bd027806993369fc1705ea6aac0b7f184b8d2b67c816d11"
+  },
+  "proposicoes-2003.csv": {
+   "url": "https://dadosabertos.camara.leg.br/arquivos/proposicoes/csv/proposicoes-2003.csv",
+   "capturado_em": "2026-12-28T14:04:15Z",
+   "bytes": 26470135,
+   "sha256": "3ccdfe1348e8378d03b9f9bf82f036293d86542c78f7e41c6bb4a3231d3b08d7"
+  },
+  "proposicoes-2004.csv": {
+   "url": "https://dadosabertos.camara.leg.br/arquivos/proposicoes/csv/proposicoes-2004.csv",
+   "capturado_em": "2026-12-28T14:04:16Z",
+   "bytes": 20141566,
+   "sha256": "847cf542c2032d13e3422dde76eecc332f719066e62c98a75cabce195e349560"
+  },
+  "proposicoes-2005.csv": {
+   "url": "https://dadosabertos.camara.leg.br/arquivos/proposicoes/csv/proposicoes-2005.csv",
+   "capturado_em": "2026-12-28T14:04:38Z",
+   "bytes": 22246866,
+   "sha256": "2eaaaabf4b6d0bd052250d00304b26f2a030c26e7db7d6299710686d6ee6ca91"
+  },
+  "proposicoes-2006.csv": {
+   "url": "https://dadosabertos.camara.leg.br/arquivos/proposicoes/csv/proposicoes-2006.csv",
+   "capturado_em": "2026-12-28T14:04:22Z",
+   "bytes": 17807079,
+   "sha256": "baab09f187ccb7b3d4b75434ba57010f389a590763833fdd853f7ba54f9f5db0"
+  },
+  "proposicoes-2007.csv": {
+   "url": "https://dadosabertos.camara.leg.br/arquivos/proposicoes/csv/proposicoes-2007.csv",
+   "capturado_em": "2026-12-28T14:04:25Z",
+   "bytes": 27558768,
+   "sha256": "f9ed92604cf07528ffb7343f77e162ca630dbd5f2be0d02a9195c86fed2ba31f"
+  },
+  "proposicoes-2008.csv": {
+   "url": "https://dadosabertos.camara.leg.br/arquivos/proposicoes/csv/proposicoes-2008.csv",
+   "capturado_em": "2026-12-28T14:04:29Z",
+   "bytes": 25072785,
+   "sha256": "d8ed92ddf807c03d491b509402265240f1d74d1d57badd1cf7588ed87123fedd"
+  },
+  "proposicoes-2009.csv": {
+   "url": "https://dadosabertos.camara.leg.br/arquivos/proposicoes/csv/proposicoes-2009.csv",
+   "capturado_em": "2026-12-28T14:04:33Z",
+   "bytes": 26975217,
+   "sha256": "97619b2c112b8201eb185dbf76d577c755835382647546dd0e8c432894203835"
+  },
+  "proposicoes-2010.csv": {
+   "url": "https://dadosabertos.camara.leg.br/arquivos/proposicoes/csv/proposicoes-2010.csv",
+   "capturado_em": "2026-12-28T14:04:35Z",
+   "bytes": 15880066,
+   "sha256": "633ffb3bb57af1d2e908953289580fcaac4988199241a57be20283a8446517a4"
+  },
+  "proposicoes-2011.csv": {
+   "url": "https://dadosabertos.camara.leg.br/arquivos/proposicoes/csv/proposicoes-2011.csv",
+   "capturado_em": "2026-12-28T14:04:39Z",
+   "bytes": 28564670,
+   "sha256": "296af08833978c4024f8621768181618794765fa200e76f73404bffec29ab573"
+  },
+  "proposicoes-2012.csv": {
+   "url": "https://dadosabertos.camara.leg.br/arquivos/proposicoes/csv/proposicoes-2012.csv",
+   "capturado_em": "2026-12-28T14:04:41Z",
+   "bytes": 19574899,
+   "sha256": "918f912e50ea1d5d396fa7fe98952d3560de9b860376a2e0b6aa42b619c5b98e"
+  },
+  "proposicoes-2013.csv": {
+   "url": "https://dadosabertos.camara.leg.br/arquivos/proposicoes/csv/proposicoes-2013.csv",
+   "capturado_em": "2026-12-28T14:04:43Z",
+   "bytes": 24318576,
+   "sha256": "2a52ec3f1795386ff09cab8d901a59bd359e5fbc165c5ae1f5161b13293d864c"
+  },
+  "proposicoes-2014.csv": {
+   "url": "https://dadosabertos.camara.leg.br/arquivos/proposicoes/csv/proposicoes-2014.csv",
+   "capturado_em": "2026-12-28T14:04:45Z",
+   "bytes": 14577470,
+   "sha256": "9b8ccabaf7bd34259f66e3fc8e9bbb8d2abc8f249d7cd21636688f08303aae47"
+  },
+  "proposicoes-2015.csv": {
+   "url": "https://dadosabertos.camara.leg.br/arquivos/proposicoes/csv/proposicoes-2015.csv",
+   "capturado_em": "2026-12-28T14:04:48Z",
+   "bytes": 34129497,
+   "sha256": "b860d04a77ab0ce6b6c1897ec793078288187828371ad40c2413c498c6703bb2"
+  },
+  "proposicoes-2016.csv": {
+   "url": "https://dadosabertos.camara.leg.br/arquivos/proposicoes/csv/proposicoes-2016.csv",
+   "capturado_em": "2026-12-28T14:04:49Z",
+   "bytes": 21338356,
+   "sha256": "b2e2ad73a95cd04de45a549628360cd27ec1b2363a03c4be4553cc97bf828709"
+  },
+  "proposicoes-2017.csv": {
+   "url": "https://dadosabertos.camara.leg.br/arquivos/proposicoes/csv/proposicoes-2017.csv",
+   "capturado_em": "2026-12-28T14:04:52Z",
+   "bytes": 27630836,
+   "sha256": "02afd4de5523971e86f02fb3b701d8aea29c9ed9965709c7c9134f20fa131571"
+  },
+  "proposicoes-2018.csv": {
+   "url": "https://dadosabertos.camara.leg.br/arquivos/proposicoes/csv/proposicoes-2018.csv",
+   "capturado_em": "2026-12-28T14:04:53Z",
+   "bytes": 16143479,
+   "sha256": "d6d56f145003ae2042965a9205e06ce64ded7dc3e3ebfe8c225a78302e841f97"
+  },
+  "proposicoes-2019.csv": {
+   "url": "https://dadosabertos.camara.leg.br/arquivos/proposicoes/csv/proposicoes-2019.csv",
+   "capturado_em": "2026-12-28T14:00:37Z",
+   "bytes": 33477502,
+   "sha256": "2c264f7761c8b58fc181a674f5b93bbd765509939d09287c6aedacad8aca182d"
+  },
+  "proposicoes-2020.csv": {
+   "url": "https://dadosabertos.camara.leg.br/arquivos/proposicoes/csv/proposicoes-2020.csv",
+   "capturado_em": "2026-12-28T14:00:36Z",
+   "bytes": 25285101,
+   "sha256": "17e8365733a202c95075dcdb5401dfa29ee215bb8db0347721cd93738a6b5b76"
+  },
+  "proposicoes-2021.csv": {
+   "url": "https://dadosabertos.camara.leg.br/arquivos/proposicoes/csv/proposicoes-2021.csv",
+   "capturado_em": "2026-12-28T14:00:38Z",
+   "bytes": 34611248,
+   "sha256": "a1105b658c18c9c899e2f605b66724fe475b3a15c1adb68b036b2006315a2f76"
+  },
+  "proposicoes-2022.csv": {
+   "url": "https://dadosabertos.camara.leg.br/arquivos/proposicoes/csv/proposicoes-2022.csv",
+   "capturado_em": "2026-12-28T14:00:50Z",
+   "bytes": 23244996,
+   "sha256": "bccdab0a471fab19fc980aea74b7637f9fba983c514447f0fbba3c7873f67d7d"
+  },
+  "proposicoes-2023.csv": {
+   "url": "https://dadosabertos.camara.leg.br/arquivos/proposicoes/csv/proposicoes-2023.csv",
+   "capturado_em": "2026-12-28T14:00:41Z",
+   "bytes": 52307206,
+   "sha256": "d7f6e602534f099e889a23443d058d2abeec555c7ce56498f416d38fbc2f81a4"
+  },
+  "proposicoes-2024.csv": {
+   "url": "https://dadosabertos.camara.leg.br/arquivos/proposicoes/csv/proposicoes-2024.csv",
+   "capturado_em": "2026-12-28T14:00:42Z",
+   "bytes": 53126065,
+   "sha256": "96ec1bbb0079c4631813a67269e4feb808d36c799c1bfdbbd31796c7c645fa09"
+  },
+  "proposicoes-2025.csv": {
+   "url": "https://dadosabertos.camara.leg.br/arquivos/proposicoes/csv/proposicoes-2025.csv",
+   "capturado_em": "2026-12-28T14:00:48Z",
+   "bytes": 90313492,
+   "sha256": "4e67ea226d398e8f30bd4df9212296d9191effe7bca4efa86c99262cbf0d4501"
+  },
+  "proposicoes-2026.csv": {
+   "url": "https://dadosabertos.camara.leg.br/arquivos/proposicoes/csv/proposicoes-2026.csv",
+   "capturado_em": "2026-12-28T14:00:46Z",
+   "bytes": 54032033,
+   "sha256": "4d8ac07d88813b3faa4d3d2e165f3a3b5f9f7f450a9ddb0184cc8e5c3353b14c"
+  },
+  "proposicoesAutores-1994.csv": {
+   "url": "https://dadosabertos.camara.leg.br/arquivos/proposicoesAutores/csv/proposicoesAutores-1994.csv",
+   "capturado_em": "2026-12-28T14:03:59Z",
+   "bytes": 524964,
+   "sha256": "792654474639abdb469d9d2e8436d1a7c15b0248bd45afbe9eb646125452fbcc"
+  },
+  "proposicoesAutores-1995.csv": {
+   "url": "https://dadosabertos.camara.leg.br/arquivos/proposicoesAutores/csv/proposicoesAutores-1995.csv",
+   "capturado_em": "2026-12-28T14:04:01Z",
+   "bytes": 1311477,
+   "sha256": "342e642bffce0bc8e13e9fc59b65751fee7629af8430adee172b5537c97fc31f"
+  },
+  "proposicoesAutores-1996.csv": {
+   "url": "https://dadosabertos.camara.leg.br/arquivos/proposicoesAutores/csv/proposicoesAutores-1996.csv",
+   "capturado_em": "2026-12-28T14:04:02Z",
+   "bytes": 922049,
+   "sha256": "672b9ecc15eadea7beb1f7699de19fbe2f360386a4990abdafaccfc4ff963fae"
+  },
+  "proposicoesAutores-1997.csv": {
+   "url": "https://dadosabertos.camara.leg.br/arquivos/proposicoesAutores/csv/proposicoesAutores-1997.csv",
+   "capturado_em": "2026-12-28T14:04:03Z",
+   "bytes": 1133180,
+   "sha256": "29dc5d922f5aec4b034e9e1f3bfcf305defd43ae6b48abe5fd8596edc5dc05b5"
+  },
+  "proposicoesAutores-1998.csv": {
+   "url": "https://dadosabertos.camara.leg.br/arquivos/proposicoesAutores/csv/proposicoesAutores-1998.csv",
+   "capturado_em": "2026-12-28T14:04:05Z",
+   "bytes": 904547,
+   "sha256": "2191b75711612ff5e8d513dee5c00d3ca807768db5543bb50f0eee85f39a8810"
+  },
+  "proposicoesAutores-1999.csv": {
+   "url": "https://dadosabertos.camara.leg.br/arquivos/proposicoesAutores/csv/proposicoesAutores-1999.csv",
+   "capturado_em": "2026-12-28T14:04:06Z",
+   "bytes": 2377923,
+   "sha256": "fcd565532fac57ab1dfddb35baef98916924d8fb2f30305f0366c802aef34144"
+  },
+  "proposicoesAutores-2000.csv": {
+   "url": "https://dadosabertos.camara.leg.br/arquivos/proposicoesAutores/csv/proposicoesAutores-2000.csv",
+   "capturado_em": "2026-12-28T14:04:07Z",
+   "bytes": 2541074,
+   "sha256": "bbaf72cce7f917b89418ce05e714a2cfa417a4ea9260b6a6864248f447d0a55e"
+  },
+  "proposicoesAutores-2001.csv": {
+   "url": "https://dadosabertos.camara.leg.br/arquivos/proposicoesAutores/csv/proposicoesAutores-2001.csv",
+   "capturado_em": "2026-12-28T14:04:09Z",
+   "bytes": 4745382,
+   "sha256": "3844a611a2c3b9174240b41d40825c60c7e75066326f9fca485724701403eae9"
+  },
+  "proposicoesAutores-2002.csv": {
+   "url": "https://dadosabertos.camara.leg.br/arquivos/proposicoesAutores/csv/proposicoesAutores-2002.csv",
+   "capturado_em": "2026-12-28T14:04:12Z",
+   "bytes": 6180144,
+   "sha256": "d794ccdf1988878f817745fa952ba6c77c3c4e86b83c2ec74c9d6651d58308da"
+  },
+  "proposicoesAutores-2003.csv": {
+   "url": "https://dadosabertos.camara.leg.br/arquivos/proposicoesAutores/csv/proposicoesAutores-2003.csv",
+   "capturado_em": "2026-12-28T14:04:17Z",
+   "bytes": 56768278,
+   "sha256": "a556bb8a678f7d2857b6044978a58fbe0fb47a6fb7386be50187d236ceaabcfd"
+  },
+  "proposicoesAutores-2004.csv": {
+   "url": "https://dadosabertos.camara.leg.br/arquivos/proposicoesAutores/csv/proposicoesAutores-2004.csv",
+   "capturado_em": "2026-12-28T14:04:17Z",
+   "bytes": 19450950,
+   "sha256": "b95379d02ae59c7103e0acea1306d589254e5c5ec85f93fb31c11ba7508a7cb3"
+  },
+  "proposicoesAutores-2005.csv": {
+   "url": "https://dadosabertos.camara.leg.br/arquivos/proposicoesAutores/csv/proposicoesAutores-2005.csv",
+   "capturado_em": "2026-12-28T14:04:20Z",
+   "bytes": 19148894,
+   "sha256": "78e6e462d49a541f11d6bfc3c020c8317a40aa4413e8fac3348aff4d538cdb45"
+  },
+  "proposicoesAutores-2006.csv": {
+   "url": "https://dadosabertos.camara.leg.br/arquivos/proposicoesAutores/csv/proposicoesAutores-2006.csv",
+   "capturado_em": "2026-12-28T14:04:22Z",
+   "bytes": 12115692,
+   "sha256": "f8706c473f19ad8cf8cd8be2f46f6e8f631ce88f6035b16911c578b39dc8674a"
+  },
+  "proposicoesAutores-2007.csv": {
+   "url": "https://dadosabertos.camara.leg.br/arquivos/proposicoesAutores/csv/proposicoesAutores-2007.csv",
+   "capturado_em": "2026-12-28T14:04:25Z",
+   "bytes": 13682560,
+   "sha256": "e6d7614f554b2c1f083cab10c9e925df4ebf45d963f2c15144e68a6749bd7738"
+  },
+  "proposicoesAutores-2008.csv": {
+   "url": "https://dadosabertos.camara.leg.br/arquivos/proposicoesAutores/csv/proposicoesAutores-2008.csv",
+   "capturado_em": "2026-12-28T14:04:30Z",
+   "bytes": 33118143,
+   "sha256": "339f8817baf4a9fd17a14b5f71ad9f5beb2406edec846874dc32aada50825afd"
+  },
+  "proposicoesAutores-2009.csv": {
+   "url": "https://dadosabertos.camara.leg.br/arquivos/proposicoesAutores/csv/proposicoesAutores-2009.csv",
+   "capturado_em": "2026-12-28T14:04:32Z",
+   "bytes": 11111578,
+   "sha256": "6d5fbc09ba9b73d763c3da5c0941ceb5f8968cabb106aff91bc45c95d1930c31"
+  },
+  "proposicoesAutores-2010.csv": {
+   "url": "https://dadosabertos.camara.leg.br/arquivos/proposicoesAutores/csv/proposicoesAutores-2010.csv",
+   "capturado_em": "2026-12-28T14:04:35Z",
+   "bytes": 5510681,
+   "sha256": "27a9b00ec61eb49fea93466b3af1d019279de618ab3e2902a4a65a929686f469"
+  },
+  "proposicoesAutores-2011.csv": {
+   "url": "https://dadosabertos.camara.leg.br/arquivos/proposicoesAutores/csv/proposicoesAutores-2011.csv",
+   "capturado_em": "2026-12-28T14:04:38Z",
+   "bytes": 10148271,
+   "sha256": "d2d47fe23e5d90594423ca0ff425ed295a2b2e68718c296ad9e50938bac53b94"
+  },
+  "proposicoesAutores-2012.csv": {
+   "url": "https://dadosabertos.camara.leg.br/arquivos/proposicoesAutores/csv/proposicoesAutores-2012.csv",
+   "capturado_em": "2026-12-28T14:04:40Z",
+   "bytes": 7078409,
+   "sha256": "687942cf307d689060521b7fb7cb8638c18bf52fe9762d28132bcb88c20fe6bc"
+  },
+  "proposicoesAutores-2013.csv": {
+   "url": "https://dadosabertos.camara.leg.br/arquivos/proposicoesAutores/csv/proposicoesAutores-2013.csv",
+   "capturado_em": "2026-12-28T14:04:43Z",
+   "bytes": 10910571,
+   "sha256": "faa43af8db5ce76d176f1b774d7fc499264f3536e9c280271c1e34adaffacb9b"
+  },
+  "proposicoesAutores-2014.csv": {
+   "url": "https://dadosabertos.camara.leg.br/arquivos/proposicoesAutores/csv/proposicoesAutores-2014.csv",
+   "capturado_em": "2026-12-28T14:04:44Z",
+   "bytes": 5421467,
+   "sha256": "207c161263d3f8c1e2a350bf64bedfed208190edf393e520152e3cd4f9851b0d"
+  },
+  "proposicoesAutores-2015.csv": {
+   "url": "https://dadosabertos.camara.leg.br/arquivos/proposicoesAutores/csv/proposicoesAutores-2015.csv",
+   "capturado_em": "2026-12-28T14:04:47Z",
+   "bytes": 14375488,
+   "sha256": "ec32e5bc75cef79107fafa0a914ee115b4313e9be91dccba1da1b6d1cbf30bb6"
+  },
+  "proposicoesAutores-2016.csv": {
+   "url": "https://dadosabertos.camara.leg.br/arquivos/proposicoesAutores/csv/proposicoesAutores-2016.csv",
+   "capturado_em": "2026-12-28T14:04:49Z",
+   "bytes": 8759412,
+   "sha256": "eb068fa818455105d0002daf8d18a4acefc65d2d4c731fe6ec559998f89e0eb5"
+  },
+  "proposicoesAutores-2017.csv": {
+   "url": "https://dadosabertos.camara.leg.br/arquivos/proposicoesAutores/csv/proposicoesAutores-2017.csv",
+   "capturado_em": "2026-12-28T14:04:51Z",
+   "bytes": 16145231,
+   "sha256": "12645b4f1bcb888bcf56d5c86cb1a32ea052c6a7b4d67032c5985a1ddb8c240e"
+  },
+  "proposicoesAutores-2018.csv": {
+   "url": "https://dadosabertos.camara.leg.br/arquivos/proposicoesAutores/csv/proposicoesAutores-2018.csv",
+   "capturado_em": "2026-12-28T14:04:53Z",
+   "bytes": 5543310,
+   "sha256": "221cf4efd480e56b639b0f153912bf19a7bed7f90eef1965f2782df2c217a4be"
+  },
+  "proposicoesAutores-2019.csv": {
+   "url": "https://dadosabertos.camara.leg.br/arquivos/proposicoesAutores/csv/proposicoesAutores-2019.csv",
+   "capturado_em": "2026-12-28T14:00:46Z",
+   "bytes": 32947842,
+   "sha256": "d6be37830b2893c0cb54e887935061e4f09529e1b9ca217cdbbca8dcee7085c4"
+  },
+  "proposicoesAutores-2020.csv": {
+   "url": "https://dadosabertos.camara.leg.br/arquivos/proposicoesAutores/csv/proposicoesAutores-2020.csv",
+   "capturado_em": "2026-12-28T14:00:49Z",
+   "bytes": 14171718,
+   "sha256": "2dc6bb307499115311f8e2fcf4dc63974de78e82408daacde22cde6a90ee9202"
+  },
+  "proposicoesAutores-2021.csv": {
+   "url": "https://dadosabertos.camara.leg.br/arquivos/proposicoesAutores/csv/proposicoesAutores-2021.csv",
+   "capturado_em": "2026-12-28T14:00:49Z",
+   "bytes": 19445128,
+   "sha256": "9a78765bb740b97f84a6e60516f8f933146194f0f2b4847ba8bde89b79f0a787"
+  },
+  "proposicoesAutores-2022.csv": {
+   "url": "https://dadosabertos.camara.leg.br/arquivos/proposicoesAutores/csv/proposicoesAutores-2022.csv",
+   "capturado_em": "2026-12-28T14:00:50Z",
+   "bytes": 11105203,
+   "sha256": "e9be9e4a577eacd1c4ec68b73b325d04b49aa033fcc2e6a1e43e99103f035058"
+  },
+  "proposicoesAutores-2023.csv": {
+   "url": "https://dadosabertos.camara.leg.br/arquivos/proposicoesAutores/csv/proposicoesAutores-2023.csv",
+   "capturado_em": "2026-12-28T14:00:53Z",
+   "bytes": 42284490,
+   "sha256": "cbe7364c67b50260ed8846a0bbd484da82d365494efb3c141c698642ae104ce4"
+  },
+  "proposicoesAutores-2024.csv": {
+   "url": "https://dadosabertos.camara.leg.br/arquivos/proposicoesAutores/csv/proposicoesAutores-2024.csv",
+   "capturado_em": "2026-12-28T14:00:52Z",
+   "bytes": 24408278,
+   "sha256": "46ee5fd0355dda0c23146139b123ab38d7182cf052a73a824fd7f57415c9d641"
+  },
+  "proposicoesAutores-2025.csv": {
+   "url": "https://dadosabertos.camara.leg.br/arquivos/proposicoesAutores/csv/proposicoesAutores-2025.csv",
+   "capturado_em": "2026-12-28T14:00:54Z",
+   "bytes": 38957782,
+   "sha256": "941282028b8f923f2f7da9ba7d010e8b097ee97109ee1544efe6a8d458d4dd8b"
+  },
+  "proposicoesAutores-2026.csv": {
+   "url": "https://dadosabertos.camara.leg.br/arquivos/proposicoesAutores/csv/proposicoesAutores-2026.csv",
+   "capturado_em": "2026-12-28T14:00:52Z",
+   "bytes": 19535120,
+   "sha256": "d934ff46522e20b51394f1d72879ab2c32f37d554af1ae85f4ce0ce78ae4b038"
+  },
+  "proposicoesTemas-1994.csv": {
+   "url": "https://dadosabertos.camara.leg.br/arquivos/proposicoesTemas/csv/proposicoesTemas-1994.csv",
+   "capturado_em": "2026-12-28T14:03:59Z",
+   "bytes": 64469,
+   "sha256": "8843b115c0642e37c7e969c6923626d72a6b407b2d340aab8fef02913ae2f805"
+  },
+  "proposicoesTemas-1995.csv": {
+   "url": "https://dadosabertos.camara.leg.br/arquivos/proposicoesTemas/csv/proposicoesTemas-1995.csv",
+   "capturado_em": "2026-12-28T14:04:01Z",
+   "bytes": 168707,
+   "sha256": "2462c81c849e7fdc9fe13f5f53044e7092f09413fb894671978d302b6f27e7f0"
+  },
+  "proposicoesTemas-1996.csv": {
+   "url": "https://dadosabertos.camara.leg.br/arquivos/proposicoesTemas/csv/proposicoesTemas-1996.csv",
+   "capturado_em": "2026-12-28T14:04:02Z",
+   "bytes": 147767,
+   "sha256": "3d04c03f25ddfffe4be0efb2bad60585eb8c8ce3d6d26faa7d558de2bd0ac4fc"
+  },
+  "proposicoesTemas-1997.csv": {
+   "url": "https://dadosabertos.camara.leg.br/arquivos/proposicoesTemas/csv/proposicoesTemas-1997.csv",
+   "capturado_em": "2026-12-28T14:04:03Z",
+   "bytes": 284520,
+   "sha256": "f94e7da82cdd19a8975b0c409084e432105af59449dc22f5ff357234e7ebc347"
+  },
+  "proposicoesTemas-1998.csv": {
+   "url": "https://dadosabertos.camara.leg.br/arquivos/proposicoesTemas/csv/proposicoesTemas-1998.csv",
+   "capturado_em": "2026-12-28T14:04:04Z",
+   "bytes": 166646,
+   "sha256": "8f6925582bbe725a88b960f8f2849a183db458bf1373d10aec7c0c37c0227f61"
+  },
+  "proposicoesTemas-1999.csv": {
+   "url": "https://dadosabertos.camara.leg.br/arquivos/proposicoesTemas/csv/proposicoesTemas-1999.csv",
+   "capturado_em": "2026-12-28T14:04:06Z",
+   "bytes": 468270,
+   "sha256": "17048e9837de2e874b2634cf09a895c09cada1afc40ede8dea5dc17017b0dc83"
+  },
+  "proposicoesTemas-2000.csv": {
+   "url": "https://dadosabertos.camara.leg.br/arquivos/proposicoesTemas/csv/proposicoesTemas-2000.csv",
+   "capturado_em": "2026-12-28T14:04:10Z",
+   "bytes": 358876,
+   "sha256": "6875cf2a68479f272ecc578cfc384679e07d422946ea43d50c07037087d61756"
+  },
+  "proposicoesTemas-2001.csv": {
+   "url": "https://dadosabertos.camara.leg.br/arquivos/proposicoesTemas/csv/proposicoesTemas-2001.csv",
+   "capturado_em": "2026-12-28T14:04:10Z",
+   "bytes": 401255,
+   "sha256": "96956f87e11a356be246fa138baf7b5024665efb10ff118cef9b280ff9072801"
+  },
+  "proposicoesTemas-2002.csv": {
+   "url": "https://dadosabertos.camara.leg.br/arquivos/proposicoesTemas/csv/proposicoesTemas-2002.csv",
+   "capturado_em": "2026-12-28T14:04:12Z",
+   "bytes": 562552,
+   "sha256": "312532d80b8ec73155102770ab6e76906533b33cfb4a4dcaf9800a35af8de56c"
+  },
+  "proposicoesTemas-2003.csv": {
+   "url": "https://dadosabertos.camara.leg.br/arquivos/proposicoesTemas/csv/proposicoesTemas-2003.csv",
+   "capturado_em": "2026-12-28T14:04:14Z",
+   "bytes": 983105,
+   "sha256": "0f357083163ae9b3dde04aedd73afcb274387307c40313cb835ca6f0112bacda"
+  },
+  "proposicoesTemas-2004.csv": {
+   "url": "https://dadosabertos.camara.leg.br/arquivos/proposicoesTemas/csv/proposicoesTemas-2004.csv",
+   "capturado_em": "2026-12-28T14:04:18Z",
+   "bytes": 597933,
+   "sha256": "d6d622b0831ea8c26bcce303fc17b999db4cdb4f3b8afa8e0bd2b53f5d258671"
+  },
+  "proposicoesTemas-2005.csv": {
+   "url": "https://dadosabertos.camara.leg.br/arquivos/proposicoesTemas/csv/proposicoesTemas-2005.csv",
+   "capturado_em": "2026-12-28T14:04:19Z",
+   "bytes": 853022,
+   "sha256": "67bf3e6fe761e94f2e1fd8396e5e318d43c4412c017ff378df68d2fb2558fba1"
+  },
+  "proposicoesTemas-2006.csv": {
+   "url": "https://dadosabertos.camara.leg.br/arquivos/proposicoesTemas/csv/proposicoesTemas-2006.csv",
+   "capturado_em": "2026-12-28T14:04:23Z",
+   "bytes": 895910,
+   "sha256": "1f321bcbce419f31fdcda76d7048cec343df539e64ca9c61738d3d715cb50c94"
+  },
+  "proposicoesTemas-2007.csv": {
+   "url": "https://dadosabertos.camara.leg.br/arquivos/proposicoesTemas/csv/proposicoesTemas-2007.csv",
+   "capturado_em": "2026-12-28T14:04:26Z",
+   "bytes": 1327929,
+   "sha256": "5c7ff72c90cefe0c7cf2047c7c828817b70acf6a3f4a83dbf80c971a998cb31e"
+  },
+  "proposicoesTemas-2008.csv": {
+   "url": "https://dadosabertos.camara.leg.br/arquivos/proposicoesTemas/csv/proposicoesTemas-2008.csv",
+   "capturado_em": "2026-12-28T14:04:30Z",
+   "bytes": 1066581,
+   "sha256": "7d67fd06957d43af3de2a050e31df522c0d436d8599c50c491b9bc66ec3e2aea"
+  },
+  "proposicoesTemas-2009.csv": {
+   "url": "https://dadosabertos.camara.leg.br/arquivos/proposicoesTemas/csv/proposicoesTemas-2009.csv",
+   "capturado_em": "2026-12-28T14:04:33Z",
+   "bytes": 1144923,
+   "sha256": "7a9e8c701d3bb81cf1bd8205495c30611cb7f77b0368f5b4945c09e176e31af2"
+  },
+  "proposicoesTemas-2010.csv": {
+   "url": "https://dadosabertos.camara.leg.br/arquivos/proposicoesTemas/csv/proposicoesTemas-2010.csv",
+   "capturado_em": "2026-12-28T14:04:36Z",
+   "bytes": 608539,
+   "sha256": "720430af36d4eadbc385fe806f36bc922bdfc1060eab5e1974b2e1b3e40da99b"
+  },
+  "proposicoesTemas-2011.csv": {
+   "url": "https://dadosabertos.camara.leg.br/arquivos/proposicoesTemas/csv/proposicoesTemas-2011.csv",
+   "capturado_em": "2026-12-28T14:04:39Z",
+   "bytes": 1133500,
+   "sha256": "f68327ef7e264089504fd47df8a007ec2a2239a82902b0c81ad2c869bcca5aae"
+  },
+  "proposicoesTemas-2012.csv": {
+   "url": "https://dadosabertos.camara.leg.br/arquivos/proposicoesTemas/csv/proposicoesTemas-2012.csv",
+   "capturado_em": "2026-12-28T14:04:41Z",
+   "bytes": 654190,
+   "sha256": "4a40e776d45483c88d80156c23fcf2054e927fc81b080e02b4582ce3bd416581"
+  },
+  "proposicoesTemas-2013.csv": {
+   "url": "https://dadosabertos.camara.leg.br/arquivos/proposicoesTemas/csv/proposicoesTemas-2013.csv",
+   "capturado_em": "2026-12-28T14:04:42Z",
+   "bytes": 902939,
+   "sha256": "3c1ef553947968c55236dc3ff88e616c1266a59001d7c8378734887bf5c29d55"
+  },
+  "proposicoesTemas-2014.csv": {
+   "url": "https://dadosabertos.camara.leg.br/arquivos/proposicoesTemas/csv/proposicoesTemas-2014.csv",
+   "capturado_em": "2026-12-28T14:04:44Z",
+   "bytes": 482918,
+   "sha256": "1977fa812082d96603f12eb2244f24615da6296dc61c03099fa2965a9fa1b116"
+  },
+  "proposicoesTemas-2015.csv": {
+   "url": "https://dadosabertos.camara.leg.br/arquivos/proposicoesTemas/csv/proposicoesTemas-2015.csv",
+   "capturado_em": "2026-12-28T14:04:46Z",
+   "bytes": 1288729,
+   "sha256": "0d8b179c23004e753d01788bfe7479edd043674eb29e8ff6b9c122ddcdb0ee40"
+  },
+  "proposicoesTemas-2016.csv": {
+   "url": "https://dadosabertos.camara.leg.br/arquivos/proposicoesTemas/csv/proposicoesTemas-2016.csv",
+   "capturado_em": "2026-12-28T14:04:49Z",
+   "bytes": 840157,
+   "sha256": "6e7c29ff9a6be78e96a632363e0d8b5c63d37e56aef13836881bb9f98c8bfde6"
+  },
+  "proposicoesTemas-2017.csv": {
+   "url": "https://dadosabertos.camara.leg.br/arquivos/proposicoesTemas/csv/proposicoesTemas-2017.csv",
+   "capturado_em": "2026-12-28T14:04:50Z",
+   "bytes": 1016537,
+   "sha256": "31eb9b8f0d5ab7b4cda83485d08f32dbe6bd0c7164c724cbffbe7402883c4a86"
+  },
+  "proposicoesTemas-2018.csv": {
+   "url": "https://dadosabertos.camara.leg.br/arquivos/proposicoesTemas/csv/proposicoesTemas-2018.csv",
+   "capturado_em": "2026-12-28T14:04:53Z",
+   "bytes": 604295,
+   "sha256": "fbf1329a10ca5a46841812229299e10f833aafa4d217ed272daa574fbde9fc8b"
+  },
+  "proposicoesTemas-2019.csv": {
+   "url": "https://dadosabertos.camara.leg.br/arquivos/proposicoesTemas/csv/proposicoesTemas-2019.csv",
+   "capturado_em": "2026-12-28T14:00:53Z",
+   "bytes": 1885456,
+   "sha256": "c857ca25d77ad6beb446fc66a8fe58ac99e308a1874c521175112505abbbd92b"
+  },
+  "proposicoesTemas-2020.csv": {
+   "url": "https://dadosabertos.camara.leg.br/arquivos/proposicoesTemas/csv/proposicoesTemas-2020.csv",
+   "capturado_em": "2026-12-28T14:00:54Z",
+   "bytes": 2269691,
+   "sha256": "179ac4313dedffa56b641c869a080e19baa6345a317beaa4eb9fa981a4d4406e"
+  },
+  "proposicoesTemas-2021.csv": {
+   "url": "https://dadosabertos.camara.leg.br/arquivos/proposicoesTemas/csv/proposicoesTemas-2021.csv",
+   "capturado_em": "2026-12-28T14:00:54Z",
+   "bytes": 1840692,
+   "sha256": "17f4ab95de0b7602759fba66a3189530464791cdc0058e4ff4a145f641b89d03"
+  },
+  "proposicoesTemas-2022.csv": {
+   "url": "https://dadosabertos.camara.leg.br/arquivos/proposicoesTemas/csv/proposicoesTemas-2022.csv",
+   "capturado_em": "2026-12-28T14:00:55Z",
+   "bytes": 1230028,
+   "sha256": "8bd03e127f1358eb9f266af024e0e67d12c13dcfbc3fd42a0714d5fbd3b3a135"
+  },
+  "proposicoesTemas-2023.csv": {
+   "url": "https://dadosabertos.camara.leg.br/arquivos/proposicoesTemas/csv/proposicoesTemas-2023.csv",
+   "capturado_em": "2026-12-28T14:00:55Z",
+   "bytes": 2746834,
+   "sha256": "8c3d15c0a5b9ea8af342e6d80661c51e90078d2701ba580edd968d5d55b2a559"
+  },
+  "proposicoesTemas-2024.csv": {
+   "url": "https://dadosabertos.camara.leg.br/arquivos/proposicoesTemas/csv/proposicoesTemas-2024.csv",
+   "capturado_em": "2026-12-28T14:00:56Z",
+   "bytes": 2848009,
+   "sha256": "ee6b01acb9eb7a51b99f34a512ad93bfd6bb7b8efc5da0e7d5489f925b2e5f1e"
+  },
+  "proposicoesTemas-2025.csv": {
+   "url": "https://dadosabertos.camara.leg.br/arquivos/proposicoesTemas/csv/proposicoesTemas-2025.csv",
+   "capturado_em": "2026-12-28T14:00:56Z",
+   "bytes": 4988265,
+   "sha256": "9535f43ad788ddbffcdce745272c90cd123e67f2be43c532943ca7dc0077b67a"
+  },
+  "proposicoesTemas-2026.csv": {
+   "url": "https://dadosabertos.camara.leg.br/arquivos/proposicoesTemas/csv/proposicoesTemas-2026.csv",
+   "capturado_em": "2026-12-28T14:00:56Z",
+   "bytes": 3556656,
+   "sha256": "2b506a6d4c73d302b4c48dc945e0d07bbc3b921690987bae42af472cc0e16392"
   },
   "votacoes-2019.csv": {
    "url": "https://dadosabertos.camara.leg.br/arquivos/votacoes/csv/votacoes-2019.csv",

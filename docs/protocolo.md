@@ -62,6 +62,7 @@ O modo estrito (só o que o sistema já tinha capturado) é impossível para o p
 - **Já visto do período lacrado:**
   - Na sondagem inicial: contagens, taxa de Sim e acerto das regras de orientação por ano. Esses números saíram do README.
   - Na etapa de base: só estrutura. Nomes de colunas, contagens, chaves, reconciliação de placar, horários, cobertura de campos, nomes das bancadas, origem da orientação e tamanho do universo em exercício.
+  - Na busca por uma segunda fonte de votos: um agente viu na tela, em respostas de um serviço da Câmara que devolve todas as votações de uma proposição, a data, a hora e o título de 10 votações de setembro de 2025 e o resumo de uma votação de 16/07/2025, com o placar. Não viu voto individual. O filtro que descarta 2025 em diante antes de qualquer leitura foi criado em seguida.
   - Nenhuma regra simples e nenhum modelo foram ajustados ou medidos nele.
 
 ## 6. Regras simples a vencer

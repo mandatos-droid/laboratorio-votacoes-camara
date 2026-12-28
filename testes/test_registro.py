@@ -1,0 +1,363 @@
+"""Registro bitemporal: impressão digital, livro, conteúdo das mudanças e modo estrito."""
+import json
+import subprocess
+import sys
+
+import numpy as np
+import pandas as pd
+import pytest
+
+from lab import canonico, contratos, registro, tempo
+
+# Instantes em UTC; em Brasília são três horas a menos.
+C1, T1 = "2026-12-28", "2026-12-28T13:00:00Z"
+C2, T2 = "2026-12-29", "2026-12-29T13:00:00Z"
+C3, T3 = "2026-12-30", "2026-12-30T13:00:00Z"
+
+
+@pytest.fixture()
+def tabelas(bruto):
+    """Base sintética com os dois lados do lacre, só com as três votações que estes testes usam."""
+    usadas = {"100-1", "100-2", "100-9"}
+    completas = canonico.construir(bruto, incluir_prova=True)
+    return {nome: (t[t["id_votacao"].isin(usadas)].reset_index(drop=True) if "id_votacao" in t else t) for nome, t in completas.items()}
+
+
+def ts(texto):
+    return pd.Timestamp(texto)
+
+
+def registrar(captura, instante, tabelas, pasta):
+    return registro.registrar(captura, instante, *canonico.separar(tabelas), pasta)
+
+
+def copiar(tabelas):
+    return {nome: tabela.copy() for nome, tabela in tabelas.items()}
+
+
+def sem_votacao(tabelas, id_votacao):
+    return {nome: (t[t["id_votacao"] != id_votacao].reset_index(drop=True) if "id_votacao" in t else t.copy()) for nome, t in tabelas.items()}
+
+
+def com_retificacao(tabelas, id_votacao="100-1", partido="PSB"):
+    """O partido do deputado 1 em uma votação é corrigido na fonte."""
+    novas = copiar(tabelas)
+    v = novas["votos"]
+    v.loc[(v["id_votacao"] == id_votacao) & (v["id_deputado"] == 1), "partido"] = partido
+    return novas
+
+
+def arquivos(pasta):
+    return {str(c.relative_to(pasta)): c.read_bytes() for c in sorted(pasta.rglob("*")) if c.is_file()}
+
+
+# --- impressão digital ------------------------------------------------------
+
+
+def test_toda_tabela_do_contrato_tem_unidade_declarada():
+    for contrato in contratos.TABELAS:
+        assert {c.partition("//")[0] for c in registro.UNIDADES[contrato.nome]} <= set(contrato.nomes())
+
+
+def test_impressao_nao_muda_com_a_ordem_de_linhas_e_colunas(tabelas):
+    embaralhadas = {n: t.sample(frac=1, random_state=7)[list(reversed(t.columns))] for n, t in tabelas.items()}
+    pd.testing.assert_frame_equal(registro.impressoes(tabelas), registro.impressoes(embaralhadas))
+
+
+def test_impressao_nao_depende_do_tipo_de_armazenamento(tabelas):
+    outras = {}
+    for nome, t in tabelas.items():
+        t = t.copy()
+        for c in t.columns:
+            if isinstance(t[c].dtype, pd.StringDtype):
+                t[c] = t[c].astype(object).where(t[c].notna(), None)
+            elif t[c].dtype == "Int64":
+                t[c] = t[c].astype("Float64").astype(float)
+            elif str(t[c].dtype).startswith("datetime64"):
+                t[c] = t[c].astype("datetime64[ns]")
+        outras[nome] = t
+    pd.testing.assert_frame_equal(registro.impressoes(tabelas), registro.impressoes(outras))
+
+
+def test_impressao_sobrevive_ao_parquet(tabelas, tmp_path):
+    canonico.gravar(tabelas, tmp_path)
+    relidas = {n: pd.read_parquet(tmp_path / f"{n}.parquet") for n in tabelas}
+    pd.testing.assert_frame_equal(registro.impressoes(tabelas), registro.impressoes(relidas))
+
+
+def test_impressao_tem_valor_fixo():
+    """Calculada à mão pela regra escrita no módulo. Se mudar, todo o livro perde a continuidade."""
+    import hashlib
+
+    t = pd.DataFrame({"id_evento": pd.array([7, 7], dtype="Int64"), "inicio": pd.to_datetime(["2024-03-05 09:55:00", None]), "tipo": ["Sessão", None]})
+    esperado = hashlib.sha256("id_evento=1:7;\nid_evento=1:7;inicio=19:2024-03-05T09:55:00;tipo=6:Sessão;".encode()).hexdigest()
+    achado = registro.impressoes({"sessoes": t})
+    assert achado.to_dict("records") == [{"tabela": "sessoes", "unidade": "7", "impressao": esperado, "linhas": 2}]
+
+
+def test_impressao_distingue_o_que_e_diferente():
+    def digital(**colunas):
+        return registro.impressoes({"sessoes": pd.DataFrame({"id_evento": [1], **colunas})})["impressao"][0]
+
+    diferentes = [digital(a=["x"]), digital(a=["y"]), digital(b=["x"]), digital(a=[""]), digital(a=[None]), digital(a=["x"], b=["x"]), digital(a=["x;b=1:x"]), digital(a=[1]), digital(a=[1.5])]
+    assert len(set(diferentes)) == len(diferentes)
+    assert digital(a=["x"]) == digital(a=["x"], coluna_nova=[None])  # coluna vazia não conta
+
+
+def test_linha_repetida_conta():
+    uma = registro.impressoes({"sessoes": pd.DataFrame({"id_evento": [1]})})
+    duas = registro.impressoes({"sessoes": pd.DataFrame({"id_evento": [1, 1]})})
+    assert uma["impressao"][0] != duas["impressao"][0]
+
+
+def test_tabela_sem_unidade_e_tipo_desconhecido_sao_recusados():
+    with pytest.raises(registro.ErroDeRegistro, match="UNIDADES"):
+        registro.impressoes({"inventada": pd.DataFrame({"x": [1]})})
+    with pytest.raises(registro.ErroDeRegistro, match="serialização"):
+        registro.impressoes({"sessoes": pd.DataFrame({"id_evento": [1], "x": [(1, 2)]})})
+
+
+# --- instante ---------------------------------------------------------------
+
+
+def test_instante_da_captura_e_o_maior_dos_baixados_em_hora_de_brasilia():
+    m = {"captura": C2, "arquivos": {"a": {"capturado_em": "2026-12-29T12:00:00Z"}, "b": {"capturado_em": T2}, "c": {"origem": "reaproveitado"}}}
+    assert registro.instante_da_captura(m) == (T2, "manifesto")
+    assert registro.hora_de_brasilia(T2) == ts("2026-12-29 10:00:00")
+
+
+def test_sem_horario_no_manifesto_vale_o_fim_do_dia():
+    instante, origem = registro.instante_da_captura({"captura": C1, "arquivos": {"a": {"capturado_em": T1}, "b": {}}})
+    assert registro.hora_de_brasilia(instante) == ts("2026-12-28 23:59:59")
+    assert origem == "fim do dia da captura"
+
+
+# --- livro ------------------------------------------------------------------
+
+
+def test_tres_capturas_com_unidade_nova_alterada_e_removida(tabelas, tmp_path):
+    r1 = registrar(C1, T1, sem_votacao(tabelas, "100-2"), tmp_path)
+    r2 = registrar(C2, T2, com_retificacao(tabelas), tmp_path)
+    r3 = registrar(C3, T3, sem_votacao(com_retificacao(tabelas), "100-2"), tmp_path)
+    assert r1["primeira"] and r1["mudancas"] == {"nova": r1["unidades"], "alterada": 0, "removida": 0}
+    assert r2["mudancas_por_tabela"]["votos"] == {"nova": 1, "alterada": 1, "removida": 0}
+    assert r3["mudancas_por_tabela"]["votos"] == {"nova": 0, "alterada": 0, "removida": 1}
+
+    livro = registro.ler_livro(tmp_path)
+    v = registro.versoes(livro)
+    v = v[v["tabela"] == "votos"].sort_values(["unidade", "visto_de"])
+    b = registro.hora_de_brasilia
+    obtido = [(u, d, None if pd.isna(a) else a) for u, d, a in zip(v["unidade"], v["visto_de"], v["visto_ate"])]
+    assert obtido == [("100-1", b(T1), b(T2)), ("100-1", b(T2), None), ("100-2", b(T2), b(T3)), ("100-9", b(T1), None)]
+
+    def votos_em(captura):
+        e = registro.estado(livro, captura)
+        return e[e["tabela"] == "votos"].set_index("unidade")["visto_de"].to_dict()
+
+    assert votos_em(C1) == {"100-1": b(T1), "100-9": b(T1)}
+    assert votos_em(C2) == {"100-1": b(T2), "100-2": b(T2), "100-9": b(T1)}
+    assert votos_em(C3) == {"100-1": b(T2), "100-9": b(T1)}
+
+
+def test_versao_que_volta_igual_abre_periodo_novo(tabelas, tmp_path):
+    registrar(C1, T1, tabelas, tmp_path)
+    registrar(C2, T2, com_retificacao(tabelas), tmp_path)
+    registrar(C3, T3, tabelas, tmp_path)
+    e = registro.estado(registro.ler_livro(tmp_path)).set_index(["tabela", "unidade"])
+    assert e.loc[("votos", "100-1"), "visto_de"] == registro.hora_de_brasilia(T3)
+
+
+def test_captura_sem_mudanca_fica_no_livro_e_nao_guarda_conteudo(tabelas, tmp_path):
+    registrar(C1, T1, tabelas, tmp_path)
+    r = registrar(C2, T2, tabelas, tmp_path)
+    assert r["mudancas"] == {"nova": 0, "alterada": 0, "removida": 0}
+    livro = registro.ler_livro(tmp_path)
+    assert livro.attrs["capturas"] == [C1, C2] and set(livro["captura"]) == {C1}
+    assert not (tmp_path / "conteudo").exists()
+    assert len(registro.estado(livro, C2)) == r["unidades"]
+
+
+def test_registrar_de_novo_nao_altera_nada(tabelas, tmp_path):
+    registrar(C1, T1, tabelas, tmp_path)
+    registrar(C2, T2, com_retificacao(tabelas), tmp_path)
+    antes = arquivos(tmp_path)
+    repetida = registrar(C2, T2, com_retificacao(tabelas), tmp_path)
+    assert repetida["ja_registrada"] and repetida["unidades_que_diferem_do_livro"] == 0
+    assert registrar(C1, T1, com_retificacao(tabelas), tmp_path)["unidades_que_diferem_do_livro"] == 1
+    assert arquivos(tmp_path) == antes
+
+
+def test_mudanca_no_codigo_da_base_e_avisada(tabelas, tmp_path, monkeypatch):
+    registrar(C1, T1, tabelas, tmp_path)
+    assert not registrar(C2, T2, tabelas, tmp_path)["codigo_mudou"]
+    monkeypatch.setattr(registro, "versao_do_codigo", lambda: "outra")
+    assert registrar(C3, T3, com_retificacao(tabelas), tmp_path)["codigo_mudou"]
+
+
+def test_gravacao_e_deterministica(tabelas, tmp_path):
+    for pasta in ("a", "b"):
+        registrar(C1, T1, tabelas, tmp_path / pasta)
+        registrar(C2, T2, com_retificacao(tabelas), tmp_path / pasta)
+    assert arquivos(tmp_path / "a") == arquivos(tmp_path / "b")
+
+
+def test_gravacao_interrompida_e_refeita(tabelas, tmp_path):
+    registrar(C1, T1, tabelas, tmp_path)
+    registrar(C2, T2, com_retificacao(tabelas), tmp_path)
+    completa = arquivos(tmp_path)
+    (tmp_path / "livro" / f"{C2}.json").unlink()  # a ficha é o último arquivo gravado
+    (tmp_path / "conteudo" / C2 / "sobra.parquet").write_bytes(b"x")
+    assert registro.ler_livro(tmp_path).attrs["capturas"] == [C1]
+    registrar(C2, T2, com_retificacao(tabelas), tmp_path)
+    assert arquivos(tmp_path) == completa
+
+
+def test_livro_adulterado_e_recusado(tabelas, tmp_path):
+    registrar(C1, T1, tabelas, tmp_path)
+    ficha = tmp_path / "livro" / f"{C1}.json"
+    ficha.write_text(json.dumps({**json.loads(ficha.read_text()), "sha256_do_livro": "0" * 64}))
+    with pytest.raises(registro.ErroDeRegistro, match="não confere"):
+        registro.ler_livro(tmp_path)
+
+
+def test_captura_fora_de_ordem_ou_tabela_que_some_sao_recusadas(tabelas, tmp_path):
+    registrar(C2, T2, tabelas, tmp_path)
+    for captura, instante in ((C1, T1), (C3, T1)):
+        with pytest.raises(registro.ErroDeRegistro, match="não é posterior"):
+            registrar(captura, instante, tabelas, tmp_path)
+    dev, prova = canonico.separar(tabelas)
+    with pytest.raises(registro.ErroDeRegistro, match="não vieram"):
+        registro.registrar(C3, T3, {"votos": dev["votos"]}, {"votos": prova["votos"]}, tmp_path)
+
+
+def test_tabela_nova_entra_na_captura_seguinte(tabelas, tmp_path):
+    dev, prova = canonico.separar(tabelas)
+    sem = lambda t: {n: v for n, v in t.items() if n != "sessoes"}
+    registro.registrar(C1, T1, sem(dev), sem(prova), tmp_path)
+    r = registro.registrar(C2, T2, dev, prova, tmp_path)
+    assert r["mudancas"] == {"nova": len(tabelas["sessoes"]), "alterada": 0, "removida": 0}
+
+
+# --- conteúdo e lacre -------------------------------------------------------
+
+
+def test_versao_antiga_e_recuperavel_depois_de_retificacao(tabelas, tmp_path):
+    registrar(C1, T1, sem_votacao(tabelas, "100-1"), tmp_path)
+    registrar(C2, T2, tabelas, tmp_path)
+    registrar(C3, T3, com_retificacao(tabelas), tmp_path)
+    partido = lambda captura: registro.recuperar_versao("votos", "100-1", captura, tmp_path).set_index("id_deputado")["partido"][1]
+    assert partido(C2) == "PT"
+    assert partido(C3) == "PSB"
+
+
+def test_conteudo_da_primeira_captura_nao_e_guardado(tabelas, tmp_path):
+    registrar(C1, T1, tabelas, tmp_path)
+    with pytest.raises(registro.ErroDeRegistro, match="sem conteúdo"):
+        registro.recuperar_versao("votos", "100-1", C1, tmp_path)
+
+
+def test_conteudo_do_periodo_lacrado_fica_separado_e_nao_e_lido(tabelas, tmp_path):
+    registrar(C1, T1, tabelas, tmp_path)
+    registrar(C2, T2, com_retificacao(com_retificacao(tabelas, "100-9"), "100-1"), tmp_path)
+    guardados = {n for n in arquivos(tmp_path) if n.startswith("conteudo")}
+    assert guardados == {f"conteudo/{C2}/votos.parquet", f"conteudo/{C2}/prova/votos.parquet"}
+    limite = ts(contratos.LACRE_INICIO)
+    assert (pd.read_parquet(tmp_path / "conteudo" / C2 / "votos.parquet")["data"] < limite).all()
+    with pytest.raises(registro.ErroDeRegistro, match="lacrado"):
+        registro.recuperar_versao("votos", "100-9", C2, tmp_path)
+
+
+def test_linha_lacrada_entre_as_de_desenvolvimento_e_recusada(tabelas, tmp_path):
+    dev, prova = canonico.separar(tabelas)
+    with pytest.raises(registro.ErroDeRegistro, match="outro lado do lacre"):
+        registro.registrar(C1, T1, tabelas, prova, tmp_path)
+    with pytest.raises(registro.ErroDeRegistro, match="outro lado do lacre"):
+        registro.registrar(C1, T1, dev, tabelas, tmp_path)
+
+
+# --- modo estrito -----------------------------------------------------------
+
+
+def test_captura_unica_torna_todo_o_passado_invisivel(tabelas, tmp_path):
+    registrar(C1, T1, tabelas, tmp_path)
+    base = tempo.Base(registro.modo_estrito(tabelas, registro.ler_livro(tmp_path)))
+    comum = tempo.Base(tabelas)
+    visto = registro.hora_de_brasilia(T1)
+    for nome in contratos.COM_DATA_PUBLICA:
+        assert base.ate(nome, visto).empty, nome  # corte estrito: no próprio instante ainda não vale
+        depois = visto + pd.Timedelta(seconds=1)
+        assert len(base.ate(nome, depois)) == len(comum.ate(nome, depois)), nome
+        if nome in contratos.NUCLEO:  # as tabelas datadas pela captura só ficam públicas no fim do dia dela
+            assert len(base.ate(nome, depois)) > 0, nome
+    for id_votacao in tabelas["votacoes"]["id_votacao"]:
+        assert base.visao(id_votacao, "H2").tabela("votos").empty
+        assert base.visao(id_votacao, "H2").em_exercicio().size == 0
+        assert base.visao(id_votacao, "H2").registros_previos_da_votacao().empty
+    assert not comum.visao("100-2", "H2").registros_previos_da_votacao().empty  # no modo comum existe
+
+
+def test_modo_estrito_mostra_o_que_ja_tinha_e_esconde_o_que_nao_tinha(tabelas, tmp_path):
+    registrar(C1, T1, sem_votacao(tabelas, "100-2"), tmp_path)
+    registrar(C2, T2, com_retificacao(tabelas), tmp_path)
+    base = tempo.Base(registro.modo_estrito(com_retificacao(tabelas), registro.ler_livro(tmp_path)))
+    votos_em = lambda instante: set(base.ate("votos", ts(instante))["id_votacao"])
+    assert votos_em("2026-12-28 10:00:00") == set()
+    # entre as capturas: 100-2 não tinha chegado, e a versão vigente de 100-1 também não
+    assert votos_em("2026-12-29 00:00:00") == {"100-9"}
+    assert votos_em("2026-12-29 10:00:01") == {"100-1", "100-2", "100-9"}
+
+
+def test_modo_estrito_nunca_adianta_nem_altera_outra_coluna(tabelas, tmp_path):
+    futuras = copiar(tabelas)
+    e = futuras["eventos_de_mandato"]
+    futuro = ts("2027-02-01 12:00:00")
+    e.loc[e.index[-1], ["quando", "publico_em"]] = futuro  # evento com data posterior à captura
+    originais = copiar(futuras)
+    registrar(C1, T1, futuras, tmp_path)
+    estritas = registro.modo_estrito(futuras, registro.ler_livro(tmp_path))
+    for nome, antes in futuras.items():
+        pd.testing.assert_frame_equal(antes, originais[nome])  # a entrada não é tocada
+        if "publico_em" in antes:
+            assert (estritas[nome]["publico_em"] >= antes["publico_em"]).all()
+        relogios = list(registro.RELOGIOS)
+        pd.testing.assert_frame_equal(estritas[nome].drop(columns=relogios, errors="ignore"), antes.drop(columns=relogios, errors="ignore"))
+    assert estritas["eventos_de_mandato"]["publico_em"].iloc[-1] == futuro
+
+
+def test_evento_novo_de_um_deputado_nao_esconde_os_antigos(tabelas, tmp_path):
+    e = tabelas["eventos_de_mandato"]
+    registrar(C1, T1, {**tabelas, "eventos_de_mandato": e[e["quando"] < ts("2024-09-01")]}, tmp_path)
+    registrar(C2, T2, tabelas, tmp_path)
+    estritas = registro.modo_estrito(tabelas, registro.ler_livro(tmp_path))["eventos_de_mandato"]
+    do3 = estritas[estritas["id_deputado"] == 3].sort_values("quando")["publico_em"]
+    b = registro.hora_de_brasilia
+    assert list(do3) == [b(T1), b(T1), b(T2)]
+
+
+def test_modo_estrito_recusa_tabela_que_nao_e_a_do_livro(tabelas, tmp_path):
+    registrar(C1, T1, tabelas, tmp_path)
+    registrar(C2, T2, com_retificacao(tabelas), tmp_path)
+    livro = registro.ler_livro(tmp_path)
+    with pytest.raises(registro.ErroDeRegistro, match="não conferem"):
+        registro.modo_estrito(tabelas, livro)
+    antiga = registro.modo_estrito(tabelas, livro, ate_captura=C1)
+    assert (antiga["votos"]["publico_em"] == registro.hora_de_brasilia(T1)).all()
+
+
+def test_modo_estrito_aceita_so_o_lado_de_desenvolvimento(tabelas, tmp_path):
+    registrar(C1, T1, tabelas, tmp_path)
+    dev, _ = canonico.separar(tabelas)
+    assert not tempo.Base(registro.modo_estrito(dev, registro.ler_livro(tmp_path)))._tabelas["votos"].empty
+
+
+def test_impressao_e_igual_em_outro_processo(tabelas, tmp_path):
+    canonico.gravar(tabelas, tmp_path)
+    codigo = "import sys, pandas as pd; from lab import registro as r; print(''.join(r.impressoes({n: pd.read_parquet(f'{sys.argv[1]}/{n}.parquet') for n in r.UNIDADES})['impressao']))"
+    saida = subprocess.run([sys.executable, "-c", codigo, str(tmp_path)], capture_output=True, text=True, check=True, env={"PYTHONHASHSEED": "123", "PYTHONPATH": "."})
+    assert saida.stdout.strip() == "".join(registro.impressoes(tabelas)["impressao"])
+
+
+def test_livro_vazio(tmp_path):
+    livro = registro.ler_livro(tmp_path)
+    assert livro.empty and livro.attrs["capturas"] == [] and registro.estado(livro).empty
+    assert registro.impressoes({}).empty and livro["linhas"].dtype == np.int64

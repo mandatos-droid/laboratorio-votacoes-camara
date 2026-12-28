@@ -28,7 +28,11 @@ make base
 make testes
 ```
 
-`make base` baixa os arquivos públicos, monta as tabelas, mede a qualidade, gera `docs/base.md`, `docs/dicionario-de-dados.md` e os gráficos, e roda os testes.
+```bash
+make capturar
+```
+
+`make capturar` faz a captura do dia e acrescenta a `registro/` quando cada dado foi visto. `make base` baixa os arquivos públicos, monta as tabelas, mede a qualidade, gera `docs/base.md`, `docs/dicionario-de-dados.md` e os gráficos, e roda os testes.
 
 ## Mapa do código
 
@@ -40,6 +44,9 @@ make testes
 | `lab/canonico.py`              | Monta as tabelas canônicas e separa desenvolvimento e prova        |
 | `lab/referencia/bancadas.csv`  | Quais partidos cada bloco ou federação cobre, com a fonte          |
 | `lab/tempo.py`                 | Horizontes, corte e a visão "até o corte"                          |
+| `lab/legislativo.py`           | Proposições, autores, temas, órgãos e frentes                      |
+| `lab/registro.py`              | Livro de capturas: quando o sistema viu cada dado; modo estrito    |
+| `lab/incremental.py`           | Captura do dia, baixando só o que precisa                          |
 | `lab/lacre.py`                 | Acesso à prova lacrada                                             |
 | `lab/vazamento.py`             | Teste de vazamento por envenenamento do futuro                     |
 | `lab/qualidade.py`             | Medidas estruturais (dois lados) e de comportamento (só desenvolvimento) |

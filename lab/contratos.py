@@ -238,6 +238,20 @@ TABELAS = (
 )
 
 POR_NOME = {t.nome: t for t in TABELAS}
+NUCLEO = tuple(t.nome for t in TABELAS)
+
+
+def registrar(novas: tuple[Tabela, ...]) -> None:
+    """Acrescenta contratos de outros módulos da base (proposições, órgãos, frentes...).
+
+    É chamado uma vez, em `lab/__init__.py`. Assim `TABELAS`, `POR_NOME` e
+    `COM_DATA_PUBLICA` sempre trazem todas as tabelas, sem importação circular.
+    """
+    global TABELAS, POR_NOME, COM_DATA_PUBLICA
+    ja = {t.nome for t in TABELAS}
+    TABELAS = TABELAS + tuple(t for t in novas if t.nome not in ja)
+    POR_NOME = {t.nome: t for t in TABELAS}
+    COM_DATA_PUBLICA = tuple(t.nome for t in TABELAS if t.nome != "votacoes")
 
 # Tabelas que a visão "até o corte" entrega. `votacoes` fica de fora porque é
 # o catálogo do que se prevê, e não informação sobre o desfecho.

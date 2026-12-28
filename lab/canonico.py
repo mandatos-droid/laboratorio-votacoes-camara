@@ -448,7 +448,8 @@ def construir(pasta_bruta: Path, incluir_prova: bool = False) -> dict[str, pd.Da
     tabelas.update(construir_orientacoes(pasta_bruta, tabelas["votacoes"], tabelas["resultados"], partidos, incluir_prova=incluir_prova))
     tabelas.update(construir_sessoes_e_presencas(pasta_bruta, tabelas["votacoes"], tabelas["resultados"], incluir_prova))
     saida = {}
-    for contrato in contratos.TABELAS:
+    for nome in contratos.NUCLEO:
+        contrato = contratos.POR_NOME[nome]
         tabela = tabelas[contrato.nome][contrato.nomes()].copy()
         for coluna in tabela.columns:
             if tabela[coluna].dtype == object:
@@ -458,6 +459,11 @@ def construir(pasta_bruta: Path, incluir_prova: bool = False) -> dict[str, pd.Da
     if not incluir_prova:
         # o histórico de mandato vem de um arquivo só: corta aqui o que é do período lacrado
         saida = separar(saida)[0]
+    # Tabelas legislativas (proposições, autores, temas, órgãos, frentes): módulo próprio,
+    # que recebe as tabelas do núcleo já prontas.
+    from . import legislativo
+
+    saida.update(legislativo.construir(pasta_bruta, saida, incluir_prova))
     return saida
 
 
@@ -466,6 +472,8 @@ def separar(tabelas: dict[str, pd.DataFrame]) -> tuple[dict[str, pd.DataFrame], 
     limite = pd.Timestamp(contratos.LACRE_INICIO)
     desenvolvimento, prova = {}, {}
     for contrato in contratos.TABELAS:
+        if contrato.nome not in tabelas:
+            continue
         tabela = tabelas[contrato.nome]
         antes = tabela[contrato.lado_do_lacre] < limite
         desenvolvimento[contrato.nome] = tabela[antes].reset_index(drop=True)

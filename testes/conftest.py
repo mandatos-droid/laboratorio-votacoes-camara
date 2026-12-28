@@ -30,8 +30,10 @@ def _voto(votacao, hora, voto, deputado, partido):
 
 
 @pytest.fixture()
-def bruto(tmp_path: Path) -> Path:
+def bruto(tmp_path_factory) -> Path:
     """Cinco votações nominais (duas no mesmo dia de 2024, duas com defeito no dia seguinte, uma em 2025), uma simbólica, uma de comissão e uma nominal sem voto individual."""
+    tmp_path = tmp_path_factory.mktemp("captura") / "2026-12-28"  # a pasta bruta leva a data da captura
+    tmp_path.mkdir()
     _csv(tmp_path / "votacoes-2024.csv", [
         _votacao("100-1", "2024-03-05", "2024-03-05T10:30:00"),
         _votacao("100-2", "2024-03-05", "2024-03-05T11:30:00", descricao="Rejeitado o Requerimento. Sim: 1; não: 2; total: 3.", aprovacao="0", sim="1", nao="2"),
@@ -80,7 +82,27 @@ def bruto(tmp_path: Path) -> Path:
     with open(tmp_path / "deputados-historico.jsonl", "w", encoding="utf-8") as f:
         for id_, eventos in historico.items():
             f.write(json.dumps({"id": id_, "historico": eventos}, ensure_ascii=False) + "\n")
+    _legislativo_minimo(tmp_path)
     return tmp_path
+
+
+def _legislativo_minimo(pasta: Path) -> None:
+    """Arquivos de proposições, órgãos e frentes para as proposições das votações sintéticas."""
+    import test_legislativo as tl
+
+    tl._csv(pasta / "proposicoes-2024.csv", [tl._prop(100, "2024-01-10T10:00:00", ano="2024"), tl._prop(50, "2024-01-11T10:00:00", tipo="REQ", ano="2024")])
+    tl._csv(pasta / "proposicoes-2025.csv", [tl._prop(200, "2025-01-10T10:00:00", tipo="MPV", ano="2025"), tl._prop(300, "2025-01-11T10:00:00", tipo="PEC", ano="2025")])
+    tl._csv(pasta / "proposicoesAutores-2024.csv", [tl._autor(100, 1, 1), tl._autor(100, 2, 2, "PSDB", proponente="0")])
+    tl._csv(pasta / "proposicoesAutores-2025.csv", [tl._autor(200, 1, 1)])
+    tl._csv(pasta / "proposicoesTemas-2024.csv", [tl._tema(100, 40)])
+    tl._csv(pasta / "proposicoesTemas-2025.csv", [tl._tema(200, 40)])
+    tl._csv(pasta / "votacoesObjetos-2024.csv", [{"idVotacao": "100-1", "proposicao_id": "100"}, {"idVotacao": "100-2", "proposicao_id": "50"}])
+    tl._csv(pasta / "votacoesObjetos-2025.csv", [{"idVotacao": "100-9", "proposicao_id": "200"}])
+    tl._csv(pasta / "orgaos.csv", [tl._orgao(1, "CCJC", "2011-03-02T00:00:00", "2023-03-01T00:00:00")])
+    tl._csv(pasta / "orgaosDeputados-L56.csv", [tl._membro(1, "CCJC", 1, "2021-03-10", "2023-01-31")])
+    tl._csv(pasta / "orgaosDeputados-L57.csv", [tl._membro(1, "CCJC", 1, "2023-03-10"), tl._membro(1, "CCJC", 3, "2023-03-10", "2024-06-01")])
+    tl._csv(pasta / "frentes.csv", [{"id": "10", "titulo": "Frente 10", "dataCriacao": "2023-03-28", "idLegislatura": "57", "situacao": "24/02/2023 - Recebidos REQ e adesões.", "coordenador_id": "1"}])
+    tl._csv(pasta / "frentesDeputados.csv", [{"id": "10", "deputado_.id": "1", "deputado_.titulo": "Membro"}, {"id": "10", "deputado_.id": "2", "deputado_.titulo": "Membro"}])
 
 
 @pytest.fixture()

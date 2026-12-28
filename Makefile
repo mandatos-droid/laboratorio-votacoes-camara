@@ -1,7 +1,7 @@
 # Um comando reproduz a base a partir dos arquivos públicos, em máquina limpa.
 PY := .venv/bin/python
 
-.PHONY: base testes ambiente
+.PHONY: base testes ambiente capturar
 
 ambiente: .venv/pronto
 
@@ -16,6 +16,11 @@ ambiente: .venv/pronto
 # termina com o código de saída da base.
 base: ambiente
 	$(PY) -m lab base; saida=$$?; $(PY) -m pytest -q && exit $$saida
+
+# Captura do dia: baixa o que mudou, grava o manifesto e acrescenta ao registro
+# quando cada dado foi visto. Manifesto e registro/ vão no mesmo commit.
+capturar: ambiente
+	$(PY) -m lab capturar
 
 testes: ambiente
 	$(PY) -m pytest -q

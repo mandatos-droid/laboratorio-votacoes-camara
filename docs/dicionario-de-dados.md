@@ -28,6 +28,13 @@ Tabelas canônicas da captura de **2026-12-28**. A definição vive em `lab/cont
 | `eventos_de_mandato` | Um evento no histórico de um deputado: posse, afastamento, retorno, troca de partido. | A data e hora do próprio evento (modo de informação pública reconstruída). |
 | `sessoes` | Uma sessão do Plenário em que houve votação nominal. | O início da sessão. |
 | `presencas` | Um deputado presente em uma sessão do Plenário em que houve votação nominal. | O fim da sessão, por convenção: a fonte não informa a hora em que cada presença foi registrada. Sem fim registrado, vale o encerramento da última votação da sessão. |
+| `proposicoes` | Uma proposição apresentada de 2019 em diante, ou mais antiga que foi renumerada de 2019 em diante ou está ligada a votação nominal do Plenário (afetada, objeto possível ou citada em registro prévio). | Data e hora de apresentação. Sem hora na fonte, o fim do dia. Se a ordem dos identificadores mostra cadastro mais de 1 dia depois da data declarada, vale o cadastro estimado. Proposição anterior a 2019 só está aqui porque foi votada ou renumerada: vale o que vier antes, o encerramento da primeira votação ligada a ela ou o fim do ano da nova numeração. |
+| `autores_de_proposicao` | Uma assinatura de autoria em uma proposição da tabela proposicoes. | A mesma da proposição, com dois adiamentos. Coautor de proposição que teve pedido de inclusão ou retirada de assinatura: último andamento do último pedido. Deputado que ainda não tinha assumido: o seu primeiro exercício. |
+| `temas_de_proposicao` | Uma área temática atribuída a uma proposição da tabela proposicoes. | O fim do dia da captura. A classificação é feita depois da apresentação e a fonte não diz quando nem se foi refeita. Na prática, nenhuma votação já ocorrida enxerga tema. |
+| `orgaos` | Um órgão da Câmara ou do Congresso: comissão, subcomissão, CPI, conselho, Mesa, Plenário... | Fim do dia de criação. Sem data de criação, o fim do dia do primeiro sinal de existência (instalação ou primeiro membro). Sem sinal nenhum, o fim do dia da captura. |
+| `membros_de_orgao` | Uma entrada ou uma saída de um deputado em um cargo de um órgão. | Fim do dia da entrada ou da saída: a fonte não traz hora. A linha de entrada não informa que houve saída, nem quando. |
+| `frentes` | Uma frente parlamentar registrada nas legislaturas 56 ou 57. | Fim do dia de criação da frente. |
+| `membros_de_frente` | Um deputado na lista de integrantes de uma frente da tabela frentes. | Fim do maior destes dias: criação da frente, último andamento do diário da frente, primeiro exercício do deputado na legislatura. A fonte não data adesão nem saída, e a lista é a da captura. |
 
 Os horários da fonte estão em hora de Brasília, sem fuso. O acesso é sempre por corte: uma linha existe para a previsão só se `publico_em` for estritamente anterior ao instante de corte.
 
@@ -218,6 +225,154 @@ Um deputado presente em uma sessão do Plenário em que houve votação nominal.
 | `id_deputado` | inteiro | chave | eventosPresencaDeputados.idDeputado | Identificador oficial do deputado. | 0,0% |
 | `publico_em` | data e hora | chave | derivado | Fim da sessão. | 0,0% |
 
+## `proposicoes`
+
+Uma proposição apresentada de 2019 em diante, ou mais antiga que foi renumerada de 2019 em diante ou está ligada a votação nominal do Plenário (afetada, objeto possível ou citada em registro prévio).
+
+- Chave: `id_proposicao`
+- Linhas: 259.400 no desenvolvimento e 170.842 na prova
+- Lado do lacre decidido por `publico_em`
+
+| Coluna | Tipo | Uso | Origem | Descrição | Vazios |
+| --- | --- | --- | --- | --- | --- |
+| `id_proposicao` | inteiro | chave | proposicoes.id | Identificador oficial da proposição. | 0,0% |
+| `publico_em` | data e hora | chave | derivado | Ver a regra da tabela. | 0,0% |
+| `universo` | texto | auditoria | derivado | completo (apresentada de 2019 em diante: estão todas), renumerada ou referenciada (mais antiga, presente só porque foi renumerada ou votada). Contagem de proposições só vale no universo completo. | 0,0% |
+| `tipo` | texto | entrada | proposicoes.siglaTipo | Sigla do tipo (PL, PEC, REQ, EMP...). | 0,0% |
+| `apresentada_em` | data e hora | entrada | proposicoes.dataApresentacao | Data declarada da apresentação. Meia-noite quer dizer que a fonte não informa a hora. | 0,0% |
+| `ementa_inicial` | texto | entrada | regra sobre ementa | Ementa até o marcador 'NOVA EMENTA'. Vazia quando a fonte só guarda a ementa nova. | 3,6% |
+| `ementa` | texto | auditoria | proposicoes.ementa | Ementa como está na captura. Pode trazer a ementa do texto aprovado: vaza o andamento. | 3,6% |
+| `numero` | inteiro | auditoria | proposicoes.numero | Número. Muda quando a proposição é renumerada. | 0,0% |
+| `ano` | inteiro | auditoria | proposicoes.ano | Ano da numeração. Zero nos tipos sem numeração anual. | 0,0% |
+| `palavras_chave` | texto | auditoria | proposicoes.keywords | Indexação feita pela Câmara depois da apresentação, sem data. | 87,0% |
+| `id_principal` | inteiro | auditoria | proposicoes.uriPropPrincipal | Proposição principal na captura. Muda com a apensação e a fonte não diz quando. | 29,7% |
+| `situacao_na_captura` | texto | auditoria | proposicoes.ultimoStatus_descricaoSituacao | Situação na captura. Traz o desfecho. | 54,2% |
+| `regime_na_captura` | texto | auditoria | proposicoes.ultimoStatus_regime | Regime de tramitação na captura. A urgência é decidida em votação. | 85,0% |
+| `ultimo_andamento_em` | data e hora | auditoria | proposicoes.ultimoStatus_dataHora | Data do último andamento na captura. | 0,0% |
+| `ultimo_despacho` | texto | auditoria | proposicoes.ultimoStatus_despacho | Texto do último andamento na captura. Traz o desfecho. | 0,0% |
+| `url_inteiro_teor` | texto | auditoria | proposicoes.urlInteiroTeor | Endereço do texto. O arquivo por trás dele pode ter sido trocado. | 0,6% |
+| `atraso_estimado_dias` | número | auditoria | derivado da ordem dos ids | Cadastro estimado menos data declarada, em dias. | 0,0% |
+
+## `autores_de_proposicao`
+
+Uma assinatura de autoria em uma proposição da tabela proposicoes.
+
+- Chave: `id_proposicao`, `ordem_assinatura`
+- Linhas: 562.967 no desenvolvimento e 234.191 na prova
+- Lado do lacre decidido por `publico_em`
+
+| Coluna | Tipo | Uso | Origem | Descrição | Vazios |
+| --- | --- | --- | --- | --- | --- |
+| `id_proposicao` | inteiro | chave | proposicoesAutores.idProposicao | Identificador oficial da proposição. | 0,0% |
+| `ordem_assinatura` | inteiro | chave | proposicoesAutores.ordemAssinatura | Posição da assinatura. | 0,0% |
+| `publico_em` | data e hora | chave | derivado | Ver a regra da tabela. | 0,0% |
+| `id_deputado` | inteiro | chave | proposicoesAutores.idDeputadoAutor | Deputado autor. Vazio quando o autor não é deputado. | 7,6% |
+| `primeiro_signatario` | booleano | entrada | ordemAssinatura = 1 | A fonte trata todo signatário como autor; este é o que encabeça a proposição. | 0,0% |
+| `proponente` | booleano | entrada | proposicoesAutores.proponente | Verdadeiro para proponente, falso para quem só apoiou. | 0,0% |
+| `tipo_autor` | texto | entrada | proposicoesAutores.tipoAutor | Deputado(a), Senador(a), Órgão do Poder Executivo, comissão... | 0,0% |
+| `nome_autor` | texto | entrada | proposicoesAutores.nomeAutor | Nome do autor na fonte. | 0,0% |
+| `partido_bruto` | texto | auditoria | proposicoesAutores.siglaPartidoAutor | Sigla como veio da fonte. | 6,6% |
+| `partido` | texto | entrada | partido_bruto padronizado | Partido do autor quando assinou (é o da época, não o atual). | 6,6% |
+| `uf` | texto | entrada | proposicoesAutores.siglaUFAutor | Unidade da federação do autor. | 6,6% |
+| `motivo_da_data` | texto | auditoria | derivado | proposição, pedido de coautoria ou primeiro exercício. | 0,0% |
+
+## `temas_de_proposicao`
+
+Uma área temática atribuída a uma proposição da tabela proposicoes.
+
+- Chave: `id_proposicao`, `cod_tema`
+- Linhas: 106.737 no desenvolvimento e 71.348 na prova
+- Lado do lacre decidido por `proposicao_publica_em`
+
+| Coluna | Tipo | Uso | Origem | Descrição | Vazios |
+| --- | --- | --- | --- | --- | --- |
+| `id_proposicao` | inteiro | chave | proposicoesTemas.uriProposicao | Identificador oficial da proposição. | 0,0% |
+| `cod_tema` | inteiro | chave | proposicoesTemas.codTema | Código do tema. | 0,0% |
+| `publico_em` | data e hora | chave | data da captura | Ver a regra da tabela. | 0,0% |
+| `proposicao_publica_em` | data e hora | auditoria | proposicoes.publico_em | Data pública da proposição. Só decide o lado do lacre; não é a data do tema. | 0,0% |
+| `tema` | texto | entrada | proposicoesTemas.tema | Nome do tema. | 0,0% |
+| `relevancia` | inteiro | auditoria | proposicoesTemas.relevancia | Campo da fonte sem documentação; é zero em 98% das linhas. | 0,0% |
+
+## `orgaos`
+
+Um órgão da Câmara ou do Congresso: comissão, subcomissão, CPI, conselho, Mesa, Plenário...
+
+- Chave: `id_orgao`
+- Linhas: 2.335 no desenvolvimento e 1.572 na prova
+- Lado do lacre decidido por `publico_em`
+
+| Coluna | Tipo | Uso | Origem | Descrição | Vazios |
+| --- | --- | --- | --- | --- | --- |
+| `id_orgao` | inteiro | chave | orgaos.uri | Identificador oficial do órgão. | 0,0% |
+| `publico_em` | data e hora | chave | derivado | Ver a regra da tabela. | 0,0% |
+| `sigla` | texto | entrada | orgaos.sigla | Sigla. | 0,0% |
+| `nome` | texto | entrada | orgaos.nome | Nome completo. | 0,0% |
+| `tipo` | texto | entrada | orgaos.tipoOrgao | Comissão Permanente, Comissão Especial, CPI... | 0,3% |
+| `casa` | texto | entrada | orgaos.casa | Câmara dos Deputados ou Congresso Nacional. | 0,3% |
+| `criado_em` | data | auditoria | orgaos.dataInicio | Data de criação, quando a fonte informa. | 0,6% |
+| `instalado_em` | data | auditoria | orgaos.dataInstalacao | Data da última instalação. Nas permanentes é a do ano da captura. | 27,9% |
+| `extinto_em` | data | auditoria | orgaos.dataFim | Data de extinção. Só se conhece depois. | 8,7% |
+| `situacao_na_captura` | texto | auditoria | orgaos.descricaoSituacao | Situação na captura. | 27,1% |
+| `origem_da_data` | texto | auditoria | derivado | criação, primeiro sinal ou captura. | 0,0% |
+| `no_cadastro` | booleano | auditoria | derivado | Falso quando o órgão só aparece na lista de membros. | 0,0% |
+
+## `membros_de_orgao`
+
+Uma entrada ou uma saída de um deputado em um cargo de um órgão.
+
+- Chave: `id_orgao`, `id_deputado`, `cargo`, `inicio`, `evento`
+- Linhas: 40.634 no desenvolvimento e 12.173 na prova
+- Lado do lacre decidido por `publico_em`
+
+| Coluna | Tipo | Uso | Origem | Descrição | Vazios |
+| --- | --- | --- | --- | --- | --- |
+| `id_orgao` | inteiro | chave | orgaosDeputados.uriOrgao | Identificador oficial do órgão. | 0,0% |
+| `id_deputado` | inteiro | chave | orgaosDeputados.uriDeputado | Identificador oficial do deputado. | 0,0% |
+| `cargo` | texto | chave | orgaosDeputados.cargo | Titular, Suplente, Presidente, Relator... | 0,0% |
+| `inicio` | data | chave | orgaosDeputados.dataInicio | Dia da entrada. Liga a saída à sua entrada. | 0,0% |
+| `evento` | texto | chave | derivado | entrada ou saida. | 0,0% |
+| `publico_em` | data e hora | chave | derivado | Ver a regra da tabela. | 0,0% |
+| `sigla_orgao` | texto | entrada | orgaosDeputados.siglaOrgao | Sigla do órgão. | 0,0% |
+| `partido_na_captura` | texto | auditoria | orgaosDeputados.siglaPartido | Partido do deputado na captura, e não o da época. O da época sai de eventos_de_mandato. | 36,9% |
+| `linhas_na_fonte` | inteiro | auditoria | contagem | Quantas linhas da fonte têm a mesma chave de entrada. | 0,0% |
+| `datas_invertidas` | booleano | auditoria | derivado | Verdadeiro quando a fonte traz fim anterior ao início. Entrada e saída ficam públicas no mesmo instante. | 0,0% |
+
+## `frentes`
+
+Uma frente parlamentar registrada nas legislaturas 56 ou 57.
+
+- Chave: `id_frente`
+- Linhas: 634 no desenvolvimento e 38 na prova
+- Lado do lacre decidido por `publico_em`
+
+| Coluna | Tipo | Uso | Origem | Descrição | Vazios |
+| --- | --- | --- | --- | --- | --- |
+| `id_frente` | inteiro | chave | frentes.id | Identificador oficial da frente. | 0,0% |
+| `publico_em` | data e hora | chave | derivado | Ver a regra da tabela. | 0,0% |
+| `titulo` | texto | entrada | frentes.titulo | Nome da frente. | 0,0% |
+| `criada_em` | data | entrada | frentes.dataCriacao | Dia do registro da frente. | 0,0% |
+| `legislatura` | inteiro | entrada | frentes.idLegislatura | Legislatura em que foi registrada. | 0,0% |
+| `id_coordenador_na_captura` | inteiro | auditoria | frentes.coordenador_id | Coordenador na captura. Muda ao longo da legislatura. | 0,0% |
+| `historico` | texto | auditoria | frentes.situacao | Diário de andamentos em texto livre, com fatos posteriores à criação. | 0,0% |
+| `ultimo_andamento_em` | data | auditoria | regra sobre historico | Maior data escrita no diário. | 0,0% |
+
+## `membros_de_frente`
+
+Um deputado na lista de integrantes de uma frente da tabela frentes.
+
+- Chave: `id_frente`, `id_deputado`
+- Linhas: 122.164 no desenvolvimento e 18.718 na prova
+- Lado do lacre decidido por `publico_em`
+
+| Coluna | Tipo | Uso | Origem | Descrição | Vazios |
+| --- | --- | --- | --- | --- | --- |
+| `id_frente` | inteiro | chave | frentesDeputados.id | Identificador oficial da frente. | 0,0% |
+| `id_deputado` | inteiro | chave | frentesDeputados.deputado_.id | Identificador oficial do deputado. | 0,0% |
+| `publico_em` | data e hora | chave | derivado | Ver a regra da tabela. | 0,0% |
+| `titulo_na_captura` | texto | auditoria | frentesDeputados.deputado_.titulo | Membro ou Coordenador, na captura. | 0,0% |
+| `frente_criada_em` | data | auditoria | frentes.dataCriacao | Dia do registro da frente: a data mais cedo possível para a adesão. | 0,0% |
+| `motivo_da_data` | texto | auditoria | derivado | criação da frente, andamento da frente ou primeiro exercício. | 0,0% |
+
 ## Arquivos de origem
 
 | Arquivo | Bytes | SHA-256 (início) |
@@ -240,7 +395,111 @@ Um deputado presente em uma sessão do Plenário em que houve votação nominal.
 | `eventosPresencaDeputados-2024.csv` | 12.255.422 | `0841345ad784c4f8` |
 | `eventosPresencaDeputados-2025.csv` | 17.358.368 | `5847a372ea5b6fd6` |
 | `eventosPresencaDeputados-2026.csv` | 12.988.838 | `c2ee8f93098a1f4a` |
+| `frentes.csv` | 1.441.274 | `383e0955b57ca90c` |
+| `frentesDeputados.csv` | 98.474.147 | `e7a36aea5ac20748` |
 | `legislaturas.csv` | 5.843 | `3a48fe1cc2d66679` |
+| `orgaos.csv` | 1.734.647 | `1aa8a831b5e37521` |
+| `orgaosDeputados-L56.csv` | 5.547.974 | `114ee5c86c3cbbc0` |
+| `orgaosDeputados-L57.csv` | 4.575.258 | `d1c01fb5b9b34217` |
+| `proposicoes-1994.csv` | 1.934.185 | `7661afae1439f7a2` |
+| `proposicoes-1995.csv` | 4.914.946 | `dcc44cf632bfa8bf` |
+| `proposicoes-1996.csv` | 3.576.424 | `8935def28e8907af` |
+| `proposicoes-1997.csv` | 4.310.968 | `a6c2fe59e6c49890` |
+| `proposicoes-1998.csv` | 3.011.954 | `178fd2d7e01a1510` |
+| `proposicoes-1999.csv` | 6.628.275 | `02c5b98a483583d7` |
+| `proposicoes-2000.csv` | 6.847.960 | `a857e576d5e461a1` |
+| `proposicoes-2001.csv` | 11.636.431 | `404ed7d8a90bc05b` |
+| `proposicoes-2002.csv` | 13.905.973 | `da8ce3b28194bfb1` |
+| `proposicoes-2003.csv` | 26.470.135 | `3ccdfe1348e8378d` |
+| `proposicoes-2004.csv` | 20.141.566 | `847cf542c2032d13` |
+| `proposicoes-2005.csv` | 22.246.866 | `2eaaaabf4b6d0bd0` |
+| `proposicoes-2006.csv` | 17.807.079 | `baab09f187ccb7b3` |
+| `proposicoes-2007.csv` | 27.558.768 | `f9ed92604cf07528` |
+| `proposicoes-2008.csv` | 25.072.785 | `d8ed92ddf807c03d` |
+| `proposicoes-2009.csv` | 26.975.217 | `97619b2c112b8201` |
+| `proposicoes-2010.csv` | 15.880.066 | `633ffb3bb57af1d2` |
+| `proposicoes-2011.csv` | 28.564.670 | `296af08833978c40` |
+| `proposicoes-2012.csv` | 19.574.899 | `918f912e50ea1d5d` |
+| `proposicoes-2013.csv` | 24.318.576 | `2a52ec3f1795386f` |
+| `proposicoes-2014.csv` | 14.577.470 | `9b8ccabaf7bd3425` |
+| `proposicoes-2015.csv` | 34.129.497 | `b860d04a77ab0ce6` |
+| `proposicoes-2016.csv` | 21.338.356 | `b2e2ad73a95cd04d` |
+| `proposicoes-2017.csv` | 27.630.836 | `02afd4de5523971e` |
+| `proposicoes-2018.csv` | 16.143.479 | `d6d56f145003ae20` |
+| `proposicoes-2019.csv` | 33.477.502 | `2c264f7761c8b58f` |
+| `proposicoes-2020.csv` | 25.285.101 | `17e8365733a202c9` |
+| `proposicoes-2021.csv` | 34.611.248 | `a1105b658c18c9c8` |
+| `proposicoes-2022.csv` | 23.244.996 | `bccdab0a471fab19` |
+| `proposicoes-2023.csv` | 52.307.206 | `d7f6e602534f099e` |
+| `proposicoes-2024.csv` | 53.126.065 | `96ec1bbb0079c463` |
+| `proposicoes-2025.csv` | 90.313.492 | `4e67ea226d398e8f` |
+| `proposicoes-2026.csv` | 54.032.033 | `4d8ac07d88813b3f` |
+| `proposicoesAutores-1994.csv` | 524.964 | `792654474639abdb` |
+| `proposicoesAutores-1995.csv` | 1.311.477 | `342e642bffce0bc8` |
+| `proposicoesAutores-1996.csv` | 922.049 | `672b9ecc15eadea7` |
+| `proposicoesAutores-1997.csv` | 1.133.180 | `29dc5d922f5aec4b` |
+| `proposicoesAutores-1998.csv` | 904.547 | `2191b75711612ff5` |
+| `proposicoesAutores-1999.csv` | 2.377.923 | `fcd565532fac57ab` |
+| `proposicoesAutores-2000.csv` | 2.541.074 | `bbaf72cce7f917b8` |
+| `proposicoesAutores-2001.csv` | 4.745.382 | `3844a611a2c3b917` |
+| `proposicoesAutores-2002.csv` | 6.180.144 | `d794ccdf1988878f` |
+| `proposicoesAutores-2003.csv` | 56.768.278 | `a556bb8a678f7d28` |
+| `proposicoesAutores-2004.csv` | 19.450.950 | `b95379d02ae59c71` |
+| `proposicoesAutores-2005.csv` | 19.148.894 | `78e6e462d49a541f` |
+| `proposicoesAutores-2006.csv` | 12.115.692 | `f8706c473f19ad8c` |
+| `proposicoesAutores-2007.csv` | 13.682.560 | `e6d7614f554b2c1f` |
+| `proposicoesAutores-2008.csv` | 33.118.143 | `339f8817baf4a9fd` |
+| `proposicoesAutores-2009.csv` | 11.111.578 | `6d5fbc09ba9b73d7` |
+| `proposicoesAutores-2010.csv` | 5.510.681 | `27a9b00ec61eb49f` |
+| `proposicoesAutores-2011.csv` | 10.148.271 | `d2d47fe23e5d9059` |
+| `proposicoesAutores-2012.csv` | 7.078.409 | `687942cf307d6890` |
+| `proposicoesAutores-2013.csv` | 10.910.571 | `faa43af8db5ce76d` |
+| `proposicoesAutores-2014.csv` | 5.421.467 | `207c161263d3f8c1` |
+| `proposicoesAutores-2015.csv` | 14.375.488 | `ec32e5bc75cef791` |
+| `proposicoesAutores-2016.csv` | 8.759.412 | `eb068fa818455105` |
+| `proposicoesAutores-2017.csv` | 16.145.231 | `12645b4f1bcb888b` |
+| `proposicoesAutores-2018.csv` | 5.543.310 | `221cf4efd480e56b` |
+| `proposicoesAutores-2019.csv` | 32.947.842 | `d6be37830b2893c0` |
+| `proposicoesAutores-2020.csv` | 14.171.718 | `2dc6bb3074991153` |
+| `proposicoesAutores-2021.csv` | 19.445.128 | `9a78765bb740b97f` |
+| `proposicoesAutores-2022.csv` | 11.105.203 | `e9be9e4a577eacd1` |
+| `proposicoesAutores-2023.csv` | 42.284.490 | `cbe7364c67b50260` |
+| `proposicoesAutores-2024.csv` | 24.408.278 | `46ee5fd0355dda0c` |
+| `proposicoesAutores-2025.csv` | 38.957.782 | `941282028b8f923f` |
+| `proposicoesAutores-2026.csv` | 19.535.120 | `d934ff46522e20b5` |
+| `proposicoesTemas-1994.csv` | 64.469 | `8843b115c0642e37` |
+| `proposicoesTemas-1995.csv` | 168.707 | `2462c81c849e7fdc` |
+| `proposicoesTemas-1996.csv` | 147.767 | `3d04c03f25ddfffe` |
+| `proposicoesTemas-1997.csv` | 284.520 | `f94e7da82cdd19a8` |
+| `proposicoesTemas-1998.csv` | 166.646 | `8f6925582bbe725a` |
+| `proposicoesTemas-1999.csv` | 468.270 | `17048e9837de2e87` |
+| `proposicoesTemas-2000.csv` | 358.876 | `6875cf2a68479f27` |
+| `proposicoesTemas-2001.csv` | 401.255 | `96956f87e11a356b` |
+| `proposicoesTemas-2002.csv` | 562.552 | `312532d80b8ec731` |
+| `proposicoesTemas-2003.csv` | 983.105 | `0f357083163ae9b3` |
+| `proposicoesTemas-2004.csv` | 597.933 | `d6d622b0831ea8c2` |
+| `proposicoesTemas-2005.csv` | 853.022 | `67bf3e6fe761e94f` |
+| `proposicoesTemas-2006.csv` | 895.910 | `1f321bcbce419f31` |
+| `proposicoesTemas-2007.csv` | 1.327.929 | `5c7ff72c90cefe0c` |
+| `proposicoesTemas-2008.csv` | 1.066.581 | `7d67fd06957d43af` |
+| `proposicoesTemas-2009.csv` | 1.144.923 | `7a9e8c701d3bb81c` |
+| `proposicoesTemas-2010.csv` | 608.539 | `720430af36d4eadb` |
+| `proposicoesTemas-2011.csv` | 1.133.500 | `f68327ef7e264089` |
+| `proposicoesTemas-2012.csv` | 654.190 | `4a40e776d45483c8` |
+| `proposicoesTemas-2013.csv` | 902.939 | `3c1ef553947968c5` |
+| `proposicoesTemas-2014.csv` | 482.918 | `1977fa812082d966` |
+| `proposicoesTemas-2015.csv` | 1.288.729 | `0d8b179c23004e75` |
+| `proposicoesTemas-2016.csv` | 840.157 | `6e7c29ff9a6be78e` |
+| `proposicoesTemas-2017.csv` | 1.016.537 | `31eb9b8f0d5ab7b4` |
+| `proposicoesTemas-2018.csv` | 604.295 | `fbf1329a10ca5a46` |
+| `proposicoesTemas-2019.csv` | 1.885.456 | `c857ca25d77ad6be` |
+| `proposicoesTemas-2020.csv` | 2.269.691 | `179ac4313dedffa5` |
+| `proposicoesTemas-2021.csv` | 1.840.692 | `17f4ab95de0b7602` |
+| `proposicoesTemas-2022.csv` | 1.230.028 | `8bd03e127f1358eb` |
+| `proposicoesTemas-2023.csv` | 2.746.834 | `8c3d15c0a5b9ea8a` |
+| `proposicoesTemas-2024.csv` | 2.848.009 | `ee6b01acb9eb7a51` |
+| `proposicoesTemas-2025.csv` | 4.988.265 | `9535f43ad788ddbf` |
+| `proposicoesTemas-2026.csv` | 3.556.656 | `2b506a6d4c73d302` |
 | `votacoes-2019.csv` | 5.822.654 | `659660548739e973` |
 | `votacoes-2020.csv` | 1.251.121 | `400fcca14e325a60` |
 | `votacoes-2021.csv` | 6.439.306 | `e8930cbb24e789ff` |

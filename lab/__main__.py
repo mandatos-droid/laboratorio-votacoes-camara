@@ -4,22 +4,51 @@ from __future__ import annotations
 import argparse
 import json
 import shutil
-from datetime import date
+from datetime import date, datetime
 from pathlib import Path
 
 import pandas as pd
 
-from . import canonico, coleta, contratos, fontes, graficos, lacre, qualidade, relatorio
+from . import canonico, coleta, contratos, fontes, graficos, incremental, lacre, legislativo, qualidade, registro, relatorio
 
 DADOS = Path("dados")
 MANIFESTOS = Path("manifestos")
 DOCS = Path("docs")
 RELATORIOS = Path("relatorios")
+REGISTRO = Path("registro")
+
+
+# Captura a que se referem os números publicados. Capturas diárias posteriores alimentam
+# o registro (modo estrito), mas não mudam a base de referência sem decisão registrada.
+CAPTURA_DE_REFERENCIA = "2026-12-28"
 
 
 def captura_padrao() -> str:
-    existentes = sorted(MANIFESTOS.glob("captura-*.json"))
-    return existentes[-1].stem.removeprefix("captura-") if existentes else date.today().isoformat()
+    return CAPTURA_DE_REFERENCIA
+
+
+def hoje_em_brasilia() -> str:
+    return datetime.now(registro.FUSO).date().isoformat()
+
+
+def capturar(captura: str) -> dict:
+    """Captura do dia: coleta (incremental quando dá), manifesto e registro de quando cada dado foi visto."""
+    resumo = incremental.capturar(captura, ids_de_deputados, pasta_bruta=DADOS / "bruto", pasta_manifestos=MANIFESTOS, pasta_registro=REGISTRO, catalogo=todos_os_arquivos())
+    situacao = "já estava registrada" if resumo["ja_registrada"] else "registrada"
+    print(f"captura {captura} {situacao}: {resumo['unidades']} unidades; mudanças: {resumo['mudancas']}")
+    if resumo.get("codigo_mudou"):
+        print("aviso: o código da base mudou desde a captura anterior; parte das alterações pode ser nossa, e não da fonte")
+    return resumo
+
+
+def todos_os_arquivos() -> list[tuple[str, str]]:
+    """Catálogo completo: os arquivos do núcleo e os das tabelas legislativas, sem repetição."""
+    vistos, itens = set(), []
+    for nome, url in [*fontes.lista_de_arquivos(), *legislativo.ARQUIVOS]:
+        if nome not in vistos:
+            vistos.add(nome)
+            itens.append((nome, url))
+    return itens
 
 
 def ids_de_deputados(pasta: Path) -> list[int]:
@@ -37,7 +66,7 @@ def base(captura: str) -> dict:
     manifesto = MANIFESTOS / f"captura-{captura}.json"
 
     print(f"[1/5] coleta da captura {captura}")
-    arquivos = coleta.coletar_arquivos(bruto)
+    arquivos = coleta.coletar_arquivos(bruto, itens=todos_os_arquivos())
     arquivos["deputados-historico.jsonl"] = coleta.coletar_historicos(ids_de_deputados(bruto), bruto / "deputados-historico.jsonl")
     if manifesto.exists():
         mudaram = coleta.comparar_com_manifesto(manifesto, bruto)
@@ -100,9 +129,13 @@ def main() -> None:
     comandos = analisador.add_subparsers(dest="comando", required=True)
     c = comandos.add_parser("base", help="coleta, tabelas canônicas, qualidade, dicionário e gráficos")
     c.add_argument("--captura", default=None, help="data da captura (AAAA-MM-DD). Padrão: a do manifesto mais recente; sem manifesto, hoje")
+    k = comandos.add_parser("capturar", help="captura do dia: coleta, manifesto e registro de quando cada dado foi visto")
+    k.add_argument("--captura", default=None, help="data da captura (AAAA-MM-DD). Padrão: hoje, em Brasília")
     args = analisador.parse_args()
     if args.comando == "base":
         base(args.captura or captura_padrao())
+    elif args.comando == "capturar":
+        capturar(args.captura or hoje_em_brasilia())
 
 
 if __name__ == "__main__":

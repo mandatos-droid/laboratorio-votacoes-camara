@@ -89,8 +89,9 @@ def baixar(url: str, destino: Path, aceitar: str | None = None) -> dict:
     raise RuntimeError(f"falha ao baixar {url}: {ultimo_erro}")
 
 
-def coletar_arquivos(pasta: Path, paralelos: int = 4) -> dict[str, dict]:
+def coletar_arquivos(pasta: Path, paralelos: int = 4, itens: list[tuple[str, str]] | None = None) -> dict[str, dict]:
     """Baixa todos os CSV do catálogo. Arquivo já presente não é baixado de novo."""
+    itens = fontes.lista_de_arquivos() if itens is None else itens
     pasta.mkdir(parents=True, exist_ok=True)
 
     def um(item: tuple[str, str]) -> tuple[str, dict]:
@@ -101,7 +102,7 @@ def coletar_arquivos(pasta: Path, paralelos: int = 4) -> dict[str, dict]:
         return nome, baixar(url, destino)
 
     with ThreadPoolExecutor(paralelos) as fila:
-        return dict(fila.map(um, fontes.lista_de_arquivos()))
+        return dict(fila.map(um, itens))
 
 
 def coletar_historicos(ids: list[int], destino: Path, paralelos: int = 4) -> dict:

@@ -133,7 +133,9 @@ def test_manifesto_bate_com_os_arquivos_baixados():
     captura = pasta.name
     manifesto = Path("manifestos") / f"captura-{captura}.json"
     registrado = json.loads(manifesto.read_text(encoding="utf-8"))["arquivos"]
-    assert set(registrado) == {nome for nome, _ in fontes.lista_de_arquivos()} | {"deputados-historico.jsonl"}
+    from lab.__main__ import todos_os_arquivos
+
+    assert set(registrado) == {nome for nome, _ in todos_os_arquivos()} | {"deputados-historico.jsonl"}
     assert all(meta.get("capturado_em") for meta in registrado.values())
     assert coleta.comparar_com_manifesto(manifesto, Path("dados/bruto") / captura) == []
     usados = json.loads(Path("relatorios/base.json").read_text(encoding="utf-8"))["arquivos"]
