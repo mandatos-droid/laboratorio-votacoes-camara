@@ -22,9 +22,17 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-# Primeiro dia da prova lacrada (protocolo, seção 5). Tudo que tem data de
-# referência a partir daqui é gravado em pasta separada.
+# Período da prova lacrada (protocolo, seção 5): do primeiro dia até a véspera
+# do fim. O que vem depois não é lacrado: é dado novo, da captura diária.
 LACRE_INICIO = "2025-01-01"
+LACRE_FIM = "2027-01-01"  # exclusivo
+
+LADOS = ("desenvolvimento", "prova", "posterior")
+
+
+def lado(data: str) -> str:
+    """Lado do lacre de uma data em texto ISO, com ou sem hora."""
+    return "desenvolvimento" if data < LACRE_INICIO else "prova" if data < LACRE_FIM else "posterior"
 
 USOS = ("chave", "premissa", "abertura", "entrada", "alvo", "resultado", "auditoria")
 
@@ -44,7 +52,7 @@ class Tabela:
     grao: str
     chave: tuple[str, ...]
     publico_em: str  # regra, em texto, de quando a linha se torna pública
-    lado_do_lacre: str  # coluna de data que decide desenvolvimento ou prova
+    lado_do_lacre: str  # coluna de data que decide desenvolvimento, prova ou posterior
     colunas: tuple[Coluna, ...]
 
     def nomes(self) -> list[str]:

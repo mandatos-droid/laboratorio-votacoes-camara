@@ -7,7 +7,7 @@ from pathlib import Path
 import pandas as pd
 import pytest
 
-from lab import canonico
+from lab import canonico, fontes
 
 CAPTURA_REAL = Path("dados/canonico")
 
@@ -27,6 +27,14 @@ def _votacao(id_, data, registro, orgao="PLEN", evento="10", descricao="Aprovado
 
 def _voto(votacao, hora, voto, deputado, partido):
     return {"idVotacao": votacao, "uriVotacao": "", "dataHoraVoto": hora, "voto": voto, "deputado_id": str(deputado), "deputado_uri": "", "deputado_nome": f"Dep {deputado}", "deputado_siglaPartido": partido, "deputado_uriPartido": "", "deputado_siglaUf": "SP", "deputado_idLegislatura": "57", "deputado_urlFoto": ""}
+
+
+@pytest.fixture(autouse=True)
+def _captura_padrao():
+    """`fontes.definir_captura` muda o estado do módulo: cada teste começa e termina no de referência."""
+    fontes.definir_captura("2026-12-28")
+    yield
+    fontes.definir_captura("2026-12-28")
 
 
 @pytest.fixture()

@@ -398,9 +398,9 @@ def _conhecido_em(apresentacao: pd.Series, ano: pd.Series) -> tuple[pd.Series, p
     return conhecido.astype("datetime64[s]"), pd.Series(origem, index=apresentacao.index, dtype="string")
 
 
-def ler_proposicoes(pasta_bruta: Path, *, incluir_prova: bool = False) -> pd.DataFrame:
+def ler_proposicoes(pasta_bruta: Path, *, incluir_prova: bool = False, incluir_posterior: bool = False) -> pd.DataFrame:
     """Cadastro de proposições, só com o que nasce com o documento: tipo, número, ano e apresentação."""
-    bruto = canonico.ler_anual(Path(pasta_bruta), "proposicoes", _COLUNAS_DE_PROPOSICOES, incluir_prova=incluir_prova)
+    bruto = canonico.ler_anual(Path(pasta_bruta), "proposicoes", _COLUNAS_DE_PROPOSICOES, incluir_prova=incluir_prova, incluir_posterior=incluir_posterior)
     conhecido, origem = _conhecido_em(bruto["dataApresentacao"], bruto["ano"])
     proposicoes = pd.DataFrame(
         {
@@ -417,8 +417,8 @@ def ler_proposicoes(pasta_bruta: Path, *, incluir_prova: bool = False) -> pd.Dat
     return proposicoes.dropna(subset=["id_proposicao"]).drop_duplicates("id_proposicao").reset_index(drop=True)
 
 
-def ler_objetos_brutos(pasta_bruta: Path, *, incluir_prova: bool = False) -> pd.DataFrame:
-    bruto = canonico.ler_anual(Path(pasta_bruta), "votacoesObjetos", _COLUNAS_DE_OBJETOS, incluir_prova=incluir_prova)
+def ler_objetos_brutos(pasta_bruta: Path, *, incluir_prova: bool = False, incluir_posterior: bool = False) -> pd.DataFrame:
+    bruto = canonico.ler_anual(Path(pasta_bruta), "votacoesObjetos", _COLUNAS_DE_OBJETOS, incluir_prova=incluir_prova, incluir_posterior=incluir_posterior)
     return bruto.drop_duplicates(["idVotacao", "proposicao_id"]).reset_index(drop=True)
 
 
@@ -919,7 +919,7 @@ def _tipar(tabela: pd.DataFrame) -> pd.DataFrame:
 # --------------------------------------------------------------------------
 
 
-def construir(pasta_bruta: Path, base: dict[str, pd.DataFrame], *, incluir_prova: bool = False, usar_prefixo_do_id: bool = False) -> dict[str, pd.DataFrame]:
+def construir(pasta_bruta: Path, base: dict[str, pd.DataFrame], *, incluir_prova: bool = False, incluir_posterior: bool = False, usar_prefixo_do_id: bool = False) -> dict[str, pd.DataFrame]:
     """Monta as três tabelas a partir dos arquivos brutos e das tabelas canônicas já prontas.
 
     `incluir_prova` é repassado a toda leitura de arquivo bruto e é de uso
@@ -927,14 +927,14 @@ def construir(pasta_bruta: Path, base: dict[str, pd.DataFrame], *, incluir_prova
     """
     votacoes, registros, resultados = base["votacoes"], base["registros_previos"], base["resultados"]
     encerrada_em = resultados.set_index("id_votacao")["publico_em"]
-    proposicoes = ler_proposicoes(pasta_bruta, incluir_prova=incluir_prova)
+    proposicoes = ler_proposicoes(pasta_bruta, incluir_prova=incluir_prova, incluir_posterior=incluir_posterior)
     if "proposicoes" in base:
         # A tabela de proposições estima quando cada uma foi de fato cadastrada (há documento,
         # como a redação final, lançado dias depois da data que declara). Vale a data mais tardia.
         cadastro = base["proposicoes"].drop_duplicates("id_proposicao").set_index("id_proposicao")["publico_em"]
         tardio = proposicoes["id_proposicao"].map(cadastro).astype("datetime64[s]")
         proposicoes["conhecido_em"] = proposicoes["conhecido_em"].where(~(tardio > proposicoes["conhecido_em"]), tardio).astype("datetime64[s]")
-    possiveis = montar_objetos_possiveis(votacoes, encerrada_em, ler_objetos_brutos(pasta_bruta, incluir_prova=incluir_prova), proposicoes)
+    possiveis = montar_objetos_possiveis(votacoes, encerrada_em, ler_objetos_brutos(pasta_bruta, incluir_prova=incluir_prova, incluir_posterior=incluir_posterior), proposicoes)
     # daqui para baixo, a função do objeto prévio não recebe nada que venha do resultado
     previo = montar_objeto_previo(votacoes, registros, possiveis, proposicoes, usar_prefixo_do_id)
     previo.insert(2, "publico_em", previo["id_votacao"].map(encerrada_em).astype("datetime64[s]"))

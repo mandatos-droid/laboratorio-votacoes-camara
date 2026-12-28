@@ -33,7 +33,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from . import canonico, coleta, contratos
+from . import canonico, coleta, contratos, fontes
 
 SITE = "https://www.camara.leg.br"
 SUBPASTA = "segunda-fonte"  # cache das páginas
@@ -82,8 +82,8 @@ def _instante(texto: str) -> pd.Timestamp:
     return pd.to_datetime(texto, format=formato)
 
 
-def _permitido(instante: pd.Timestamp, *, incluir_prova: bool) -> bool:
-    return incluir_prova or instante < pd.Timestamp(contratos.LACRE_INICIO)
+def _permitido(instante: pd.Timestamp, *, incluir_prova: bool, incluir_posterior: bool) -> bool:
+    return contratos.lado(instante.isoformat()) in canonico.lados_incluidos(incluir_prova=incluir_prova, incluir_posterior=incluir_posterior)
 
 
 def _voto(texto: str) -> str:
@@ -154,13 +154,13 @@ def nome_da_bancada(texto: str) -> str:
     return re.sub(r"\s*\([^)]*\)$", "", re.sub(r"^Repr\.\s*", "", texto))
 
 
-def interpretar_portal(pagina: str, *, incluir_prova: bool = False) -> dict | None:
+def interpretar_portal(pagina: str, *, incluir_prova: bool = False, incluir_posterior: bool = False) -> dict | None:
     """Votação mostrada em uma página do portal, com um registro por deputado que votou."""
     quando = re.search(r"Votação iniciada em:\s*([\d/]+ [\d:]+).*?Votação encerrada em:\s*([\d/]+ [\d:]+)", pagina, re.S)
     if not quando:
         return None
     inicio, fim = (_instante(t) for t in quando.groups())
-    if not _permitido(inicio, incluir_prova=incluir_prova):
+    if not _permitido(inicio, incluir_prova=incluir_prova, incluir_posterior=incluir_posterior):
         return None
     quantos = dict(re.findall(r'<li class="(\w+)"><span class="label"[^>]*>[^<]*</span>\s*<span\s*class="qtd">(\d+)', pagina))
     votos = []
@@ -174,14 +174,14 @@ def interpretar_portal(pagina: str, *, incluir_prova: bool = False) -> dict | No
     return {"inicio": inicio, "fim": fim, "sim": int(quantos.get("sim", 0)), "nao": int(quantos.get("nao", 0)), "votos": votos, "orientacoes": _orientacoes(pagina)}
 
 
-def interpretar_painel(pagina: str, *, incluir_prova: bool = False) -> dict | None:
+def interpretar_painel(pagina: str, *, incluir_prova: bool = False, incluir_posterior: bool = False) -> dict | None:
     """Votação de uma página 'Lista de Votantes'. Página sem votação devolve None."""
     texto = _limpo(re.sub(r"<script.*?</script>", " ", pagina, flags=re.S))
     quando = re.search(r"Início da votação:\s*([\d/]+ [\d:]+)\s*Encerramento da votação:\s*([\d/]+ [\d:]+)", texto)
     if not quando:
         return None
     inicio, fim = (_instante(t) for t in quando.groups())
-    if not _permitido(inicio, incluir_prova=incluir_prova):
+    if not _permitido(inicio, incluir_prova=incluir_prova, incluir_posterior=incluir_posterior):
         return None
     sim = re.search(r"Resultado da votação.*?\bSim:\s*(\d+)", texto)
     nao = re.search(r"Resultado da votação.*?\bNão:\s*(\d+)", texto)
@@ -203,7 +203,7 @@ def interpretar_sitcamara(conteudo: str | bytes) -> list[dict]:
     saida = []
     for votacao in ET.fromstring(conteudo).iter("Votacao"):
         inicio = _instante(f"{votacao.get('Data')} {votacao.get('Hora')}")
-        if not _permitido(inicio, incluir_prova=False):
+        if not _permitido(inicio, incluir_prova=False, incluir_posterior=False):
             continue
         votos = [
             {
@@ -323,8 +323,8 @@ GRAFIAS = {
 
 
 def legislatura_do_dia(data) -> int:
-    """56ª até 31/01/2023; 57ª depois."""
-    return 56 if pd.Timestamp(data) < pd.Timestamp("2023-02-01") else 57
+    """56ª até 31/01/2023; 57ª até 31/01/2027; 58ª depois."""
+    return fontes.legislatura_do_dia(pd.Timestamp(data).date().isoformat())
 
 
 def cadastro_de_nomes(votos_brutos: pd.DataFrame) -> dict[tuple[str, str, int], int]:
@@ -442,7 +442,7 @@ def _metadados(arquivo: Path) -> dict:
 PLENARIO = "Plenário da Câmara dos Deputados"
 
 
-def eventos_a_coletar(pasta_bruta: Path, *, incluir_prova: bool = False) -> list[int]:
+def eventos_a_coletar(pasta_bruta: Path, *, incluir_prova: bool = False, incluir_posterior: bool = False) -> list[int]:
     """Todo evento em que o Plenário pode ter votado, com ou sem votação conhecida.
 
     Entram as sessões de qualquer tipo, todo evento realizado no Plenário e, por
@@ -453,10 +453,10 @@ def eventos_a_coletar(pasta_bruta: Path, *, incluir_prova: bool = False) -> list
     Só usa tipo, local, data e id, nunca o resultado.
     """
     pasta = Path(pasta_bruta)
-    e = canonico.ler_anual(pasta, "eventos", ["id", "dataHoraInicio", "descricaoTipo", "localCamara.nome"], incluir_prova=incluir_prova)
-    v = canonico.ler_anual(pasta, "votacoes", ["data", "siglaOrgao", "idEvento"], incluir_prova=incluir_prova)
-    if not incluir_prova:
-        e, v = e[e["dataHoraInicio"] < contratos.LACRE_INICIO], v[v["data"] < contratos.LACRE_INICIO]
+    e = canonico.ler_anual(pasta, "eventos", ["id", "dataHoraInicio", "descricaoTipo", "localCamara.nome"], incluir_prova=incluir_prova, incluir_posterior=incluir_posterior)
+    v = canonico.ler_anual(pasta, "votacoes", ["data", "siglaOrgao", "idEvento"], incluir_prova=incluir_prova, incluir_posterior=incluir_posterior)
+    lados = canonico.lados_incluidos(incluir_prova=incluir_prova, incluir_posterior=incluir_posterior)
+    e, v = e[canonico.lado_de(e["dataHoraInicio"]).isin(lados)], v[canonico.lado_de(v["data"]).isin(lados)]
     sessoes = e.loc[e["descricaoTipo"].fillna("").str.startswith("Sessão") | (e["localCamara.nome"] == PLENARIO), "id"]
     com_votacao = v.loc[(v["siglaOrgao"] == "PLEN") & v["idEvento"].notna() & (v["idEvento"] != "0"), "idEvento"]
     return sorted(set(sessoes.astype(int)) | set(com_votacao.astype(int)))
@@ -469,7 +469,7 @@ def coletar(pasta_bruta: Path, eventos: list[int], paralelos: int = PARALELOS, *
     número. O arquivo só depende do conteúdo extraído, não do HTML. Se já existe,
     não é refeito. Pode ser interrompido: as páginas ficam em cache. Página que
     o interpretador não entende vira linha com `erro` e o tipo da falha, sem
-    mostrar conteúdo. Recebe sessões dos dois lados do lacre e não olha os votos.
+    mostrar conteúdo. Recebe sessões de qualquer lado do lacre e não olha os votos.
     `nome` permite gravar uma versão nova ao lado da registrada no manifesto.
     """
     arquivo = Path(pasta_bruta) / nome
@@ -494,7 +494,7 @@ def coletar(pasta_bruta: Path, eventos: list[int], paralelos: int = PARALELOS, *
         _baixar_uma_vez(url_painel(item["item"]) if do_painel else url_portal(evento, item["item"]), copia)
         lida, erro = None, None
         try:
-            lida = (interpretar_painel if do_painel else interpretar_portal)(copia.read_text(encoding="utf-8", errors="replace"), incluir_prova=True)
+            lida = (interpretar_painel if do_painel else interpretar_portal)(copia.read_text(encoding="utf-8", errors="replace"), incluir_prova=True, incluir_posterior=True)
             if lida is None:
                 erro = "página sem votação"
             else:
@@ -593,13 +593,14 @@ COLUNAS_DO_CASAMENTO = ("id_votacao", "data", "item", "sistema", "url", "grau", 
 COLUNAS_SO_NA_SEGUNDA = ("data", "evento", "item", "sistema", "titulo", "url", "natureza", "sim", "nao", "total", "tem_quorum", "id_registro", "criterio", "na_base", "erro")
 
 
-def ler_jsonl(arquivo: Path, *, incluir_prova: bool = False) -> list[dict]:
-    """Votações do arquivo normalizado. Linha do período lacrado é descartada pela data, sem ser interpretada."""
+def ler_jsonl(arquivo: Path, *, incluir_prova: bool = False, incluir_posterior: bool = False) -> list[dict]:
+    """Votações do arquivo normalizado. Linha de lado não pedido é descartada pela data, sem ser interpretada."""
+    lados = canonico.lados_incluidos(incluir_prova=incluir_prova, incluir_posterior=incluir_posterior)
     saida = []
     with open(arquivo, encoding="utf-8") as f:
         for linha in f:
             data = re.match(r'\{"data": "(\d{4}-\d\d-\d\d)"', linha).group(1)
-            if incluir_prova or data < contratos.LACRE_INICIO:
+            if contratos.lado(data) in lados:
                 saida.append(json.loads(linha))
     return saida
 
@@ -609,7 +610,7 @@ def _tabela(linhas: list, colunas: tuple[str, ...]) -> pd.DataFrame:
     return pd.DataFrame(linhas, columns=list(colunas), dtype=object).astype("str")
 
 
-def construir(pasta_bruta: Path, votacoes_brutas: pd.DataFrame, votos_brutos: pd.DataFrame, *, incluir_prova: bool = False) -> dict[str, pd.DataFrame]:
+def construir(pasta_bruta: Path, votacoes_brutas: pd.DataFrame, votos_brutos: pd.DataFrame, *, incluir_prova: bool = False, incluir_posterior: bool = False) -> dict[str, pd.DataFrame]:
     """Diz, por regra, o que a segunda fonte corrige na primária. Não usa rede.
 
     Recebe `votacoes` e `votacoesVotos` como lidos dos CSV; o segundo precisa da
@@ -637,11 +638,11 @@ def construir(pasta_bruta: Path, votacoes_brutas: pd.DataFrame, votos_brutos: pd
     fica só em `so_na_segunda_fonte`: a base não inventa id.
     """
     v = votacoes_brutas[votacoes_brutas["siglaOrgao"] == "PLEN"].drop_duplicates("id")
-    if not incluir_prova:
-        v = v[v["data"] < contratos.LACRE_INICIO]
-        lacradas = set(votacoes_brutas.loc[votacoes_brutas["data"] >= contratos.LACRE_INICIO, "id"])
-        votos_brutos = votos_brutos[~votos_brutos["idVotacao"].isin(lacradas)]
-    lidas = list({(c["sistema"], c["item"]): c for c in ler_jsonl(Path(pasta_bruta) / ARQUIVO, incluir_prova=incluir_prova)}.values())
+    lados = canonico.lados_incluidos(incluir_prova=incluir_prova, incluir_posterior=incluir_posterior)
+    v = v[canonico.lado_de(v["data"]).isin(lados)]
+    nao_pedidas = set(votacoes_brutas.loc[~canonico.lado_de(votacoes_brutas["data"]).isin(lados), "id"])
+    votos_brutos = votos_brutos[~votos_brutos["idVotacao"].isin(nao_pedidas)]
+    lidas = list({(c["sistema"], c["item"]): c for c in ler_jsonl(Path(pasta_bruta) / ARQUIVO, incluir_prova=incluir_prova, incluir_posterior=incluir_posterior)}.values())
     fonte = [c for c in lidas if "erro" not in c]
 
     votos = votos_brutos[votos_brutos["idVotacao"].isin(v["id"])]
@@ -696,7 +697,7 @@ def construir(pasta_bruta: Path, votacoes_brutas: pd.DataFrame, votos_brutos: pd
     # O que sobrou na segunda fonte e o registro mudo que pode ser a mesma votação.
     usadas = {(c["sistema"], c["item"]) for c, _, _ in casadas.values() if c is not None}
     sobras = [c for c in lidas if (c["sistema"], c["item"]) not in usadas]
-    mudos = _registros_mudos(Path(pasta_bruta), sem_nada, incluir_prova=incluir_prova)
+    mudos = _registros_mudos(Path(pasta_bruta), sem_nada, incluir_prova=incluir_prova, incluir_posterior=incluir_posterior)
     possiveis = {(c["sistema"], c["item"]): registro_mudo(c, mudos.get(c["dia"], [])) for c in sobras if "erro" not in c}
     vezes = pd.Series([m["id"] for ms in possiveis.values() for m in ms], dtype=object).value_counts()
     recuperadas, so_na_segunda = {}, []
@@ -713,7 +714,7 @@ def construir(pasta_bruta: Path, votacoes_brutas: pd.DataFrame, votos_brutos: pd
         criterio = "abertura, registro e proposição" if achado else ("mais de um registro possível" if ms else None)
         so_na_segunda.append((c.get("dia", c["data"]), c["evento"], c["item"], c["sistema"], c["titulo"], _url(c), natureza, sim, nao, total, legivel and total >= QUORUM, achado, criterio, entra, c.get("erro")))
 
-    orientacoes_brutas = canonico.ler_anual(Path(pasta_bruta), "votacoesOrientacoes", list(COLUNAS_DE_ORIENTACOES), incluir_prova=incluir_prova)
+    orientacoes_brutas = canonico.ler_anual(Path(pasta_bruta), "votacoesOrientacoes", list(COLUNAS_DE_ORIENTACOES), incluir_prova=incluir_prova, incluir_posterior=incluir_posterior)
     orient = orientacoes_brutas[orientacoes_brutas["idVotacao"].isin(v["id"]) & orientacoes_brutas["orientacao"].notna()]
     da_primaria: dict[str, dict[str, str]] = {}
     for i, b, o in zip(orient["idVotacao"], orient["siglaBancada"], orient["orientacao"]):
@@ -773,9 +774,9 @@ def _url(c: dict) -> str:
     return url_painel(c["item"]) if c["sistema"] == "painel" else url_portal(c["evento"], c["item"])
 
 
-def _registros_mudos(pasta: Path, sem_nada: pd.DataFrame, *, incluir_prova: bool) -> dict[str, list[dict]]:
+def _registros_mudos(pasta: Path, sem_nada: pd.DataFrame, *, incluir_prova: bool, incluir_posterior: bool) -> dict[str, list[dict]]:
     """Por dia, os registros do Plenário sem voto e sem placar, com horários e proposições."""
-    prop = canonico.ler_anual(pasta, "votacoesProposicoes", ["idVotacao", "proposicao_siglaTipo", "proposicao_numero", "proposicao_ano"], incluir_prova=incluir_prova)
+    prop = canonico.ler_anual(pasta, "votacoesProposicoes", ["idVotacao", "proposicao_siglaTipo", "proposicao_numero", "proposicao_ano"], incluir_prova=incluir_prova, incluir_posterior=incluir_posterior)
     prop = prop[prop["idVotacao"].isin(sem_nada["id"])].dropna()
     das_votacoes: dict[str, set] = {}
     for i, sigla, numero, ano in prop.itertuples(index=False):
@@ -795,11 +796,11 @@ def _tabela_das_sobras(linhas: list[tuple]) -> pd.DataFrame:
     return tabela.astype({c: "str" for c in ("data", "item", "sistema", "titulo", "url", "natureza", "id_registro", "criterio", "erro")})
 
 
-def sobras(pasta_bruta: Path, *, incluir_prova: bool = False) -> pd.DataFrame:
+def sobras(pasta_bruta: Path, *, incluir_prova: bool = False, incluir_posterior: bool = False) -> pd.DataFrame:
     """A tabela `so_na_segunda_fonte`, a partir da pasta bruta. Para a medida da parada 1."""
-    votacoes = canonico.ler_anual(Path(pasta_bruta), "votacoes", incluir_prova=incluir_prova)
-    votos = canonico.ler_anual(Path(pasta_bruta), "votacoesVotos", [*COLUNAS_DE_VOTOS, "deputado_nome"], incluir_prova=incluir_prova)
-    return construir(pasta_bruta, votacoes, votos, incluir_prova=incluir_prova)["so_na_segunda_fonte"]
+    votacoes = canonico.ler_anual(Path(pasta_bruta), "votacoes", incluir_prova=incluir_prova, incluir_posterior=incluir_posterior)
+    votos = canonico.ler_anual(Path(pasta_bruta), "votacoesVotos", [*COLUNAS_DE_VOTOS, "deputado_nome"], incluir_prova=incluir_prova, incluir_posterior=incluir_posterior)
+    return construir(pasta_bruta, votacoes, votos, incluir_prova=incluir_prova, incluir_posterior=incluir_posterior)["so_na_segunda_fonte"]
 
 
 def contagem_das_sobras(sobras: pd.DataFrame) -> dict[str, int]:

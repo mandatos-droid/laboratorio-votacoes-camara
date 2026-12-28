@@ -7,7 +7,7 @@ from pathlib import Path
 import pandas as pd
 import pytest
 
-from lab import contratos, legislativo
+from lab import contratos, fontes, legislativo
 
 T = pd.Timestamp
 API = "https://dadosabertos.camara.leg.br/api/v2"
@@ -143,8 +143,8 @@ def test_retrato_da_captura_e_sempre_auditoria():
 
 
 def test_arquivos_tem_nome_e_url_unicos():
-    nomes = [n for n, _ in legislativo.ARQUIVOS]
-    assert len(nomes) == len(set(nomes)) and all(u.endswith("/" + n) for n, u in legislativo.ARQUIVOS)
+    nomes = [n for n, _ in legislativo.arquivos()]
+    assert len(nomes) == len(set(nomes)) and all(u.endswith("/" + n) for n, u in legislativo.arquivos())
 
 
 def test_sem_a_prova_nada_de_2025_em_diante(bruto, tabelas):
@@ -301,7 +301,10 @@ def test_ultima_data_no_texto(texto, esperado):
 @pytest.fixture(scope="module")
 def real():
     pastas = sorted(Path("dados/bruto").glob("????-??-??"))
-    if not pastas or not all((pastas[-1] / nome).exists() for nome, _ in legislativo.ARQUIVOS):
+    if not pastas:
+        pytest.skip("arquivos brutos ausentes")
+    fontes.definir_captura(pastas[-1].name)
+    if not all((pastas[-1] / nome).exists() or fontes.pode_faltar(nome) for nome, _ in legislativo.arquivos()):
         pytest.skip("arquivos brutos ausentes")
     canonica = Path("dados/canonico") / pastas[-1].name / "desenvolvimento"
     nomes = ("votacoes", "resultados", "registros_previos")

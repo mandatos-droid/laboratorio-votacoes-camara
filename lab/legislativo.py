@@ -38,17 +38,25 @@ ANO_MAIS_ANTIGO = 1994
 CONJUNTOS_DE_PROPOSICAO = ("proposicoes", "proposicoesAutores", "proposicoesTemas")
 
 
-def anos_de_proposicao(incluir_prova: bool) -> list[int]:
-    return [*range(ANO_MAIS_ANTIGO, fontes.ANO_INICIAL), *canonico.anos_de_leitura(incluir_prova)]
+def anos_de_proposicao(incluir_prova: bool, *, incluir_posterior: bool = False) -> list[int]:
+    return [*range(ANO_MAIS_ANTIGO, fontes.ANO_INICIAL), *canonico.anos_de_leitura(incluir_prova, incluir_posterior=incluir_posterior)]
 
 
-ARQUIVOS: list[tuple[str, str]] = [
-    *((f"{conjunto}-{ano}.csv", fontes.url_anual(conjunto, ano)) for conjunto in CONJUNTOS_DE_PROPOSICAO for ano in range(ANO_MAIS_ANTIGO, fontes.ANO_FINAL + 1)),
-    ("orgaos.csv", fontes.url_unico("orgaos")),
-    *((f"orgaosDeputados-L{leg}.csv", f"{fontes.ARQUIVOS}/orgaosDeputados/csv/orgaosDeputados-L{leg}.csv") for leg in fontes.LEGISLATURAS),
-    ("frentes.csv", fontes.url_unico("frentes")),
-    ("frentesDeputados.csv", fontes.url_unico("frentesDeputados")),
-]
+def arquivos() -> list[tuple[str, str]]:
+    """Pares (nome, URL) dos arquivos deste módulo, para os anos e legislaturas da captura em uso."""
+    return [
+        *((f"{conjunto}-{ano}.csv", fontes.url_anual(conjunto, ano)) for conjunto in CONJUNTOS_DE_PROPOSICAO for ano in range(ANO_MAIS_ANTIGO, fontes.ANO_FINAL + 1)),
+        ("orgaos.csv", fontes.url_unico("orgaos")),
+        *((f"orgaosDeputados-L{leg}.csv", f"{fontes.ARQUIVOS}/orgaosDeputados/csv/orgaosDeputados-L{leg}.csv") for leg in fontes.LEGISLATURAS),
+        ("frentes.csv", fontes.url_unico("frentes")),
+        ("frentesDeputados.csv", fontes.url_unico("frentesDeputados")),
+    ]
+
+
+def _membros_de_orgao_brutos(pasta: Path) -> pd.DataFrame:
+    """Um arquivo por legislatura. Só o da que acaba de começar pode faltar."""
+    caminhos = [pasta / f"orgaosDeputados-L{leg}.csv" for leg in fontes.LEGISLATURAS]
+    return pd.concat([canonico.ler_csv(c) for c in caminhos if c.exists() or not fontes.pode_faltar(c.name)], ignore_index=True)
 
 # --------------------------------------------------------------------------
 # Contratos
@@ -287,10 +295,10 @@ def _ler_por_ano(pasta: Path, conjunto: str, colunas: list[str], anos) -> pd.Dat
     return pd.concat(partes, ignore_index=True)
 
 
-def _primeiro_encerramento(pasta: Path, base: dict[str, pd.DataFrame], incluir_prova: bool) -> pd.Series:
+def _primeiro_encerramento(pasta: Path, base: dict[str, pd.DataFrame], *, incluir_prova: bool, incluir_posterior: bool) -> pd.Series:
     """Proposições ligadas a votação nominal do Plenário, com o encerramento da primeira votação que as cita."""
     encerrada = base["resultados"].set_index("id_votacao")["publico_em"]
-    objetos = canonico.ler_anual(pasta, "votacoesObjetos", ["idVotacao", "proposicao_id"], incluir_prova=incluir_prova)
+    objetos = canonico.ler_anual(pasta, "votacoesObjetos", ["idVotacao", "proposicao_id"], incluir_prova=incluir_prova, incluir_posterior=incluir_posterior)
     ligacoes = pd.concat(
         [
             base["votacoes"][["id_votacao", "id_proposicao"]],
@@ -530,10 +538,10 @@ def construir_membros_de_frente(bruto: pd.DataFrame, frentes: pd.DataFrame, exer
 # --------------------------------------------------------------------------
 
 
-def construir(pasta_bruta: Path, base: dict[str, pd.DataFrame], *, incluir_prova: bool = False) -> dict[str, pd.DataFrame]:
+def construir(pasta_bruta: Path, base: dict[str, pd.DataFrame], *, incluir_prova: bool = False, incluir_posterior: bool = False) -> dict[str, pd.DataFrame]:
     """Monta as tabelas legislativas.
 
-    `base` é a saída de `canonico.construir` com o mesmo `incluir_prova` (usa
+    `base` é a saída de `canonico.construir` com os mesmos parâmetros (usa
     `votacoes`, `resultados` e `registros_previos`). Por padrão nenhum arquivo
     anual de 2025 em diante é aberto e a saída só traz o desenvolvimento;
     `incluir_prova` é de uso exclusivo de `lab.lacre`. A pasta bruta precisa ter
@@ -542,8 +550,8 @@ def construir(pasta_bruta: Path, base: dict[str, pd.DataFrame], *, incluir_prova
     pasta = Path(pasta_bruta)
     captura = data_da_captura(pasta)
 
-    encerramento = _primeiro_encerramento(pasta, base, incluir_prova=incluir_prova)
-    bruto = _ler_por_ano(pasta, "proposicoes", _COLUNAS_DE_PROPOSICAO, anos_de_proposicao(incluir_prova))
+    encerramento = _primeiro_encerramento(pasta, base, incluir_prova=incluir_prova, incluir_posterior=incluir_posterior)
+    bruto = _ler_por_ano(pasta, "proposicoes", _COLUNAS_DE_PROPOSICAO, anos_de_proposicao(incluir_prova, incluir_posterior=incluir_posterior))
     proposicoes = construir_proposicoes(bruto, encerramento)
     ausentes = set(encerramento.index) - set(proposicoes["id_proposicao"])
     if ausentes:
@@ -562,7 +570,7 @@ def construir(pasta_bruta: Path, base: dict[str, pd.DataFrame], *, incluir_prova
 
     autores = _ler_por_ano(pasta, "proposicoesAutores", ["idProposicao", "idDeputadoAutor", "tipoAutor", "nomeAutor", "siglaPartidoAutor", "siglaUFAutor", "ordemAssinatura", "proponente"], anos_com_linha)
     temas = _ler_por_ano(pasta, "proposicoesTemas", ["uriProposicao", "codTema", "tema", "relevancia"], anos_com_linha)
-    bruto_de_membros = pd.concat([canonico.ler_csv(pasta / f"orgaosDeputados-L{leg}.csv") for leg in fontes.LEGISLATURAS], ignore_index=True)
+    bruto_de_membros = _membros_de_orgao_brutos(pasta)
     frentes = construir_frentes(canonico.ler_csv(pasta / "frentes.csv"), captura)
 
     tabelas = {
@@ -575,14 +583,13 @@ def construir(pasta_bruta: Path, base: dict[str, pd.DataFrame], *, incluir_prova
         "membros_de_frente": construir_membros_de_frente(canonico.ler_csv(pasta / "frentesDeputados.csv", ["id", "deputado_.id", "deputado_.titulo"]), frentes, na_legislatura),
     }
 
-    limite = pd.Timestamp(contratos.LACRE_INICIO)
+    lados = canonico.lados_incluidos(incluir_prova=incluir_prova, incluir_posterior=incluir_posterior)
     saida = {}
     for contrato in TABELAS:
         tabela = tabelas[contrato.nome][contrato.nomes()].copy()
         if tabela["publico_em"].isna().any():
             raise ValueError(f"{contrato.nome}: há linha sem publico_em")
-        if not incluir_prova:
-            tabela = tabela[tabela[contrato.lado_do_lacre] < limite].copy()
+        tabela = tabela[canonico.lado_de(tabela[contrato.lado_do_lacre]).isin(lados)].copy()
         for coluna in contrato.colunas:
             if coluna.tipo == "texto":
                 tabela[coluna.nome] = tabela[coluna.nome].astype("string")

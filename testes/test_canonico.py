@@ -167,7 +167,8 @@ def test_bancada_desconhecida_fica_marcada_e_nao_cobre_ninguem(tabelas):
 
 
 def test_lacre_separa_por_dia_de_sessao(tabelas):
-    desenvolvimento, prova = canonico.separar(tabelas)
+    desenvolvimento, prova, posterior = canonico.separar(tabelas)
+    assert all(t.empty for t in posterior.values())
     limite = pd.Timestamp(contratos.LACRE_INICIO)
     assert list(prova["votacoes"]["id_votacao"]) == ["100-9"]
     for nome in ("votacoes", "resultados", "votos", "orientacoes", "orientacao_por_partido", "registros_previos"):

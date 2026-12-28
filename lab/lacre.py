@@ -20,7 +20,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from . import canonico, contratos
+from . import canonico, contratos, fontes
 
 REGISTRO_DE_ABERTURA = "docs/abertura-da-prova.md"
 CODIGO_DO_METODO = "lab"
@@ -98,14 +98,38 @@ def abrir_prova(pasta_bruta: Path, raiz: Path = Path(".")) -> dict[str, pd.DataF
     return canonico.construir(Path(pasta_bruta), incluir_prova=True)
 
 
-def tabelas_para_auditoria_estrutural(pasta_bruta: Path) -> tuple[dict[str, pd.DataFrame], dict[str, pd.DataFrame]]:
-    """Monta, em memória, (desenvolvimento, prova). Uso exclusivo de `python -m lab base` e da captura.
+def _sem_repetir(tabelas: dict[str, pd.DataFrame], anteriores: tuple[dict[str, pd.DataFrame], ...]) -> dict[str, pd.DataFrame]:
+    """Tira as linhas cuja chave já está em um lado anterior.
+
+    Cada lado vem de uma construção com arquivos diferentes, e a data pública de
+    uma mesma assinatura ou proposição pode cair em lados diferentes. Fica a do
+    lado mais antigo, que não muda com o dado novo.
+    """
+    saida = {}
+    for nome, tabela in tabelas.items():
+        chave = list(contratos.POR_NOME[nome].chave)
+        if len(tabela):
+            ja = pd.concat([lado[nome][chave] for lado in anteriores], ignore_index=True)
+            repetida = tabela[chave].merge(ja.drop_duplicates(), on=chave, how="left", indicator=True)["_merge"] == "both"
+            tabela = tabela[~repetida.to_numpy()].reset_index(drop=True)
+        saida[nome] = tabela
+    return saida
+
+
+def tabelas_para_auditoria_estrutural(pasta_bruta: Path) -> tuple[dict[str, pd.DataFrame], dict[str, pd.DataFrame], dict[str, pd.DataFrame]]:
+    """Monta, em memória, (desenvolvimento, prova, posterior). Uso exclusivo de `python -m lab base` e da captura.
 
     O desenvolvimento é sempre o da construção padrão, que não abre nenhum
     arquivo do período lacrado: é essa a base que regras e modelos usam, e é a
-    que vai para o disco e para o livro de capturas. A construção completa só
-    fornece o lado da prova.
+    que vai para o disco e para o livro de capturas. Pelo mesmo motivo a prova
+    é a que `abrir_prova` monta, sem abrir arquivo de 2027 em diante: dado novo
+    não a altera. O lado posterior vem da construção completa, porque quase
+    toda votação de 2027 é sobre proposição de 2025 ou 2026.
     """
-    desenvolvimento = canonico.construir(Path(pasta_bruta))
-    _, prova = canonico.separar(canonico.construir(Path(pasta_bruta), incluir_prova=True))
-    return desenvolvimento, prova
+    pasta = Path(pasta_bruta)
+    fontes.conferir_captura(pasta.name)
+    desenvolvimento = canonico.construir(pasta)
+    _, prova, posterior = canonico.separar(canonico.construir(pasta, incluir_prova=True, incluir_posterior=True))
+    if contratos.lado(f"{fontes.ANO_FINAL}-01-01") == "posterior":  # a construção completa leu arquivo posterior
+        _, prova, _ = canonico.separar(canonico.construir(pasta, incluir_prova=True))
+    return desenvolvimento, prova, _sem_repetir(posterior, (desenvolvimento, prova))

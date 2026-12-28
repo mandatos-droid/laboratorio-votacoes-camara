@@ -225,16 +225,16 @@ def test_captura_fora_de_ordem_ou_tabela_que_some_sao_recusadas(tabelas, tmp_pat
     for captura, instante in ((C1, T1), (C3, T1)):
         with pytest.raises(registro.ErroDeRegistro, match="não é posterior"):
             registrar(captura, instante, tabelas, tmp_path)
-    dev, prova = canonico.separar(tabelas)
+    dev, prova, posterior = canonico.separar(tabelas)
     with pytest.raises(registro.ErroDeRegistro, match="não vieram"):
-        registro.registrar(C3, T3, {"votos": dev["votos"]}, {"votos": prova["votos"]}, tmp_path)
+        registro.registrar(C3, T3, {"votos": dev["votos"]}, {"votos": prova["votos"]}, {"votos": posterior["votos"]}, tmp_path)
 
 
 def test_tabela_nova_entra_na_captura_seguinte(tabelas, tmp_path):
-    dev, prova = canonico.separar(tabelas)
+    dev, prova, posterior = canonico.separar(tabelas)
     sem = lambda t: {n: v for n, v in t.items() if n != "sessoes"}
-    registro.registrar(C1, T1, sem(dev), sem(prova), tmp_path)
-    r = registro.registrar(C2, T2, dev, prova, tmp_path)
+    registro.registrar(C1, T1, sem(dev), sem(prova), sem(posterior), tmp_path)
+    r = registro.registrar(C2, T2, dev, prova, posterior, tmp_path)
     assert r["mudancas"] == {"nova": len(tabelas["sessoes"]), "alterada": 0, "removida": 0}
 
 
@@ -256,11 +256,12 @@ def test_conteudo_da_primeira_captura_nao_e_guardado(tabelas, tmp_path):
         registro.recuperar_versao("votos", "100-1", C1, tmp_path)
 
 
-def test_conteudo_do_periodo_lacrado_fica_separado_e_nao_e_lido(tabelas, tmp_path):
+def test_conteudo_do_periodo_lacrado_nao_e_gravado(tabelas, tmp_path):
     registrar(C1, T1, tabelas, tmp_path)
-    registrar(C2, T2, com_retificacao(com_retificacao(tabelas, "100-9"), "100-1"), tmp_path)
+    r = registrar(C2, T2, com_retificacao(com_retificacao(tabelas, "100-9"), "100-1"), tmp_path)
+    assert r["mudancas"]["alterada"] == 2 and r["so_impressao_digital"] == ["prova"] and set(r["linhas_guardadas"]) == {"desenvolvimento", "posterior"}
     guardados = {n for n in arquivos(tmp_path) if n.startswith("conteudo")}
-    assert guardados == {f"conteudo/{C2}/votos.parquet", f"conteudo/{C2}/prova/votos.parquet"}
+    assert guardados == {f"conteudo/{C2}/votos.parquet"}
     limite = ts(contratos.LACRE_INICIO)
     assert (pd.read_parquet(tmp_path / "conteudo" / C2 / "votos.parquet")["data"] < limite).all()
     with pytest.raises(registro.ErroDeRegistro, match="lacrado"):
@@ -268,11 +269,13 @@ def test_conteudo_do_periodo_lacrado_fica_separado_e_nao_e_lido(tabelas, tmp_pat
 
 
 def test_linha_lacrada_entre_as_de_desenvolvimento_e_recusada(tabelas, tmp_path):
-    dev, prova = canonico.separar(tabelas)
+    dev, prova, posterior = canonico.separar(tabelas)
     with pytest.raises(registro.ErroDeRegistro, match="outro lado do lacre"):
-        registro.registrar(C1, T1, tabelas, prova, tmp_path)
+        registro.registrar(C1, T1, tabelas, prova, posterior, tmp_path)
     with pytest.raises(registro.ErroDeRegistro, match="outro lado do lacre"):
-        registro.registrar(C1, T1, dev, tabelas, tmp_path)
+        registro.registrar(C1, T1, dev, tabelas, posterior, tmp_path)
+    with pytest.raises(registro.ErroDeRegistro, match="outro lado do lacre"):
+        registro.registrar(C1, T1, dev, prova, prova, tmp_path)
 
 
 # --- modo estrito -----------------------------------------------------------
@@ -346,7 +349,7 @@ def test_modo_estrito_recusa_tabela_que_nao_e_a_do_livro(tabelas, tmp_path):
 
 def test_modo_estrito_aceita_so_o_lado_de_desenvolvimento(tabelas, tmp_path):
     registrar(C1, T1, tabelas, tmp_path)
-    dev, _ = canonico.separar(tabelas)
+    dev, _, _ = canonico.separar(tabelas)
     assert not tempo.Base(registro.modo_estrito(dev, registro.ler_livro(tmp_path)))._tabelas["votos"].empty
 
 

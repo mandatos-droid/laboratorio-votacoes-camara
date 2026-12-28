@@ -33,9 +33,12 @@ def hoje_em_brasilia() -> str:
 
 def capturar(captura: str) -> dict:
     """Captura do dia: coleta (incremental quando dá), manifesto e registro de quando cada dado foi visto."""
+    fontes.definir_captura(captura)
     resumo = incremental.capturar(captura, ids_de_deputados, pasta_bruta=DADOS / "bruto", pasta_manifestos=MANIFESTOS, pasta_registro=REGISTRO, catalogo=todos_os_arquivos())
     situacao = "já estava registrada" if resumo["ja_registrada"] else "registrada"
     print(f"captura {captura} {situacao}: {resumo['unidades']} unidades; mudanças: {resumo['mudancas']}")
+    if resumo["ja_registrada"]:
+        print(f"unidades que diferem do livro: {resumo['unidades_que_diferem_do_livro']}")
     if resumo.get("codigo_mudou"):
         print("aviso: o código da base mudou desde a captura anterior; parte das alterações pode ser nossa, e não da fonte")
     return resumo
@@ -44,7 +47,7 @@ def capturar(captura: str) -> dict:
 def todos_os_arquivos() -> list[tuple[str, str]]:
     """Catálogo completo: os arquivos do núcleo e os das tabelas legislativas, sem repetição."""
     vistos, itens = set(), []
-    for nome, url in [*fontes.lista_de_arquivos(), *legislativo.ARQUIVOS]:
+    for nome, url in [*fontes.lista_de_arquivos(), *legislativo.arquivos()]:
         if nome not in vistos:
             vistos.add(nome)
             itens.append((nome, url))
@@ -61,15 +64,20 @@ def ids_de_deputados(pasta: Path) -> list[int]:
 
 
 def base(captura: str) -> dict:
+    fontes.definir_captura(captura)
     bruto = DADOS / "bruto" / captura
     canonica = DADOS / "canonico" / captura
     manifesto = MANIFESTOS / f"captura-{captura}.json"
 
     print(f"[1/5] coleta da captura {captura}")
-    arquivos = coleta.coletar_arquivos(bruto, itens=todos_os_arquivos())
+    # O que o manifesto diz que não existia naquele dia não é buscado hoje: não é daquela captura.
+    faltavam = json.loads(manifesto.read_text(encoding="utf-8")).get("ausentes_na_fonte", {}) if manifesto.exists() else {}
+    catalogo = [item for item in todos_os_arquivos() if item[0] not in faltavam]
+    arquivos = coleta.coletar_arquivos(bruto, itens=catalogo)
+    ausentes = coleta.ausentes(catalogo, arquivos)
     arquivos["deputados-historico.jsonl"] = coleta.coletar_historicos(ids_de_deputados(bruto), bruto / "deputados-historico.jsonl")
     # Segunda fonte de votos: páginas do site da Câmara, reduzidas a um arquivo normalizado.
-    arquivos[segunda_fonte.ARQUIVO] = segunda_fonte.coletar(bruto, segunda_fonte.eventos_a_coletar(bruto, incluir_prova=True))
+    arquivos[segunda_fonte.ARQUIVO] = segunda_fonte.coletar(bruto, segunda_fonte.eventos_a_coletar(bruto, incluir_prova=True, incluir_posterior=True))
     if manifesto.exists():
         mudaram = coleta.comparar_com_manifesto(manifesto, bruto)
         if mudaram:
@@ -83,11 +91,11 @@ def base(captura: str) -> dict:
             raise SystemExit(2)
         print("      todos os arquivos conferem com o manifesto")
     else:
-        coleta.gravar_manifesto(manifesto, captura, arquivos)
+        coleta.gravar_manifesto(manifesto, captura, arquivos, ausentes)
         print(f"      manifesto novo: {manifesto}")
 
     print("[2/5] tabelas canônicas")
-    desenvolvimento, prova = lacre.tabelas_para_auditoria_estrutural(bruto)
+    desenvolvimento, prova, posterior = lacre.tabelas_para_auditoria_estrutural(bruto)
     canonico.gravar(desenvolvimento, canonica / "desenvolvimento")
     shutil.rmtree(canonica / "prova", ignore_errors=True)  # a prova não fica em disco
 
@@ -109,7 +117,10 @@ def base(captura: str) -> dict:
     medidas["prova"]["objeto"] = objetos.estrutura(prova["objeto_previo"], prova["votacoes"])
     do_objeto = objetos.medidas(desenvolvimento, desenvolvimento)
     medidas["comportamento"]["objeto"] = {"geral": do_objeto["geral"], "por_confianca": do_objeto["por_confianca"]}
-    del prova
+    # O relatório é o do protocolo: desenvolvimento e prova. Do posterior sai só a contagem.
+    if len(posterior["votacoes"]):
+        print(f"      {len(posterior['votacoes'])} votações posteriores à prova ficam fora do relatório")
+    del prova, posterior
     medidas = json.loads(json.dumps(medidas, ensure_ascii=False))  # chaves viram texto: o que se grava é o que se usa
     RELATORIOS.mkdir(exist_ok=True)
     (RELATORIOS / "base.json").write_text(json.dumps(medidas, ensure_ascii=False, indent=1, sort_keys=True) + "\n", encoding="utf-8")

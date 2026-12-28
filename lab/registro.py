@@ -10,7 +10,7 @@ Tudo cabe no Git, em `registro/`, e só cresce por acréscimo:
     livro/<captura>.csv.gz             unidades novas, alteradas ou removidas
     livro/<captura>.json               ficha: instante, contagens e hash do livro
     conteudo/<captura>/<tabela>.parquet        linhas das unidades novas ou alteradas
-    conteudo/<captura>/prova/<tabela>.parquet  o mesmo, do período lacrado
+    conteudo/<captura>/posterior/<tabela>.parquet  o mesmo, de 2027 em diante
 
 A ficha é gravada por último: captura sem ficha não existe para a leitura, e
 uma gravação interrompida é refeita por inteiro.
@@ -31,8 +31,9 @@ Impressão digital (versão 1), que não depende de pandas nem de pyarrow:
 5. as linhas da unidade são ordenadas, unidas por quebra de linha, codificadas
    em UTF-8 e resumidas em SHA-256. Linha repetida conta.
 
-O período lacrado entra no livro só como impressão e contagem. O seu conteúdo
-é gravado à parte, e nenhuma função deste módulo o lê de volta.
+O período lacrado (2025 e 2026) entra no livro só como impressão e contagem. O
+seu conteúdo não é gravado em lugar nenhum (decisão D-047): do que mudou nele
+sabe-se que mudou e quando, não o quê. O período posterior não é lacrado.
 """
 from __future__ import annotations
 
@@ -49,7 +50,7 @@ from zoneinfo import ZoneInfo
 import numpy as np
 import pandas as pd
 
-from . import contratos
+from . import canonico, contratos
 
 # Colunas que formam a unidade de versão de cada tabela. Tabela nova entra na
 # base declarando aqui a sua unidade e, em `contratos`, a sua data de lacre.
@@ -99,11 +100,11 @@ def _fora_da_impressao(nome: str) -> set[str]:
     return fora
 
 
-# Tabelas cuja unidade de versão pode ter linhas dos dois lados do lacre (um bloco de
+# Tabelas cuja unidade de versão pode ter linhas de mais de um lado do lacre (um bloco de
 # proposições de dezembro de 2024 e janeiro de 2025; um órgão com membros de antes e de
-# depois). No livro, a parte que fica do lado da prova leva um sufixo no nome da unidade.
+# depois). No livro, a parte da prova e a posterior levam um sufixo no nome da unidade.
 _CRUZAM_O_LACRE = ("proposicoes", "autores_de_proposicao", "temas_de_proposicao", "orgaos", "membros_de_orgao", "frentes", "membros_de_frente")
-SUFIXO_DA_PROVA = "@prova"
+SUFIXOS = {"desenvolvimento": "", "prova": "@prova", "posterior": "@posterior"}
 
 # Tabelas em que a fonte não data a informação e a data pública é a da própria captura
 # (tema de proposição; órgão ou frente sem data de criação). Se a data pública entrasse
@@ -117,7 +118,8 @@ RELOGIOS = ("publico_em", "registrado_em", "evidencia_em", "conhecido_em")
 COLUNAS_DO_LIVRO = ["tabela", "unidade", "impressao", "linhas", "situacao"]
 SITUACOES = ("nova", "alterada", "removida")
 _NOME_DE_CAPTURA = re.compile(r"\d{4}-\d{2}-\d{2}[0-9A-Za-z-]*")
-_SUBPASTA = {"desenvolvimento": "", "prova": "prova"}
+# Lados cujo conteúdo é gravado, e onde. A prova não está aqui de propósito (D-047).
+_SUBPASTA = {"desenvolvimento": "", "posterior": "posterior"}
 
 
 # O que define as tabelas canônicas. Se algo aqui muda entre duas capturas, a
@@ -329,9 +331,8 @@ def _mudancas(anterior: pd.DataFrame, atual: pd.DataFrame) -> pd.DataFrame:
 
 
 def _conferir_lado(nome: str, tabela: pd.DataFrame, lado: str) -> None:
-    """Impede que linha do período lacrado seja gravada como desenvolvimento, e o contrário."""
-    antes = tabela[contratos.POR_NOME[nome].lado_do_lacre] < pd.Timestamp(contratos.LACRE_INICIO)
-    if not (antes if lado == "desenvolvimento" else ~antes).all():
+    """Impede que linha de um lado seja gravada como de outro."""
+    if not (canonico.lado_de(tabela[contratos.POR_NOME[nome].lado_do_lacre]) == lado).all():
         raise ErroDeRegistro(f"{nome}: há linha do outro lado do lacre entre as de {lado}")
 
 
@@ -342,12 +343,28 @@ def _gravar_atomico(destino: Path, conteudo: bytes) -> None:
     os.replace(parcial, destino)
 
 
-def registrar(captura: str, capturado_em: str, tabelas_dev: dict[str, pd.DataFrame], tabelas_prova: dict[str, pd.DataFrame], pasta_registro: Path) -> dict:
+def _unidades_do_lado(nome: str, tabela: pd.DataFrame, lado: str) -> pd.Series:
+    """Nome, no livro, da unidade de cada linha: a chave, mais o sufixo do lado nas tabelas que cruzam o lacre."""
+    chaves = chaves_de_unidade(nome, tabela)
+    return chaves + SUFIXOS[lado] if nome in _CRUZAM_O_LACRE and len(chaves) else chaves
+
+
+def _impressoes_do_lado(tabelas: dict[str, pd.DataFrame], lado: str) -> pd.DataFrame:
+    saida = impressoes(tabelas)
+    cruza = saida["tabela"].isin(_CRUZAM_O_LACRE)
+    saida.loc[cruza, "unidade"] = saida.loc[cruza, "unidade"] + SUFIXOS[lado]
+    return saida
+
+
+def registrar(captura: str, capturado_em: str, tabelas_dev: dict[str, pd.DataFrame], tabelas_prova: dict[str, pd.DataFrame], tabelas_posteriores: dict[str, pd.DataFrame], pasta_registro: Path) -> dict:
     """Compara a captura com o estado anterior e acrescenta as mudanças ao registro.
 
     `capturado_em` é o instante em UTC dado por `instante_da_captura`. Registrar
     de novo a mesma captura não grava nada; o resumo traz `ja_registrada` e
     quantas unidades diferem do que está no livro.
+
+    Do que mudou é gravado o conteúdo, menos o da prova: dela só o livro
+    registra a mudança, e a ficha diz isso em `so_impressao_digital`.
 
     `codigo_mudou` avisa que o código da base não é o da captura anterior: parte
     das alterações pode ser nossa, e não da fonte.
@@ -355,19 +372,16 @@ def registrar(captura: str, capturado_em: str, tabelas_dev: dict[str, pd.DataFra
     pasta = Path(pasta_registro)
     if not _NOME_DE_CAPTURA.fullmatch(captura):
         raise ErroDeRegistro(f"nome de captura inválido: {captura}")
-    if set(tabelas_dev) != set(tabelas_prova):
-        raise ErroDeRegistro("os dois lados do lacre precisam ter as mesmas tabelas")
-    lados = {"desenvolvimento": tabelas_dev, "prova": tabelas_prova}
+    if not set(tabelas_dev) == set(tabelas_prova) == set(tabelas_posteriores):
+        raise ErroDeRegistro("os três lados do lacre precisam ter as mesmas tabelas")
+    lados = {"desenvolvimento": tabelas_dev, "prova": tabelas_prova, "posterior": tabelas_posteriores}
     for lado, tabelas in lados.items():
         for nome, tabela in tabelas.items():
             _conferir_lado(nome, tabela, lado)
 
-    por_lado = {lado: impressoes(tabelas) for lado, tabelas in lados.items()}
-    cruza = por_lado["prova"]["tabela"].isin(_CRUZAM_O_LACRE)
-    por_lado["prova"].loc[cruza, "unidade"] = por_lado["prova"].loc[cruza, "unidade"] + SUFIXO_DA_PROVA
-    atual = pd.concat(por_lado.values(), ignore_index=True)
+    atual = pd.concat([_impressoes_do_lado(tabelas, lado) for lado, tabelas in lados.items()], ignore_index=True)
     if atual.duplicated(["tabela", "unidade"]).any():
-        raise ErroDeRegistro("há unidade dividida entre os dois lados do lacre")
+        raise ErroDeRegistro("há unidade dividida entre lados do lacre")
 
     livro = ler_livro(pasta)
     capturas = livro.attrs["capturas"]
@@ -391,17 +405,15 @@ def registrar(captura: str, capturado_em: str, tabelas_dev: dict[str, pd.DataFra
     destino = pasta / "conteudo" / captura
     if destino.exists():
         shutil.rmtree(destino)
-    linhas_guardadas = {"desenvolvimento": 0, "prova": 0}
+    linhas_guardadas = {lado: 0 for lado in _SUBPASTA}
     if capturas:
         com_conteudo = mudancas[mudancas["situacao"] != "removida"].groupby("tabela")["unidade"].agg(set)
-        for lado, tabelas in lados.items():
+        for lado, subpasta in _SUBPASTA.items():
             for nome, unidades in com_conteudo.items():
-                chaves = chaves_de_unidade(nome, tabelas[nome])
-                if lado == "prova" and nome in _CRUZAM_O_LACRE:
-                    chaves = chaves + SUFIXO_DA_PROVA
-                linhas = tabelas[nome][chaves.isin(unidades)]
+                tabela = lados[lado][nome]
+                linhas = tabela[_unidades_do_lado(nome, tabela, lado).isin(unidades)]
                 if len(linhas):
-                    arquivo = destino / _SUBPASTA[lado] / f"{nome}.parquet"
+                    arquivo = destino / subpasta / f"{nome}.parquet"
                     arquivo.parent.mkdir(parents=True, exist_ok=True)
                     linhas.to_parquet(arquivo, index=False, compression="zstd")
                     linhas_guardadas[lado] += len(linhas)
@@ -419,6 +431,7 @@ def registrar(captura: str, capturado_em: str, tabelas_dev: dict[str, pd.DataFra
         "mudancas": {s: int((mudancas["situacao"] == s).sum()) for s in SITUACOES},
         "mudancas_por_tabela": {t: {s: int(contagem.get((t, s), 0)) for s in SITUACOES} for t in sorted(set(mudancas["tabela"]))},
         "linhas_guardadas": linhas_guardadas,
+        "so_impressao_digital": [lado for lado in contratos.LADOS if lado not in _SUBPASTA],
         "sha256_do_livro": hashlib.sha256(texto.encode("utf-8")).hexdigest(),
     }
     _gravar_atomico(pasta / "livro" / f"{captura}.csv.gz", gzip.compress(texto.encode("utf-8"), compresslevel=9, mtime=0))
@@ -434,17 +447,20 @@ def registrar(captura: str, capturado_em: str, tabelas_dev: dict[str, pd.DataFra
 def recuperar_versao(tabela: str, unidade: str, captura: str, pasta_registro: Path) -> pd.DataFrame:
     """Linhas de uma unidade como vigoravam logo depois da captura dada.
 
-    Só lê o lado de desenvolvimento. Versão da primeira captura não tem conteúdo guardado.
+    Unidade é a do livro, com o sufixo `@posterior` onde houver. Versão da
+    primeira captura e do período lacrado não têm conteúdo guardado.
     """
     vigente = estado(ler_livro(pasta_registro), captura)
     achada = vigente[(vigente["tabela"] == tabela) & (vigente["unidade"] == unidade)]
     if achada.empty:
         raise ErroDeRegistro(f"{tabela} {unidade} não existia na captura {captura}")
     versao = achada.iloc[0]
-    arquivo = Path(pasta_registro) / "conteudo" / versao["captura"] / f"{tabela}.parquet"
-    linhas = pd.read_parquet(arquivo) if arquivo.exists() else pd.DataFrame()
-    if len(linhas):
-        linhas = linhas[chaves_de_unidade(tabela, linhas) == unidade].reset_index(drop=True)
+    linhas = pd.DataFrame()
+    for lado, subpasta in _SUBPASTA.items():
+        arquivo = Path(pasta_registro) / "conteudo" / versao["captura"] / subpasta / f"{tabela}.parquet"
+        if linhas.empty and arquivo.exists():
+            guardadas = pd.read_parquet(arquivo)
+            linhas = guardadas[_unidades_do_lado(tabela, guardadas, lado) == unidade].reset_index(drop=True)
     if linhas.empty:
         raise ErroDeRegistro(f"sem conteúdo guardado para {tabela} {unidade}: a versão é da primeira captura ou do período lacrado")
     if impressoes({tabela: linhas})["impressao"].iloc[0] != versao["impressao"]:
@@ -460,6 +476,9 @@ def modo_estrito(tabelas: dict[str, pd.DataFrame], livro: pd.DataFrame, ate_capt
     `ate_captura`: a impressão de cada unidade é conferida, porque aplicar o
     `visto_de` de uma versão ao conteúdo de outra seria vazamento.
 
+    Serve para qualquer combinação de lados. As tabelas de cada lado têm de ser as
+    de `lacre.tabelas_para_auditoria_estrutural`, unidas por `canonico.juntar`.
+
     Não cobre `votacoes` (é a premissa) nem a orientação da própria votação em
     H3, que `lab.tempo` entrega sem olhar `publico_em`.
     """
@@ -469,15 +488,16 @@ def modo_estrito(tabelas: dict[str, pd.DataFrame], livro: pd.DataFrame, ate_capt
         saida[nome] = tabela.copy()
         if "publico_em" not in tabela.columns or tabela.empty:
             continue
-        chaves = chaves_de_unidade(nome, tabela)
         if nome in _CRUZAM_O_LACRE:
-            # o livro guarda à parte a porção de cada unidade que fica do lado da prova
-            da_prova = tabela[contratos.POR_NOME[nome].lado_do_lacre] >= pd.Timestamp(contratos.LACRE_INICIO)
-            partes = [impressoes({nome: tabela[~da_prova]}), impressoes({nome: tabela[da_prova]}).assign(unidade=lambda d: d["unidade"] + SUFIXO_DA_PROVA)]
-            minhas = pd.concat(partes, ignore_index=True).set_index(["tabela", "unidade"])
-            chaves = chaves.where(~da_prova, chaves + SUFIXO_DA_PROVA)
+            # o livro guarda à parte a porção de cada unidade que fica em cada lado
+            da_linha = canonico.lado_de(tabela[contratos.POR_NOME[nome].lado_do_lacre])
+            porcoes = {lado: tabela[da_linha == lado] for lado in contratos.LADOS}
+            minhas = pd.concat([_impressoes_do_lado({nome: t}, lado) for lado, t in porcoes.items()], ignore_index=True)
+            chaves = chaves_de_unidade(nome, tabela) + da_linha.map(SUFIXOS)
         else:
-            minhas = impressoes({nome: tabela}).set_index(["tabela", "unidade"])
+            minhas = impressoes({nome: tabela})
+            chaves = chaves_de_unidade(nome, tabela)
+        minhas = minhas.set_index(["tabela", "unidade"])
         registradas = vigente.reindex(minhas.index)
         diferem = registradas["impressao"].isna() | (registradas["impressao"] != minhas["impressao"])
         if diferem.any():

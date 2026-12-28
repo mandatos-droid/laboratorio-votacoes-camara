@@ -29,6 +29,10 @@ AGENTE = "laboratorio-votacoes-camara (pesquisa; dados abertos)"
 TENTATIVAS = 6
 
 
+class ArquivoAusente(RuntimeError):
+    """A fonte respondeu que o arquivo não existe (404)."""
+
+
 def agora_utc() -> str:
     return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
@@ -84,25 +88,39 @@ def baixar(url: str, destino: Path, aceitar: str | None = None) -> dict:
         except (urllib.error.URLError, OSError, ssl.SSLError) as erro:
             ultimo_erro = erro
             if isinstance(erro, urllib.error.HTTPError) and erro.code == 404:
-                break
+                raise ArquivoAusente(f"falha ao baixar {url}: {erro}") from erro
             time.sleep(min(2 ** tentativa, 30))
     raise RuntimeError(f"falha ao baixar {url}: {ultimo_erro}")
 
 
 def coletar_arquivos(pasta: Path, paralelos: int = 4, itens: list[tuple[str, str]] | None = None) -> dict[str, dict]:
-    """Baixa todos os CSV do catálogo. Arquivo já presente não é baixado de novo."""
+    """Baixa todos os CSV do catálogo. Arquivo já presente não é baixado de novo.
+
+    Arquivo do ano ou da legislatura que acaba de começar pode ainda não existir
+    na fonte: fica fora do resultado. A falta de qualquer outro é erro.
+    """
     itens = fontes.lista_de_arquivos() if itens is None else itens
     pasta.mkdir(parents=True, exist_ok=True)
 
-    def um(item: tuple[str, str]) -> tuple[str, dict]:
+    def um(item: tuple[str, str]) -> tuple[str, dict | None]:
         nome, url = item
         destino = pasta / nome
         if destino.exists():
             return nome, {"url": url, "capturado_em": _gravado_em(destino), "bytes": destino.stat().st_size, "sha256": sha256_do_arquivo(destino)}
-        return nome, baixar(url, destino)
+        try:
+            return nome, baixar(url, destino)
+        except ArquivoAusente:
+            if not fontes.pode_faltar(nome):
+                raise
+            return nome, None
 
     with ThreadPoolExecutor(paralelos) as fila:
-        return dict(fila.map(um, itens))
+        return {nome: meta for nome, meta in fila.map(um, itens) if meta is not None}
+
+
+def ausentes(itens: list[tuple[str, str]], arquivos: dict[str, dict]) -> dict[str, dict]:
+    """O que o catálogo pediu e a fonte ainda não tinha, para o manifesto."""
+    return {nome: {"url": url, "verificado_em": agora_utc()} for nome, url in itens if nome not in arquivos}
 
 
 def coletar_historicos(ids: list[int], destino: Path, paralelos: int = 4) -> dict:
@@ -141,9 +159,11 @@ def coletar_historicos(ids: list[int], destino: Path, paralelos: int = 4) -> dic
     }
 
 
-def gravar_manifesto(caminho: Path, captura: str, arquivos: dict[str, dict]) -> None:
+def gravar_manifesto(caminho: Path, captura: str, arquivos: dict[str, dict], ausentes_na_fonte: dict[str, dict] | None = None) -> None:
     caminho.parent.mkdir(parents=True, exist_ok=True)
     conteudo = {"captura": captura, "fonte": "Dados Abertos da Câmara dos Deputados", "arquivos": dict(sorted(arquivos.items()))}
+    if ausentes_na_fonte:
+        conteudo["ausentes_na_fonte"] = ausentes_na_fonte
     caminho.write_text(json.dumps(conteudo, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
 
 

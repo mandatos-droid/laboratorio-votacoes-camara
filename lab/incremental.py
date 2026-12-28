@@ -11,6 +11,8 @@ Regras, por arquivo, na ordem em que são testadas:
 
 O histórico (API) segue a mesma ideia por deputado: quem é da legislatura
 corrente ou posterior é sempre baixado; os demais, só a frio ou na varredura.
+Nos primeiros 60 dias de uma legislatura, quem é só da anterior também é: é
+quando saem o fim do mandato e a posse, e o cadastro pode demorar a mudar.
 
 Tamanho igual não prova conteúdo igual. Uma troca que preserve o tamanho só é
 vista na varredura seguinte; até lá o sistema trabalha com a versão antiga e o
@@ -19,6 +21,11 @@ vista na varredura seguinte; até lá o sistema trabalha com a versão antiga e 
 `capturar` faz a captura inteira: coleta, manifesto e registro bitemporal. Não
 mexe em `dados/canonico/`, em `relatorios/` nem em `docs/`: os números
 publicados continuam presos à captura deles.
+
+Arquivo do ano ou da legislatura que acaba de começar pode ainda não existir na
+fonte (404 em janeiro). Isso não derruba a captura: a ausência fica escrita no
+manifesto, em `ausentes_na_fonte`, e a captura seguinte tenta de novo. Arquivo
+que já tinha sido baixado e some continua sendo erro.
 
 O manifesto diz, por arquivo, se ele foi baixado ou reaproveitado e de qual
 captura. `capturado_em` de um arquivo reaproveitado continua sendo o do
@@ -37,7 +44,7 @@ import urllib.request
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 from . import canonico, coleta, fontes, lacre, registro
@@ -45,6 +52,7 @@ from . import canonico, coleta, fontes, lacre, registro
 CAPTURAS_POR_VARREDURA = 7
 HISTORICO = "deputados-historico.jsonl"
 POR_DEPUTADO = "historico-por-deputado"
+TRANSICAO_DE_LEGISLATURA = timedelta(days=60)
 BAIXAR, REAPROVEITAR = "baixar", "reaproveitar"
 
 
@@ -223,7 +231,11 @@ def _reaproveitado(meta: dict, anterior: str) -> dict:
 
 
 def executar(plano: Plano, manifesto_anterior: dict | None, pasta_bruta: Path, baixar: Callable[..., dict] = coleta.baixar, paralelos: int = 4) -> dict[str, dict]:
-    """Baixa ou reaproveita cada arquivo do plano e devolve as entradas do manifesto."""
+    """Baixa ou reaproveita cada arquivo do plano e devolve as entradas do manifesto.
+
+    Arquivo novo que a fonte ainda não tem (`fontes.pode_faltar`) fica fora do resultado.
+    """
+    ja_visto = manifesto_anterior["arquivos"] if manifesto_anterior else {}
     nova = Path(pasta_bruta) / plano.captura
     nova.mkdir(parents=True, exist_ok=True)
 
@@ -231,7 +243,7 @@ def executar(plano: Plano, manifesto_anterior: dict | None, pasta_bruta: Path, b
         antigo = Path(pasta_bruta) / (plano.anterior or "") / destino.name
         return plano.anterior is not None and antigo.exists() and antigo.stat().st_mtime_ns == destino.stat().st_mtime_ns
 
-    def um(passo: Passo) -> tuple[str, dict]:
+    def um(passo: Passo) -> tuple[str, dict | None]:
         destino = nova / passo.arquivo
         if passo.acao == REAPROVEITAR:
             meta = manifesto_anterior["arquivos"][passo.arquivo]
@@ -242,11 +254,16 @@ def executar(plano: Plano, manifesto_anterior: dict | None, pasta_bruta: Path, b
             return passo.arquivo, {**_reaproveitado(meta, plano.anterior), "motivo": passo.motivo}
         if destino.exists() and _veio_da_anterior(destino):
             destino.unlink()  # sobra de uma execução interrompida que tinha planejado reaproveitar
-        meta = _baixado_antes(destino, passo.url) if destino.exists() else baixar(passo.url, destino)
+        try:
+            meta = _baixado_antes(destino, passo.url) if destino.exists() else baixar(passo.url, destino)
+        except coleta.ArquivoAusente:
+            if passo.arquivo in ja_visto or not fontes.pode_faltar(passo.arquivo):
+                raise
+            return passo.arquivo, None
         return passo.arquivo, {**meta, "origem": "baixado", "motivo": passo.motivo}
 
     with ThreadPoolExecutor(paralelos) as fila:
-        return dict(fila.map(um, plano.passos))
+        return {nome: meta for nome, meta in fila.map(um, plano.passos) if meta is not None}
 
 
 def legislatura_em(pasta_da_captura: Path, dia: str) -> int:
@@ -272,7 +289,8 @@ def coletar_historicos(plano: Plano, ids: list[int], pasta_bruta: Path, baixar: 
     por_deputado = nova / POR_DEPUTADO
     por_deputado.mkdir(parents=True, exist_ok=True)
     antiga = Path(pasta_bruta) / plano.anterior / POR_DEPUTADO if plano.anterior else None
-    atuais = deputados_desde(nova, legislatura_em(nova, plano.captura[:10]))
+    referencia = date.fromisoformat(plano.captura[:10]) - TRANSICAO_DE_LEGISLATURA
+    atuais = deputados_desde(nova, legislatura_em(nova, referencia.isoformat()))
 
     reaproveitados = [] if plano.varredura or antiga is None else [i for i in ids if i not in atuais and (antiga / f"{i}.json").exists()]
     for id_deputado in reaproveitados:
@@ -312,9 +330,12 @@ def coletar(
     plano = planejar(captura, manifestos, pasta_bruta, tamanho, catalogo)
     anterior = manifestos[-1] if manifestos else None
     arquivos = executar(plano, anterior, pasta_bruta, baixar)
+    ausentes = coleta.ausentes([(p.arquivo, p.url) for p in plano.passos], arquivos)
     arquivos[HISTORICO] = coletar_historicos(plano, ids_de_deputados(Path(pasta_bruta) / captura), pasta_bruta, baixar)
 
     manifesto = {"captura": captura, "fonte": "Dados Abertos da Câmara dos Deputados", "varredura_completa": False, "avisos": list(plano.avisos), "arquivos": dict(sorted(arquivos.items()))}
+    if ausentes:
+        manifesto["ausentes_na_fonte"] = ausentes
     manifesto["varredura_completa"] = _foi_completa(manifesto)
     if anterior:
         manifesto["mudancas_na_fonte"] = {"desde": anterior["captura"], **comparar_manifestos(anterior, manifesto)}
@@ -339,7 +360,9 @@ def capturar(
 
     Se a captura já tem manifesto (execução interrompida, ou a primeira de
     todas), não coleta de novo: confere o bruto local e só registra.
+    Exige `fontes.definir_captura(captura)` antes.
     """
+    fontes.conferir_captura(captura)
     manifesto = Path(pasta_manifestos) / f"captura-{captura}.json"
     if manifesto.exists():
         conteudo = json.loads(manifesto.read_text(encoding="utf-8"))
@@ -354,10 +377,10 @@ def capturar(
 
     if segunda_fonte.ARQUIVO not in conteudo["arquivos"]:
         bruto = Path(pasta_bruta) / captura
-        coletar_segunda = segunda or (lambda pasta: segunda_fonte.coletar(pasta, segunda_fonte.eventos_a_coletar(pasta, incluir_prova=True)))
+        coletar_segunda = segunda or (lambda pasta: segunda_fonte.coletar(pasta, segunda_fonte.eventos_a_coletar(pasta, incluir_prova=True, incluir_posterior=True)))
         conteudo["arquivos"][segunda_fonte.ARQUIVO] = coletar_segunda(bruto)
         conteudo["arquivos"] = dict(sorted(conteudo["arquivos"].items()))
         manifesto.write_text(json.dumps(conteudo, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
-    desenvolvimento, prova = lacre.tabelas_para_auditoria_estrutural(Path(pasta_bruta) / captura)
+    desenvolvimento, prova, posterior = lacre.tabelas_para_auditoria_estrutural(Path(pasta_bruta) / captura)
     instante, _ = registro.instante_da_captura(conteudo)
-    return registro.registrar(captura, instante, desenvolvimento, prova, pasta_registro)
+    return registro.registrar(captura, instante, desenvolvimento, prova, posterior, pasta_registro)
