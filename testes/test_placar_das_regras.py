@@ -1,6 +1,10 @@
 import json
 
-from lab import placar_das_regras, previsao, tempo
+import numpy as np
+import pandas as pd
+import pytest
+
+from lab import medidas, placar_das_regras, previsao, tempo
 
 RODADA = previsao.Rodada(9, ("2023-01-01", "2024-12-31"), ("2025-01-01", "2025-12-31"))
 
@@ -18,6 +22,28 @@ def test_mede_cada_regra_do_horizonte_e_aponta_a_melhor(tabelas, tmp_path):
     assert sorted(p.name for p in (tmp_path / "previsoes" / "2026-12-28" / "rodada-9" / "H3").iterdir()) == [f"regra-{n}.parquet" for n in range(1, 7)]
     destino = placar_das_regras.gravar(saida, tmp_path / "regras.json")
     assert json.loads(destino.read_text(encoding="utf-8")) == json.loads(json.dumps(saida))
+
+
+def test_a_melhor_regra_e_a_de_menor_log_loss(tabelas, tmp_path):
+    saida = placar_das_regras.medir(tempo.Base(tabelas), "2026-12-28", rodadas=[RODADA], horizontes=["H3"], pasta_das_previsoes=tmp_path)
+    # o log loss refeito aqui, a partir das previsões gravadas
+    perdas = {}
+    for arquivo in (tmp_path / "2026-12-28" / "rodada-9" / "H3").iterdir():
+        t = pd.read_parquet(arquivo)
+        t = t[t["voto"].isin(["Sim", "Não"])]
+        perdas[arquivo.stem] = float(-np.log(np.where(t["voto"] == "Sim", t["p_sim"], 1 - t["p_sim"])).mean())
+    ordem = sorted(perdas, key=perdas.get)
+    assert perdas[ordem[0]] < perdas[ordem[1]]  # há uma melhor, sem empate
+    assert saida["rodadas"]["rodada-9"]["H3"]["melhor_regra"] == ordem[0]
+
+
+def test_os_dias_sao_reamostrados_com_a_semente_fixada():
+    dias = 60
+    valores = np.sqrt(np.arange(1.0, dias + 1))  # um voto por dia, todos diferentes
+    sorteio = np.random.default_rng(20261228).multinomial(dias, np.full(dias, 1 / dias), size=2000)
+    esperado = np.percentile(sorteio @ valores / dias, [2.5, 97.5])
+    obtido = medidas.intervalos_por_dia({"v": valores}, np.arange(dias))["v"]
+    assert obtido == pytest.approx(tuple(esperado), rel=0, abs=1e-10)
 
 
 def test_o_mesmo_dado_da_o_mesmo_arquivo(tabelas, tmp_path):

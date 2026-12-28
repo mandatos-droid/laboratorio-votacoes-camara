@@ -52,6 +52,26 @@ def test_contagem_do_treino_conferida_a_mao(tabelas):
     assert contagem.loc[(5, "Sim"), "p_sim"] == pytest.approx((2 + 1) / (2 + 1 + 2))
 
 
+def test_datas_das_rodadas_sao_as_do_protocolo():
+    # protocolo, seção 5: mudar uma ponta muda todo número publicado
+    assert [(r.numero, r.treino, r.teste) for r in previsao.RODADAS] == [
+        (1, ("2019-01-01", "2020-12-31"), ("2021-01-01", "2022-12-31")),
+        (2, ("2019-01-01", "2022-12-31"), ("2023-01-01", "2024-12-31")),
+    ]
+
+
+@pytest.mark.parametrize("horizonte, com_sinal", [("H1", False), ("H2", True)])
+def test_treino_e_contado_com_a_visao_do_proprio_horizonte(tabelas, horizonte, com_sinal):
+    # Com 19 votos antes do dia, o deputado 1 só chega aos 20 em 100-2 se a votação
+    # anterior do mesmo dia (100-1) já contar, o que acontece em H2 e não em H1.
+    muitas(tabelas, "a", 19, 0, deputado=1)
+    contagem = rodada.contar_grupos(tempo.Base(tabelas), ["100-1", "100-2"], horizonte, regras_de(horizonte))
+    assert ((2, "90-100%") in contagem.index) is com_sinal
+    # no percurso inteiro: em 100-9 ele já tem 21 votos, mas o grupo só vale se o treino o viu
+    um = linha(rodar(tabelas, horizonte), 2, 1)
+    assert um["regra_que_valeu"] == (2 if com_sinal else 1)
+
+
 # --- descida ----------------------------------------------------------------------------
 
 

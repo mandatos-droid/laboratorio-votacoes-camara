@@ -149,6 +149,14 @@ def test_regra_3_sem_partido_nao_e_partido(tabelas):
     assert grupos(tabelas, 3, "100-1", "H1")[1] is None
 
 
+def test_regra_3_voto_sem_partido_registrado_nao_entra_na_conta(tabelas):
+    tipo = tabelas["votacoes"].set_index("id_votacao").loc["100-1", "tipo_proposicao"]
+    muitas(tabelas, "a", 20, 0, deputado=77, partido="PT", tipo=tipo)
+    historico(tabelas, "vazio", "2023-09-01 10:00", [(78, "Não", None)], tipo)
+    assert tabelas["votos"].query("id_votacao == 'vazio'")["partido"].isna().all()
+    assert grupos(tabelas, 3, "100-1", "H1")[1] == "90-100%"
+
+
 # --- regra 4 ----------------------------------------------------------------------------
 
 
@@ -173,6 +181,28 @@ def test_regra_4_usa_a_ultima_encerrada_e_separa_outro_registro(tabelas):
 def test_regra_4_ultima_e_a_que_encerrou_por_ultimo_e_nao_a_que_abriu(tabelas):
     historico(tabelas, "x-1", "2024-03-05 10:35", [(1, "Não", "PT")], encerrada="2024-03-05 10:55")
     historico(tabelas, "x-2", "2024-03-05 10:40", [(1, "Sim", "PT")], encerrada="2024-03-05 10:45")
+    assert grupos(tabelas, 4, "100-2", "H2")[1] == "Não"
+
+
+def _posicao_no_dia(tabelas, **posicoes):
+    """Dá `ordem_no_dia` coerente com a abertura: `historico` copia a posição do molde."""
+    t = tabelas["votacoes"]
+    for id_votacao, posicao in posicoes.items():
+        t.loc[t["id_votacao"] == id_votacao.replace("_", "-"), "ordem_no_dia"] = posicao
+
+
+def test_regra_4_o_encerramento_manda_mais_que_a_posicao_no_dia(tabelas):
+    historico(tabelas, "x-1", "2024-03-05 10:35", [(1, "Não", "PT")], encerrada="2024-03-05 10:55")
+    historico(tabelas, "x-2", "2024-03-05 10:40", [(1, "Sim", "PT")], encerrada="2024-03-05 10:45")
+    _posicao_no_dia(tabelas, x_1=2, x_2=3)
+    assert grupos(tabelas, 4, "100-2", "H2")[1] == "Não"  # x-2 abriu depois, mas encerrou antes
+
+
+def test_regra_4_no_empate_de_encerramento_vale_a_que_abriu_por_ultimo(tabelas):
+    # a que abriu depois entra primeiro na tabela: a ordem das linhas não pode decidir
+    historico(tabelas, "x-2", "2024-03-05 10:40", [(1, "Não", "PT")], encerrada="2024-03-05 10:55")
+    historico(tabelas, "x-1", "2024-03-05 10:35", [(1, "Sim", "PT")], encerrada="2024-03-05 10:55")
+    _posicao_no_dia(tabelas, x_1=2, x_2=3)
     assert grupos(tabelas, 4, "100-2", "H2")[1] == "Não"
 
 
@@ -201,6 +231,13 @@ def test_regra_5_outra_orientacao_nao_e_sinal(tabelas, valor):
 def test_regra_5_governo_que_nao_orientou_nao_e_sinal(tabelas):
     # em 100-2 há orientação de partidos e blocos, mas nenhuma linha do Governo
     assert set(grupos(tabelas, 5, "100-2", "H3").values()) == {None}
+
+
+def test_regra_5_duas_orientacoes_do_governo_em_conflito_nao_sao_sinal(tabelas):
+    t = tabelas["orientacoes"]
+    do_governo = t[(t["id_votacao"] == "100-1") & (t["tipo_bancada"] == "governo")]
+    tabelas["orientacoes"] = pd.concat([t, do_governo.assign(orientacao="Não")], ignore_index=True)
+    assert set(grupos(tabelas, 5, "100-1", "H3").values()) == {None}
 
 
 # --- regra 6 ----------------------------------------------------------------------------
