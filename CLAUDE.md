@@ -8,7 +8,7 @@ Antes de qualquer trabalho, leia nesta ordem:
 
 ## Onde o projeto está
 
-Etapa de base concluída em 28/12/2026 (`docs/revisoes/`): três lacunas das Fases 0 e 1, segunda fonte de votos, quatro revisões independentes corrigidas, virada de ano preparada e reprodução do zero em máquina limpa (`docs/revisoes/base-reproducao.md`). Uma tarefa agendada faz a captura diária no branch `capturas`. Pendências abertas estão em D-054 e em `docs/notas/`. Etapa atual: regras simples. O código está pronto (`make regras`), mas as regras só são medidas na base real depois de o responsável aprovar a seção 6.1 do protocolo, que define os grupos das regras 2, 3 e 4. Nenhum modelo antes de as regras estarem medidas.
+Etapa de base concluída em 28/12/2026 (`docs/revisoes/`): três lacunas das Fases 0 e 1, segunda fonte de votos, quatro revisões independentes corrigidas, virada de ano preparada e reprodução do zero em máquina limpa (`docs/revisoes/base-reproducao.md`). Uma tarefa agendada faz a captura diária no branch `capturas`. Pendências abertas estão em D-054 e em `docs/notas/`. Etapa atual: regras simples. `make regras` mede as seis regras no desenvolvimento e grava `relatorios/regras.json`; os grupos de cada regra estão na seção 6.1 do protocolo. Nenhum modelo antes de as regras estarem medidas e revistas.
 
 ## O que não pode acontecer
 

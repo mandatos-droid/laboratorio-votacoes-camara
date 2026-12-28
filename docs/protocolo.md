@@ -1,6 +1,6 @@
 # Protocolo do experimento
 
-**Versão 1.3 — 28/12/2026.** A 1.3 incorpora as correções da segunda e da terceira revisão independente; todas apertam o que a previsão pode ver.
+**Versão 1.4 — 28/12/2026.** A 1.4 define como cada regra simples separa os votos em grupos (seção 6.1), antes de qualquer medida. A 1.3 incorpora as correções da segunda e da terceira revisão independente; todas apertam o que a previsão pode ver.
 
 Versões anteriores: A versão 1.0 foi aprovada no Portão 1. A 1.1 incorporou as correções da revisão independente da base. A 1.2 eleva de 1% para 3% o limite da parada 1, por decisão do responsável, depois de a medida dar 1,52%. É a única mudança que afrouxa um critério, e é de qualidade da base, não de sucesso da previsão. A partir daqui, mudança no protocolo é registrada na seção 11 e em `docs/decisoes.md`, com data e motivo. Nenhuma mudança é feita depois de aberta a prova.
 
@@ -88,9 +88,9 @@ O modo estrito (só o que o sistema já tinha capturado) é impossível para o p
 - Precedência da orientação: linha do próprio partido, depois federação, depois bloco. Partido com linha própria vazia não orientou; não herda do bloco.
 - A regra 3 usa o tipo da proposição afetada, que é premissa. Não usa a descrição do resultado.
 
-### 6.1 Grupos de cada regra (proposta, ainda não aprovada)
+### 6.1 Grupos de cada regra
 
-A tabela acima diz o nome de cada regra, mas não como ela separa os votos em grupos. Sem isso a regra não tem como ser medida. A definição abaixo foi escrita **antes de qualquer medida** das regras 2, 3 e 4 e espera a aprovação do responsável. As regras 1, 5 e 6 seguem diretamente do texto já aprovado.
+A tabela acima diz o nome de cada regra, mas não como ela separa os votos em grupos. Sem isso a regra não tem como ser medida. A definição abaixo foi escrita e aprovada pelo responsável em 28/12/2026, **antes de qualquer medida** de qualquer regra na base real (decisão D-064).
 
 | Nº | Grupo de cada deputado | Quando não há sinal |
 | --- | --- | --- |
@@ -105,6 +105,12 @@ A tabela acima diz o nome de cada regra, mas não como ela separa os votos em gr
 - **Os números 10 e 20 são fixos.** Foram escolhidos por convenção, antes de qualquer medida, e não são ajustados.
 - **Regra 4:** o protocolo diz "alinhamento nas votações anteriores do mesmo dia". Em H2 a orientação da própria votação não é conhecida, e por isso alinhamento a uma orientação não dá direção para o voto. A leitura adotada é a continuidade do próprio deputado no dia.
 - Em toda regra, "votação já encerrada" é o que a visão do horizonte entrega.
+- **Descida:** quando a regra não tem sinal, ou o grupo não apareceu no treino com algum Sim ou Não, vale a regra de número imediatamente menor. Por isso a definição das regras 2, 3 e 4 afeta todas, menos a 1.
+- **Partido atual:** o do último evento de mandato público no corte. Deputado sem partido não tem sinal nas regras 3 e 6.
+- **Histórico do partido (regra 3):** votos de quem estava no partido no momento de cada voto. Sigla nova ou renomeada começa do zero.
+- **Faixa:** inclui o limite de baixo e exclui o de cima; a última inclui 100%. O mínimo de 20 conta só votos Sim e Não, e com exatamente 20 há sinal.
+- **Regra 4:** "última" é a que encerrou por último. "Outro registro" é qualquer linha que não seja Sim nem Não; "sem voto" é não ter linha.
+- **Contagem no treino:** cada regra conta só os deputados a quem ela mesma deu sinal.
 
 ## 7. Medidas
 
@@ -184,6 +190,7 @@ A tabela acima diz o nome de cada regra, mas não como ela separa os votos em gr
 | 1.1    | 28/12/2026 | Parada 1 acionada: a medida passa a contar votações que a fonte entrega sem voto individual (seção 8)     | Revisão da base, achado 1       |
 | 1.2    | 28/12/2026 | Objeto da votação identificado só com registros anteriores ao voto passa a existir como entrada (seção 3) | Lacuna 1 do roteiro, D-035      |
 | 1.2    | 28/12/2026 | Votos, orientações e horário de abertura corrigidos pelas páginas de votação do portal, por regra igual dos dois lados do lacre (seções 3 e 8) | Segunda fonte, D-037 a D-039    |
+| 1.4    | 28/12/2026 | Grupos de cada regra simples, com as leituras de borda (seção 6.1) | Aprovação do responsável, D-064 |
 | 1.3    | 28/12/2026 | A visão entrega o catálogo de votações passadas; em H1 não entrega nada da própria votação além da premissa; a data do encerramento sai das entregas; a régua do objeto sai da visão (seção 3) | Revisões 2 e 3, D-041, D-048 a D-050 |
 | 1.3    | 28/12/2026 | Lacre: registro em um único commit; método é tudo que está versionado, menos documentos e relatórios (seção 5) | Revisão 2, D-052 |
 | 1.2    | 28/12/2026 | Limite da parada 1 elevado de 1% para 3%, depois de a medida dar 1,52% (seção 8)                          | Decisão do responsável, D-027   |
