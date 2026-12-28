@@ -8,7 +8,7 @@ Antes de qualquer trabalho, leia nesta ordem:
 
 ## Onde o projeto está
 
-Etapa de base em correção depois da primeira revisão independente (`docs/revisoes/`). As três lacunas das Fases 0 e 1 e a segunda fonte de votos estão integradas. Falta a segunda revisão independente antes de medir regra simples. Decisões em aberto do responsável: D-036 (prefixo do id) e D-040 (limite da parada 1).
+Etapa de base em correção depois da primeira revisão independente (`docs/revisoes/`). Etapa de base concluída: três lacunas das Fases 0 e 1, segunda fonte de votos, três revisões independentes corrigidas e virada de ano preparada. Uma tarefa agendada faz a captura diária no branch `capturas`. Pendências abertas estão em D-054 e em `docs/notas/`. Próxima etapa: medir as regras simples no desenvolvimento; nenhum modelo antes disso.
 
 ## O que não pode acontecer
 
