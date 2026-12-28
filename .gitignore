@@ -1,0 +1,5 @@
+contexto/
+dados/
+.venv/
+__pycache__/
+.env
