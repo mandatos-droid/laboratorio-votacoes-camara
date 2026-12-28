@@ -1,7 +1,7 @@
 # Um comando reproduz a base a partir dos arquivos públicos, em máquina limpa.
 PY := .venv/bin/python
 
-.PHONY: base testes ambiente capturar
+.PHONY: base testes ambiente capturar regras
 
 ambiente: .venv/pronto
 
@@ -24,3 +24,6 @@ capturar: ambiente
 
 testes: ambiente
 	$(PY) -m pytest -q
+
+regras: ambiente
+	$(PY) -W ignore -m lab regras

@@ -185,8 +185,17 @@ def main() -> None:
     c.add_argument("--captura", default=None, help="data da captura (AAAA-MM-DD). Padrão: a do manifesto mais recente; sem manifesto, hoje")
     k = comandos.add_parser("capturar", help="captura do dia: coleta, manifesto e registro de quando cada dado foi visto")
     k.add_argument("--captura", default=None, help="data da captura (AAAA-MM-DD). Padrão: hoje, em Brasília")
+    r = comandos.add_parser("regras", help="mede as regras simples no desenvolvimento e grava relatorios/regras.json")
+    r.add_argument("--captura", default=None, help="data da captura (AAAA-MM-DD). Padrão: a do manifesto mais recente")
     args = analisador.parse_args()
-    if args.comando == "base":
+    if args.comando == "regras":
+        from . import placar_das_regras, tempo
+
+        captura = args.captura or captura_padrao()
+        tabelas = placar_das_regras.tabelas_de_desenvolvimento(captura)
+        destino = placar_das_regras.gravar(placar_das_regras.medir(tempo.Base(tabelas), captura))
+        print(f"medidas das regras simples em {destino}")
+    elif args.comando == "base":
         base(args.captura or captura_padrao())
     elif args.comando == "capturar":
         capturar(args.captura or hoje_em_brasilia())

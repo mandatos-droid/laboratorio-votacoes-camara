@@ -8,7 +8,7 @@ Antes de qualquer trabalho, leia nesta ordem:
 
 ## Onde o projeto está
 
-Etapa de base concluída em 28/12/2026 (`docs/revisoes/`): três lacunas das Fases 0 e 1, segunda fonte de votos, quatro revisões independentes corrigidas, virada de ano preparada e reprodução do zero em máquina limpa (`docs/revisoes/base-reproducao.md`). Uma tarefa agendada faz a captura diária no branch `capturas`. Pendências abertas estão em D-054 e em `docs/notas/`. Próxima etapa: medir as regras simples no desenvolvimento; nenhum modelo antes disso.
+Etapa de base concluída em 28/12/2026 (`docs/revisoes/`): três lacunas das Fases 0 e 1, segunda fonte de votos, quatro revisões independentes corrigidas, virada de ano preparada e reprodução do zero em máquina limpa (`docs/revisoes/base-reproducao.md`). Uma tarefa agendada faz a captura diária no branch `capturas`. Pendências abertas estão em D-054 e em `docs/notas/`. Etapa atual: regras simples. O código está pronto (`make regras`), mas as regras só são medidas na base real depois de o responsável aprovar a seção 6.1 do protocolo, que define os grupos das regras 2, 3 e 4. Nenhum modelo antes de as regras estarem medidas.
 
 ## O que não pode acontecer
 
@@ -53,5 +53,9 @@ make capturar
 | `lab/vazamento.py`             | Teste de vazamento por envenenamento do futuro                     |
 | `lab/qualidade.py`             | Medidas estruturais (dois lados) e de comportamento (só desenvolvimento) |
 | `lab/relatorio.py`, `lab/graficos.py` | Documentos e gráficos gerados                               |
+| `lab/previsao.py`              | Contrato das previsões, das regras simples e das medidas           |
+| `lab/regras.py`, `lab/rodada.py` | As seis regras simples e o percurso que as mede                  |
+| `lab/medidas.py`               | Log loss, calibração, intervalo por dias, comparação e veredito    |
+| `lab/placar_das_regras.py`     | Mede as regras no desenvolvimento e grava `relatorios/regras.json` |
 
 Código, documentos e mensagens de commit em português.
