@@ -8,11 +8,11 @@ Antes de qualquer trabalho, leia nesta ordem:
 
 ## Onde o projeto está
 
-Etapa de base concluída. Próxima etapa: medir as regras simples no desenvolvimento. Nenhum modelo antes disso.
+Etapa de base em correção depois da primeira revisão independente (`docs/revisoes/`). **A parada 1 do protocolo foi acionada** (decisão D-026): nenhuma regra simples e nenhum modelo são medidos até o responsável decidir.
 
 ## O que não pode acontecer
 
-- Ler `dados/canonico/*/prova/` fora de `lab.qualidade.estrutural`. A prova só abre com `docs/abertura-da-prova.md`.
+- Ler o período lacrado (2025–2026). `canonico.construir` e `canonico.ler_anual` não o leem por padrão; só `lab.lacre` passa `incluir_prova=True`. A prova só abre com `docs/abertura-da-prova.md` versionado.
 - Calcular variável, regra ou modelo a partir das tabelas inteiras. O acesso é por `lab.tempo.Base.visao(id_votacao, horizonte)`.
 - Usar `resultados.descricao` ou `classe_pela_descricao` para prever a própria votação.
 - Commit de material de contexto (`contexto/`) ou de dados (`dados/`). O repositório é público.

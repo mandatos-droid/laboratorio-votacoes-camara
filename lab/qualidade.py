@@ -43,8 +43,12 @@ def universo_por_votacao(tabelas: dict[str, pd.DataFrame], eventos: pd.DataFrame
     return pd.DataFrame(linhas, columns=["id_votacao", "ano", "em_exercicio", "com_registro", "fora_do_universo", "sem_registro"])
 
 
-def estrutural(tabelas: dict[str, pd.DataFrame], eventos_para_universo: pd.DataFrame) -> dict:
-    """Medidas que não dependem do sentido do voto."""
+def estrutural(tabelas: dict[str, pd.DataFrame], eventos_para_universo: pd.DataFrame, sem_voto: pd.DataFrame | None = None) -> dict:
+    """Medidas que não dependem do sentido do voto.
+
+    `sem_voto`: votações do Plenário com placar no texto oficial e nenhum voto
+    individual na fonte (saída de `canonico.sem_voto_individual`, já do lado certo do lacre).
+    """
     vo, re_, vt, ori, opp, prev = (tabelas[n] for n in ("votacoes", "resultados", "votos", "orientacoes", "orientacao_por_partido", "registros_previos"))
     m: dict = {}
     m["votacoes"] = len(vo)
@@ -82,7 +86,22 @@ def estrutural(tabelas: dict[str, pd.DataFrame], eventos_para_universo: pd.DataF
     }
     m["reconciliacao"]["situacao"] = {str(k): int(v) for k, v in re_["reconciliacao"].value_counts().items()}
     m["reconciliacao"]["nao_elegiveis"] = int((~re_["elegivel"]).sum())
-    m["reconciliacao"]["parada"] = m["reconciliacao"]["pct_que_diverge"] > 100 * MAXIMO_DE_VOTACOES_SEM_RECONCILIAR
+    # Votações que a fonte dá como nominais (há placar no texto) e para as quais não entrega voto nenhum.
+    # Não estão na base; entram aqui para a perda ficar visível. As que têm gêmea são registro duplicado
+    # na fonte e as eleições são de voto secreto: nenhuma das duas é perda.
+    sem_voto = pd.DataFrame({"id_votacao": [], "tem_gemea": [], "eleicao": []}) if sem_voto is None else sem_voto
+    perdidas = sem_voto[~sem_voto["tem_gemea"].astype(bool) & ~sem_voto["eleicao"].astype(bool)]
+    m["reconciliacao"]["sem_voto_individual"] = {
+        "total": int(len(sem_voto)),
+        "com_gemea_na_base": int(sem_voto["tem_gemea"].astype(bool).sum()),
+        "eleicoes": int((sem_voto["eleicao"].astype(bool) & ~sem_voto["tem_gemea"].astype(bool)).sum()),
+        "perdidas": int(len(perdidas)),
+        "ids_perdidas": perdidas["id_votacao"].tolist(),
+    }
+    m["reconciliacao"]["pct_que_diverge_contando_perdidas"] = _pct(len(divergem) + len(perdidas), len(re_) + len(perdidas))
+    # Parada 1, leitura literal: a contagem de votos difere do placar oficial. Uma votação
+    # com placar oficial e zero voto individual difere, esteja ou não na base.
+    m["reconciliacao"]["parada"] = m["reconciliacao"]["pct_que_diverge_contando_perdidas"] > 100 * MAXIMO_DE_VOTACOES_SEM_RECONCILIAR
 
     # Horários.
     junta = vo.merge(re_[["id_votacao", "publico_em", "registrada_em", "ultimo_voto_em"]], on="id_votacao").sort_values(["data", "aberta_em"])
@@ -107,9 +126,9 @@ def estrutural(tabelas: dict[str, pd.DataFrame], eventos_para_universo: pd.DataF
         m["registros_previos"][tipo] = {
             "votacoes_com_registro": int(parte["id_votacao"].nunique()),
             "pct": _pct(parte["id_votacao"].nunique(), len(vo)),
-            "publicos_antes_da_abertura": int((parte["publico_em"] < parte["aberta_em"]).sum()),
-            "pct_publicos_antes_da_abertura": _pct((parte["publico_em"] < parte["aberta_em"]).sum(), len(vo)),
-            "publicos_antes_do_dia": int((parte["publico_em"] < parte["aberta_em"].dt.normalize()).sum()),
+            "publicos_antes_da_abertura": int((parte["registrado_em"] < parte["aberta_em"]).sum()),
+            "pct_publicos_antes_da_abertura": _pct((parte["registrado_em"] < parte["aberta_em"]).sum(), len(vo)),
+            "publicos_antes_do_dia": int((parte["registrado_em"] < parte["aberta_em"].dt.normalize()).sum()),
         }
     m["sem_proposicao"] = int(vo["id_proposicao"].isna().sum())
     m["tipos_de_proposicao"] = {str(k): int(v) for k, v in vo["tipo_proposicao"].fillna("(sem)").value_counts().items()}
@@ -125,8 +144,8 @@ def estrutural(tabelas: dict[str, pd.DataFrame], eventos_para_universo: pd.DataF
         "bancadas_desconhecidas": {str(k): int(v) for k, v in ori.loc[ori["tipo_bancada"] == "desconhecida", "bancada_bruta"].value_counts().items()},
         "com_orientacao_do_governo": int(ori.loc[(ori["tipo_bancada"] == "governo") & ori["orientacao"].notna(), "id_votacao"].nunique()),
     }
-    via = vt.merge(opp[["id_votacao", "partido", "via"]], on=["id_votacao", "partido"], how="left")
-    via["via"] = via["via"].fillna("nenhuma")
+    via = vt.merge(opp[["id_votacao", "partido", "via", "orientacao"]], on=["id_votacao", "partido"], how="left")
+    via["via"] = via["via"].where(via["orientacao"].notna(), "nenhuma")
     via["ano"] = via["data"].dt.year
     tabela = via.groupby(["ano", "via"]).size().unstack(fill_value=0)
     m["via_da_orientacao_por_ano_pct"] = {int(a): {str(k): _pct(v, linha.sum()) for k, v in linha.items()} for a, linha in tabela.iterrows()}
@@ -197,7 +216,7 @@ def comportamento(tabelas: dict[str, pd.DataFrame]) -> dict:
     # entre requerimentos de urgência identificados por registro ANTERIOR à
     # votação, quantas descrições citam "urgência", por desfecho.
     antes = prev.merge(vo[["id_votacao", "aberta_em"]], on="id_votacao")
-    antes = antes[(antes["tipo"] == "apresentacao") & (antes["publico_em"] < antes["aberta_em"])]
+    antes = antes[(antes["tipo"] == "apresentacao") & (antes["registrado_em"] < antes["aberta_em"])]
     urgencia = antes[antes["texto"].str.contains("Requerimento de Urgência", case=False, na=False)]["id_votacao"]
     alvo = re_[re_["id_votacao"].isin(urgencia) & re_["descricao"].str.contains("requerimento", case=False, na=False) & re_["aprovacao"].notna()]
     cita = alvo["descricao"].str.contains("urg", case=False, na=False)

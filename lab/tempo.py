@@ -22,6 +22,20 @@ from . import contratos
 
 HORIZONTES = ("H1", "H2", "H3")
 
+# O que a visão diz sobre a própria votação, por horizonte (protocolo, seção 3).
+# Em H1 só a premissa: dia, proposição afetada e tipo dela. O que só se conhece
+# quando a votação abre (sessão, horário, posição no dia) entra em H2 e H3.
+_USOS_DO_ALVO = {"H1": ("chave", "premissa"), "H2": ("chave", "premissa", "abertura"), "H3": ("chave", "premissa", "abertura")}
+
+
+def colunas_do_alvo(horizonte: str) -> list[str]:
+    return [c.nome for c in contratos.VOTACOES.colunas if c.uso in _USOS_DO_ALVO[horizonte]]
+
+
+def colunas_visiveis(nome: str) -> list[str]:
+    """Colunas que a visão entrega: todas, menos as de auditoria."""
+    return [c.nome for c in contratos.POR_NOME[nome].colunas if c.uso != "auditoria"]
+
 
 class ErroDeHorizonte(Exception):
     """Pedido de informação que o horizonte não permite."""
@@ -95,21 +109,44 @@ class Visao:
             raise ErroDeHorizonte("a orientação da própria votação só entra no horizonte H3")
         return self._base.da_votacao("orientacao_por_partido", self.alvo["id_votacao"])
 
+    def registros_previos_da_votacao(self) -> pd.DataFrame:
+        """Registros oficiais da própria votação lançados antes do corte (abertura, última apresentação).
+
+        Vale em todos os horizontes: em H1 só aparecem os lançados antes do dia.
+        """
+        da_votacao = self._base.da_votacao("registros_previos", self.alvo["id_votacao"])
+        return da_votacao[da_votacao["registrado_em"] < self.instante]
+
     def em_exercicio(self) -> np.ndarray:
         """Deputados em exercício no corte, segundo os eventos já públicos."""
         return em_exercicio_em(intervalos_de_exercicio(self.tabela("eventos_de_mandato")), self.instante)
 
 
 class Base:
-    """Tabelas canônicas ordenadas por `publico_em`, com acesso só por corte."""
+    """Tabelas canônicas ordenadas por `publico_em`, com acesso só por corte.
+
+    Duas coisas saem na construção, para que nenhuma regra ou modelo precise
+    lembrar delas: as colunas de auditoria e tudo que pertence a votação não
+    elegível (protocolo, seção 2).
+    """
 
     def __init__(self, tabelas: dict[str, pd.DataFrame]):
         self._tabelas: dict[str, pd.DataFrame] = {}
         self._relogio: dict[str, np.ndarray] = {}
+        # O que a visão entrega sobre a PRÓPRIA votação (orientação em H3, registros
+        # prévios) não pode depender de ela ser elegível: isso só se sabe depois do voto.
+        self._proprias: dict[str, pd.DataFrame] = {}
+        resultados = tabelas["resultados"]
+        fora = set(resultados.loc[~resultados["elegivel"].astype(bool), "id_votacao"])
         for nome in contratos.COM_DATA_PUBLICA:
-            tabela = tabelas[nome].sort_values("publico_em", kind="stable").reset_index(drop=True)
+            tabela = tabelas[nome]
             if tabela["publico_em"].isna().any():
                 raise ValueError(f"{nome}: há linha sem publico_em")
+            if nome in ("orientacoes", "orientacao_por_partido", "registros_previos"):
+                self._proprias[nome] = tabela[colunas_visiveis(nome)].sort_values("publico_em", kind="stable").reset_index(drop=True)
+            if "id_votacao" in tabela.columns and fora:
+                tabela = tabela[~tabela["id_votacao"].isin(fora)]
+            tabela = tabela[colunas_visiveis(nome)].sort_values("publico_em", kind="stable").reset_index(drop=True)
             self._tabelas[nome] = tabela
             self._relogio[nome] = tabela["publico_em"].to_numpy(dtype="datetime64[s]")
         self.votacoes = tabelas["votacoes"].sort_values(["data", "aberta_em", "id_votacao"]).reset_index(drop=True)
@@ -125,13 +162,14 @@ class Base:
         return self._tabelas[nome].iloc[:quantas]
 
     def da_votacao(self, nome: str, id_votacao: str) -> pd.DataFrame:
+        """Linhas da própria votação, seja ela elegível ou não."""
         if nome not in self._indice_da_votacao:
-            self._indice_da_votacao[nome] = self._tabelas[nome].groupby("id_votacao", sort=False).indices
+            self._indice_da_votacao[nome] = self._proprias[nome].groupby("id_votacao", sort=False).indices
         posicoes = self._indice_da_votacao[nome].get(id_votacao, np.array([], dtype=int))
-        return self._tabelas[nome].iloc[posicoes]
+        return self._proprias[nome].iloc[posicoes]
 
     def visao(self, id_votacao: str, horizonte: str) -> Visao:
         linha = self._por_id.loc[id_votacao]
         instante = instante_de_corte(linha["data"], linha["aberta_em"], horizonte)
-        alvo = {"id_votacao": id_votacao, **linha.to_dict()}
+        alvo = {"id_votacao": id_votacao, **{c: linha[c] for c in colunas_do_alvo(horizonte) if c != "id_votacao"}}
         return Visao(alvo=alvo, horizonte=horizonte, instante=instante, _base=self)

@@ -5,58 +5,71 @@ Toda variável, regra simples ou modelo é uma função que recebe uma `Visao`.
 uma com a base verdadeira e outra com uma base em que tudo que só ficou
 público a partir do corte foi adulterado. Se o resultado mudar, a função leu
 o futuro.
+
+O envenenamento só protege contra leitura além do corte. Ele não percebe uma
+data pública errada: se uma linha diz que ficou pública antes do que ficou, o
+veneno não a toca. Para isso existe `datas_adiantadas`, que confere, coluna a
+coluna, que nenhuma data entregue pela visão é posterior à data pública da linha.
 """
 from __future__ import annotations
 
+import numpy as np
 import pandas as pd
 
 from . import contratos, tempo
 
 _TROCA = {"Sim": "Não", "Não": "Sim"}
+_DESLOCAMENTO = 7919
 
 
-def _trocar(serie: pd.Series) -> pd.Series:
-    return serie.map(lambda v: _TROCA.get(v, v) if isinstance(v, str) else v).astype(serie.dtype)
+def _adulterar(serie: pd.Series) -> pd.Series:
+    """Devolve a série com todo valor trocado por outro, do mesmo tipo."""
+    if pd.api.types.is_bool_dtype(serie.dtype):
+        return ~serie
+    if pd.api.types.is_datetime64_any_dtype(serie.dtype):
+        return serie + pd.Timedelta(days=4000)
+    if pd.api.types.is_numeric_dtype(serie.dtype):
+        return serie + _DESLOCAMENTO
+    return serie.map(lambda v: _TROCA.get(v, "VENENO") if isinstance(v, str) else "VENENO").astype(serie.dtype)
 
 
-def envenenar(tabelas: dict[str, pd.DataFrame], instante: pd.Timestamp, preservar_orientacao_de: str | None = None) -> dict[str, pd.DataFrame]:
+def envenenar(tabelas: dict[str, pd.DataFrame], instante: pd.Timestamp, preservar_orientacao_de: str | None = None, alvo: str | None = None) -> dict[str, pd.DataFrame]:
     """Devolve cópias das tabelas com o futuro adulterado.
+
+    Em toda linha que só fica pública do corte em diante, todas as colunas que
+    não são chave nem data pública recebem outro valor, e uma linha em cada
+    duas é apagada (para pegar quem conta linhas futuras). No catálogo de
+    votações, o mesmo vale para as votações que abrem do corte em diante,
+    menos a que está sendo prevista.
 
     `preservar_orientacao_de`: votação cuja orientação o horizonte H3 entrega
     de propósito; essas linhas ficam intactas.
     """
     instante = pd.Timestamp(instante)
-    saida = {"votacoes": tabelas["votacoes"]}
+    saida = {}
     for nome in contratos.COM_DATA_PUBLICA:
+        contrato = contratos.POR_NOME[nome]
         t = tabelas[nome].copy()
-        futuro = t["publico_em"] >= instante
+        futuro = np.array(t["publico_em"] >= instante, dtype=bool)
         if nome in ("orientacoes", "orientacao_por_partido") and preservar_orientacao_de is not None:
-            futuro &= t["id_votacao"] != preservar_orientacao_de
-        if not futuro.any():
-            saida[nome] = t
-            continue
-        if nome == "votos":
-            t.loc[futuro, "voto"] = _trocar(t.loc[futuro, "voto"])
-            t.loc[futuro, "escolha"] = _trocar(t.loc[futuro, "escolha"])
-            t.loc[futuro, "partido"] = "VENENO"
-        elif nome in ("orientacoes", "orientacao_por_partido"):
-            t.loc[futuro, "orientacao"] = _trocar(t.loc[futuro, "orientacao"])
-        elif nome == "resultados":
-            t.loc[futuro, "aprovacao"] = 1 - t.loc[futuro, "aprovacao"]
-            sim, nao = t.loc[futuro, "n_sim"].copy(), t.loc[futuro, "n_nao"].copy()
-            t.loc[futuro, "n_sim"], t.loc[futuro, "n_nao"] = nao, sim
-            t.loc[futuro, "descricao"] = "VENENO"
-            t.loc[futuro, "classe_pela_descricao"] = "VENENO"
-        elif nome == "eventos_de_mandato":
-            t.loc[futuro, "situacao"] = "VENENO"
-            t.loc[futuro, "partido"] = "VENENO"
-        elif nome == "registros_previos":
-            t.loc[futuro, "texto"] = "VENENO"
-        elif nome == "sessoes":
-            t.loc[futuro, "tipo"] = "VENENO"
-        elif nome == "presencas":
-            t = t[~futuro]
+            futuro &= np.array(t["id_votacao"] != preservar_orientacao_de, dtype=bool)
+        if nome == "registros_previos" and alvo is not None:
+            # os registros da própria votação lançados antes do corte são entrada legítima
+            futuro &= ~np.array((t["id_votacao"] == alvo) & (t["registrado_em"] < instante), dtype=bool)
+        if futuro.any():
+            intocaveis = set(contrato.chave) | {"publico_em", "data", "elegivel"}
+            for coluna in t.columns:
+                if coluna not in intocaveis:
+                    t.loc[futuro, coluna] = _adulterar(t.loc[futuro, coluna])
+            posicao = np.cumsum(futuro)
+            t = t[~(futuro & (posicao % 2 == 0))]
         saida[nome] = t
+    v = tabelas["votacoes"].copy()
+    futuro = np.array((v["aberta_em"] >= instante) & (v["id_votacao"] != alvo), dtype=bool)
+    if futuro.any():
+        for coluna in ("id_proposicao", "tipo_proposicao", "ordem_no_dia", "id_evento", "n_proposicoes"):
+            v.loc[futuro, coluna] = _adulterar(v.loc[futuro, coluna])
+    saida["votacoes"] = v
     return saida
 
 
@@ -65,13 +78,45 @@ def _iguais(a, b) -> bool:
         return a.reset_index(drop=True).equals(b.reset_index(drop=True))
     if isinstance(a, pd.Series) and isinstance(b, pd.Series):
         return a.equals(b)
-    if hasattr(a, "tolist") and hasattr(b, "tolist"):
-        return a.tolist() == b.tolist()
-    return a == b or (a != a and b != b)
+    if isinstance(a, np.ndarray) and isinstance(b, np.ndarray):
+        if a.shape != b.shape:
+            return False
+        try:
+            return bool(np.array_equal(a, b, equal_nan=True))
+        except TypeError:
+            return a.tolist() == b.tolist()
+    if isinstance(a, dict) and isinstance(b, dict):
+        return a.keys() == b.keys() and all(_iguais(a[k], b[k]) for k in a)
+    if isinstance(a, (list, tuple)) and isinstance(b, (list, tuple)):
+        return len(a) == len(b) and all(_iguais(x, y) for x, y in zip(a, b))
+    try:
+        if pd.isna(a) and pd.isna(b):
+            return True
+    except (TypeError, ValueError):
+        pass
+    return a == b
 
 
 def conferir(tabelas: dict[str, pd.DataFrame], id_votacao: str, horizonte: str, funcao) -> bool:
     """Verdadeiro se `funcao(visao)` não muda quando o futuro é adulterado."""
     limpa = tempo.Base(tabelas).visao(id_votacao, horizonte)
-    suja = tempo.Base(envenenar(tabelas, limpa.instante, id_votacao if horizonte == "H3" else None)).visao(id_votacao, horizonte)
+    suja = tempo.Base(envenenar(tabelas, limpa.instante, id_votacao if horizonte == "H3" else None, alvo=id_votacao)).visao(id_votacao, horizonte)
     return _iguais(funcao(limpa), funcao(suja))
+
+
+def datas_adiantadas(tabelas: dict[str, pd.DataFrame]) -> list[tuple[str, str, int]]:
+    """Lista (tabela, coluna, linhas) em que uma data entregue pela visão é posterior à data pública da linha.
+
+    Uma coluna assim carrega o futuro dentro de uma linha que a visão entrega.
+    A lista tem de ser vazia.
+    """
+    achados = []
+    for nome in contratos.COM_DATA_PUBLICA:
+        tabela = tabelas[nome]
+        for coluna in tempo.colunas_visiveis(nome):
+            if coluna == "publico_em" or not pd.api.types.is_datetime64_any_dtype(tabela[coluna].dtype):
+                continue
+            depois = int((tabela[coluna] > tabela["publico_em"]).sum())
+            if depois:
+                achados.append((nome, coluna, depois))
+    return achados

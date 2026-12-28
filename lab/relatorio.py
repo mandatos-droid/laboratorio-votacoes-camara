@@ -25,12 +25,9 @@ def relatorio_da_base(medidas: dict) -> str:
     rd, rp = d["reconciliacao"], p["reconciliacao"]
     partes = [AVISO, "", "# Relatório da base", ""]
     partes.append(f"Captura de **{medidas['captura']}**. Fonte: arquivos e API de Dados Abertos da Câmara dos Deputados.")
-    if medidas.get("arquivos_que_mudaram_na_fonte"):
-        partes.append("")
-        partes.append(f"> **Atenção:** {len(medidas['arquivos_que_mudaram_na_fonte'])} arquivo(s) baixados agora diferem do manifesto desta captura. Os números abaixo podem não coincidir com os publicados. Arquivos: {', '.join(medidas['arquivos_que_mudaram_na_fonte'][:12])}.")
     partes += ["", "## Veredito", ""]
     veredito = [
-        ["A base reconcilia com a fonte (parada 1 do protocolo)", "**Sim**" if not (rd["parada"] or rp["parada"]) else "**Não: parada**", f"Diferem do placar oficial {_n(rd['pct_que_diverge'], 2)}% das votações no desenvolvimento e {_n(rp['pct_que_diverge'], 2)}% na prova. O limite é 1%."],
+        ["A base reconcilia com a fonte (parada 1 do protocolo)", "**Sim**" if not (rd["parada"] or rp["parada"]) else "**Não: parada acionada**", f"Diferem do placar oficial {_n(rd['pct_que_diverge_contando_perdidas'], 2)}% das votações no desenvolvimento e {_n(rp['pct_que_diverge_contando_perdidas'], 2)}% na prova, contando as que a fonte entrega sem voto individual. O limite é 1%."],
         ["Dá para reconstruir quem estava em exercício", "**Sim**" if d["universo"]["passa"] and p["universo"]["passa"] else "**Não**", f"De {d['universo']['minimo']} a {d['universo']['maximo']} deputados por votação; {_n(d['universo']['pct_votos_dentro_do_universo'], 3)}% dos votos vêm de quem a reconstrução dá como em exercício."],
         ["O alvo de participação entra", "**Sim**" if d["universo"]["passa"] and p["universo"]["passa"] else "**Não**", f"Condição fixada antes de medir: pelo menos {_n(100 * qualidade.MINIMO_DE_VOTOS_DENTRO_DO_UNIVERSO)}% dos votos dentro do universo e de {qualidade.UNIVERSO_ESPERADO[0]} a {qualidade.UNIVERSO_ESPERADO[1]} deputados em pelo menos {_n(100 * qualidade.MINIMO_DE_VOTACOES_COM_UNIVERSO_ESPERADO)}% das votações."],
         ["Chaves únicas", "**Sim**" if sum(d["chaves_duplicadas"].values()) + sum(p["chaves_duplicadas"].values()) == 0 else "**Não**", "Nenhuma votação, voto ou orientação duplicada."],
@@ -52,12 +49,29 @@ def relatorio_da_base(medidas: dict) -> str:
     partes += ["", "## Reconciliação com o placar oficial", ""]
     partes.append("O arquivo de votações traz um placar, mas ele pode ser calculado a partir dos próprios votos. A conferência independente é o placar que a Câmara escreve no texto do resultado (\"Sim: 340; não: 92\").")
     partes.append("")
-    situacoes = ["confere", "diferença pequena", "diferença grande", "sem placar no texto", "sem voto aberto"]
-    partes.append(_tabela(["Situação", "Desenvolvimento", "Prova"], [[s, _n(rd["situacao"].get(s, 0)), _n(rp["situacao"].get(s, 0))] for s in situacoes]))
+    situacoes = ["confere", "diferença pequena", "diferença grande", "votos repetidos", "sem placar no texto", "sem voto aberto"]
+    partes.append(_tabela(["Situação das votações da base", "Desenvolvimento", "Prova"], [[s, _n(rd["situacao"].get(s, 0)), _n(rp["situacao"].get(s, 0))] for s in situacoes]))
     partes.append("")
-    partes.append(f"- Diferença pequena é de até 5 votos, somando Sim e Não. Em geral é voto verbal computado no texto e ausente do registro eletrônico.")
-    partes.append(f"- Diferença grande e votação sem voto aberto saem da avaliação e do histórico: {_n(rd['nao_elegiveis'])} no desenvolvimento e {_n(rp['nao_elegiveis'])} na prova. A regra é a mesma dos dois lados e não olha para quem ganhou.")
-    partes.append(f"- O desenvolvimento ficou em {_n(rd['pct_que_diverge'], 2)}%, perto do limite de 1%. Vale acompanhar.")
+    partes.append("- Diferença pequena é de até 5 votos, somando Sim e Não. Em geral é voto verbal computado no texto e ausente do registro eletrônico.")
+    partes.append("- Votos repetidos: os votos individuais são idênticos aos de outra votação (mesmos deputados, horários e votos). Fica a que confere com o texto oficial; as outras saem.")
+    partes.append(f"- Diferença grande, votos repetidos e votação sem voto aberto saem da avaliação e do histórico: {_n(rd['nao_elegiveis'])} no desenvolvimento e {_n(rp['nao_elegiveis'])} na prova. A regra é a mesma dos dois lados e não olha para quem ganhou.")
+    sd, sp = rd["sem_voto_individual"], rp["sem_voto_individual"]
+    partes += ["", "### Votações que a fonte entrega sem nenhum voto individual", ""]
+    partes.append("O texto oficial traz placar, mas nem os arquivos nem a API trazem os votos. Elas não estão na base, porque não há o que prever nem conferir.")
+    partes.append("")
+    partes.append(_tabela(["", "Desenvolvimento", "Prova"], [
+        ["Votações do Plenário com placar no texto e sem voto individual", _n(sd["total"]), _n(sp["total"])],
+        ["Têm gêmea na base: mesmo dia e mesmo placar (registro duplicado na fonte)", _n(sd["com_gemea_na_base"]), _n(sp["com_gemea_na_base"])],
+        ["Eleições para conselhos (voto secreto)", _n(sd["eleicoes"]), _n(sp["eleicoes"])],
+        ["**Perdidas: nominais de verdade, sem os votos**", f"**{_n(sd['perdidas'])}**", f"**{_n(sp['perdidas'])}**"],
+    ]))
+    partes += ["", "### Parada 1, nas duas leituras", ""]
+    partes.append(_tabela(["Leitura", "Desenvolvimento", "Prova"], [
+        ["Só as votações da base: contagem diferente do placar oficial", f"{_n(rd['votacoes_que_divergem'])} de {_n(rd['com_placar_no_arquivo'])} = {_n(rd['pct_que_diverge'], 2)}%", f"{_n(rp['votacoes_que_divergem'])} de {_n(rp['com_placar_no_arquivo'])} = {_n(rp['pct_que_diverge'], 2)}%"],
+        ["Contando também as perdidas (leitura literal da regra)", f"**{_n(rd['pct_que_diverge_contando_perdidas'], 2)}%**", f"**{_n(rp['pct_que_diverge_contando_perdidas'], 2)}%**"],
+    ]))
+    partes.append("")
+    partes.append("O limite do protocolo é 1%. A leitura literal é a que vale para o veredito acima: uma votação com placar oficial e zero voto individual também é uma votação em que a contagem difere do placar.")
 
     partes += ["", "## Horários", ""]
     hd, hp = d["horarios"], p["horarios"]
@@ -93,6 +107,8 @@ def relatorio_da_base(medidas: dict) -> str:
     partes.append("")
     partes.append("- A fonte trunca o nome dos blocos. A composição dos truncados veio de documento oficial e está em `lab/referencia/bancadas.csv`, com o endereço de cada fonte.")
     partes.append("- Precedência: linha do próprio partido, depois federação, depois bloco.")
+    partes.append("- Linha própria vazia vale como \"não orientou\": o partido não herda a orientação do bloco naquela votação.")
+    partes.append("- A tabela não tem datas de entrada e saída de cada partido em cada bloco, porque a fonte não as informa.")
     partes.append("- Na prova, a tabela de bancadas não pôde ser conferida contra os votos, porque o período está lacrado. É um risco declarado do horizonte H3.")
 
     partes += ["", "## Deputados em exercício e partido", ""]
@@ -113,11 +129,13 @@ def relatorio_da_base(medidas: dict) -> str:
     partes.append("A orientação de bloco é seguida bem menos que a do próprio partido ou da federação. Partidos que estão no nome do bloco (UNIÃO, PP) têm concordância tão baixa quanto os que entraram por documento, o que indica disciplina menor, e não erro de mapeamento.")
 
     r = c["redacao_depende_do_desfecho"]
-    partes += ["", "### O texto do resultado muda com o desfecho", ""]
-    partes.append(f"Entre {r['requerimentos_de_urgencia_identificados_antes']} requerimentos de urgência identificados por registro anterior à votação, a descrição oficial cita \"urgência\" em {_n(r['aprovados_cuja_descricao_cita_urgencia_pct'], 0)}% dos {r['aprovados']} aprovados e em {_n(r['rejeitados_cuja_descricao_cita_urgencia_pct'], 0)}% dos {r['rejeitados']} rejeitados. Quem lê o tipo da votação nesse texto aprende o resultado junto. Por isso `classe_pela_descricao` é tratada como resultado e não como entrada (decisão D-012).")
+    partes += ["", "### A descrição oficial não serve de entrada", ""]
+    partes.append("A descrição do resultado é escrita depois do voto. Mesmo sem as palavras de desfecho, a forma como ela nomeia o objeto pode variar com o resultado, e não há como provar que não varia. Por isso `classe_pela_descricao` é tratada como resultado e não como entrada (decisão D-012).")
+    partes.append("")
+    partes.append(f"Um indício, que não é prova: entre {r['requerimentos_de_urgencia_identificados_antes']} votações cuja proposição tinha um requerimento de urgência como último registro anterior, a descrição cita \"urgência\" em {_n(r['aprovados_cuja_descricao_cita_urgencia_pct'], 0)}% das {r['aprovados']} aprovadas e em {_n(r['rejeitados_cuja_descricao_cita_urgencia_pct'], 0)}% das {r['rejeitados']} rejeitadas. A revisão independente mostrou que parte das rejeitadas vota outro requerimento da mesma proposição, de modo que a comparação mistura objetos.")
 
     partes += ["", "## O que foi visto da prova lacrada nesta etapa", ""]
-    partes.append("Só estrutura: nomes de colunas, contagens de linhas, votações e dias por ano, chaves, reconciliação de placar, horários, cobertura de campos, nomes das bancadas, origem da orientação e tamanho do universo em exercício. Nenhuma taxa de Sim, nenhuma concordância com orientação, nenhuma regra simples e nenhum modelo foram calculados em 2025–2026.")
+    partes.append("Só estrutura: nomes de colunas, contagens de linhas, votações e dias por ano, chaves, reconciliação de placar, horários, cobertura de campos, nomes das bancadas, origem da orientação, tamanho do universo em exercício e quantas votações têm placar no texto e nenhum voto individual. Nenhuma taxa de Sim, nenhuma concordância com orientação, nenhuma regra simples e nenhum modelo foram calculados em 2025–2026.")
     return "\n".join(partes) + "\n"
 
 

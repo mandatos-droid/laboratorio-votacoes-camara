@@ -5,8 +5,25 @@ from lab import canonico, contratos
 
 
 def test_so_entram_votacoes_nominais_do_plenario(tabelas):
-    assert sorted(tabelas["votacoes"]["id_votacao"]) == ["100-1", "100-2", "100-9"]
-    assert set(tabelas["votos"]["id_votacao"]) == {"100-1", "100-2", "100-9"}
+    assert sorted(tabelas["votacoes"]["id_votacao"]) == ["100-1", "100-2", "100-4", "100-5", "100-9"]
+    assert set(tabelas["votos"]["id_votacao"]) == {"100-1", "100-2", "100-4", "100-5", "100-9"}
+
+
+def test_por_padrao_o_periodo_lacrado_nem_e_lido(bruto):
+    so_desenvolvimento = canonico.construir(bruto)
+    limite = pd.Timestamp(contratos.LACRE_INICIO)
+    assert "100-9" not in set(so_desenvolvimento["votacoes"]["id_votacao"])
+    for contrato in contratos.TABELAS:
+        assert (so_desenvolvimento[contrato.nome][contrato.lado_do_lacre] < limite).all(), contrato.nome
+    assert canonico.anos_de_leitura(False)[-1] == 2024 and canonico.anos_de_leitura(True)[-1] == 2026
+
+
+def test_nominal_sem_voto_individual_e_contada(bruto):
+    faltam = canonico.sem_voto_individual(bruto).set_index("id_votacao")
+    assert sorted(faltam.index) == ["100-3", "100-6"]
+    # 100-3 tem o mesmo placar de 100-1 no mesmo dia: registro duplicado, não é perda
+    assert faltam.loc["100-3", "tem_gemea"] and not faltam.loc["100-6", "tem_gemea"]
+    assert not faltam["eleicao"].any()
 
 
 def test_tabelas_seguem_o_contrato(tabelas):
@@ -43,6 +60,8 @@ def test_proposicao_escolhida_coincide_com_o_prefixo_do_id(tabelas):
     v = tabelas["votacoes"].set_index("id_votacao")
     assert v.loc["100-2", "id_proposicao"] == 100 and v.loc["100-2", "tipo_proposicao"] == "PL"
     assert v.loc["100-2", "n_proposicoes"] == 2
+    # sem coincidência com o prefixo, vale a de menor id
+    assert v.loc["100-9", "id_proposicao"] == 200 and v.loc["100-9", "tipo_proposicao"] == "MPV"
 
 
 @pytest.mark.parametrize(
@@ -82,6 +101,9 @@ def test_classes_esperadas():
 def test_reconciliacao_e_elegibilidade(tabelas):
     r = tabelas["resultados"].set_index("id_votacao")
     assert r.loc["100-1", "reconciliacao"] == "confere" and r.loc["100-1", "elegivel"]
+    assert r.loc["100-4", "reconciliacao"] == "diferença grande" and not r.loc["100-4", "elegivel"]
+    # 100-5 repete os votos de 100-1: fica a de menor id, a outra sai
+    assert r.loc["100-5", "reconciliacao"] == "votos repetidos" and not r.loc["100-5", "elegivel"]
     linha = lambda sim, nao, ts, tn: type("L", (), {"n_sim": sim, "n_nao": nao, "sim_na_descricao": ts, "nao_na_descricao": tn})()
     assert canonico.situacao_da_reconciliacao(linha(0, 0, 322, 18)) == "sem voto aberto"
     assert canonico.situacao_da_reconciliacao(linha(330, 25, 331, 25)) == "diferença pequena"
@@ -91,16 +113,51 @@ def test_reconciliacao_e_elegibilidade(tabelas):
 
 def test_orientacao_precedencia_partido_federacao_bloco(tabelas):
     o = tabelas["orientacao_por_partido"].set_index(["id_votacao", "partido"])
-    # 100-1: PT só tem federação; PSDB só tem o bloco de nome truncado; PL tem linha própria
+    # 100-1: PT só tem federação; PL tem linha própria; PP só tem o bloco de nome truncado
     assert tuple(o.loc[("100-1", "PT"), ["orientacao", "via"]]) == ("Sim", "federacao")
-    assert tuple(o.loc[("100-1", "PSDB"), ["orientacao", "via"]]) == ("Não", "bloco_por_documento")
     assert tuple(o.loc[("100-1", "PL"), ["orientacao", "via"]]) == ("Não", "direta")
+    assert tuple(o.loc[("100-1", "PP"), ["orientacao", "via"]]) == ("Não", "bloco_por_documento")
+    # PSDB está na federação (Sim) e no bloco (Não): a federação vem antes
+    assert tuple(o.loc[("100-1", "PSDB"), ["orientacao", "via"]]) == ("Sim", "federacao")
     # 100-2: PT tem linha própria (Sim) e federação (Não): vale a própria
     assert tuple(o.loc[("100-2", "PT"), ["orientacao", "via"]]) == ("Sim", "direta")
-    # PSDB tem linha própria vazia: vale a primeira linha com valor, a do bloco
-    assert tuple(o.loc[("100-2", "PSDB"), ["orientacao", "via"]]) == ("Não", "bloco_por_documento")
-    # PL não orientou em 100-2
-    assert o.loc[("100-2", "PL"), "via"] == "nenhuma" and pd.isna(o.loc[("100-2", "PL"), "orientacao"])
+    # PSDB tem linha própria vazia: vale como "não orientou" e não herda do bloco
+    assert o.loc[("100-2", "PSDB"), "via"] == "direta" and pd.isna(o.loc[("100-2", "PSDB"), "orientacao"])
+    # PL não tem linha nenhuma em 100-2: não aparece
+    assert ("100-2", "PL") not in o.index
+
+
+def test_orientacao_por_partido_nao_depende_de_quem_votou(tabelas):
+    """A presença de um partido na tabela não pode revelar participação."""
+    o = tabelas["orientacao_por_partido"]
+    chaves = set(zip(o["id_votacao"], o["partido"]))
+    # UNIAO não tem nenhum voto na base sintética, mas é coberto pelo bloco: aparece
+    assert "UNIAO" not in set(tabelas["votos"]["partido"]) and ("100-1", "UNIAO") in chaves
+    # PATRIOTA votou em 100-2 e é coberto pelo bloco; aparece em 100-1 também, onde não votou
+    assert ("100-1", "PATRIOTA") in chaves and ("100-2", "PATRIOTA") in chaves
+    import inspect
+
+    assert "votos" not in inspect.signature(canonico.construir_orientacoes).parameters
+
+
+def test_datas_publicas_de_cada_tabela(tabelas):
+    """Cada tabela fica pública no instante que o contrato declara, nem antes nem depois."""
+    r = tabelas["resultados"].set_index("id_votacao")
+    previos = tabelas["registros_previos"].set_index(["id_votacao", "tipo"])
+    assert previos.loc[("100-2", "abertura"), "registrado_em"] == pd.Timestamp("2024-03-05 09:59:00")
+    assert previos.loc[("100-2", "apresentacao"), "registrado_em"] == pd.Timestamp("2024-01-10 10:00:00")
+    # a ligação entre o registro e a votação só fica pública quando a votação encerra
+    assert (previos["publico_em"] == previos.index.get_level_values("id_votacao").map(r["publico_em"])).all()
+    sessoes = tabelas["sessoes"].set_index("id_evento")
+    assert sessoes.loc[10, "publico_em"] == sessoes.loc[10, "inicio"] == pd.Timestamp("2024-03-05 09:55:00")
+    presencas = tabelas["presencas"].groupby("id_evento")["publico_em"].first()
+    assert presencas[10] == pd.Timestamp("2024-03-05 13:00:00")  # fim da sessão
+    assert presencas[11] == r.loc["100-9", "publico_em"]  # sem fim registrado: última votação
+    for nome in ("votos", "orientacoes", "orientacao_por_partido"):
+        t = tabelas[nome]
+        assert (t["publico_em"] == t["id_votacao"].map(r["publico_em"])).all(), nome
+    eventos = tabelas["eventos_de_mandato"]
+    assert (eventos["publico_em"] == eventos["quando"]).all()
 
 
 def test_bancada_desconhecida_fica_marcada_e_nao_cobre_ninguem(tabelas):

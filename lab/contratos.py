@@ -10,11 +10,13 @@ Usos possíveis de uma coluna:
 - chave      identifica a linha ou liga tabelas;
 - premissa   é dado pela condição da previsão ("a votação acontece e o objeto
              é conhecido") e vale em todos os horizontes;
+- abertura   só é conhecido quando a votação abre: vale em H2 e H3, não em H1;
 - entrada    pode virar variável, desde que a linha já fosse pública no corte;
 - alvo       é o que se quer prever;
 - resultado  descreve o desfecho de uma votação. Só fica visível depois de a
              votação encerrar, portanto nunca entra na previsão dela mesma;
-- auditoria  serve para conferir a base. Não entra em modelo.
+- auditoria  serve para conferir a base. Não entra em modelo, e a visão
+             "até o corte" não entrega a coluna.
 """
 from __future__ import annotations
 
@@ -24,7 +26,7 @@ from dataclasses import dataclass
 # referência a partir daqui é gravado em pasta separada.
 LACRE_INICIO = "2025-01-01"
 
-USOS = ("chave", "premissa", "entrada", "alvo", "resultado", "auditoria")
+USOS = ("chave", "premissa", "abertura", "entrada", "alvo", "resultado", "auditoria")
 
 
 @dataclass(frozen=True)
@@ -61,9 +63,9 @@ VOTACOES = Tabela(
         C("id_votacao", "texto", "chave", "votacoes.id", "Identificador oficial da votação."),
         C("data", "data", "premissa", "votacoes.data", "Dia da sessão. Uma sessão que passa da meia-noite mantém a data em que começou. É a unidade do corte entre treino e teste."),
         C("ano", "inteiro", "premissa", "derivado de data", "Ano da sessão."),
-        C("id_evento", "inteiro", "chave", "votacoes.idEvento", "Sessão em que a votação ocorreu."),
-        C("aberta_em", "data e hora", "premissa", "menor votacoesVotos.dataHoraVoto", "Instante do primeiro voto registrado. É o corte dos horizontes H2 e H3."),
-        C("ordem_no_dia", "inteiro", "premissa", "derivado de aberta_em", "Posição da votação na sequência do dia, pela ordem de abertura."),
+        C("id_evento", "inteiro", "abertura", "votacoes.idEvento", "Sessão em que a votação ocorreu. Só é conhecida no dia."),
+        C("aberta_em", "data e hora", "abertura", "menor votacoesVotos.dataHoraVoto", "Instante do primeiro voto registrado. É o corte dos horizontes H2 e H3."),
+        C("ordem_no_dia", "inteiro", "abertura", "derivado de aberta_em", "Posição da votação na sequência do dia, pela ordem de abertura."),
         C("id_proposicao", "inteiro", "premissa", "votacoesProposicoes.proposicao_id", "Proposição afetada. Quando há mais de uma, fica a que coincide com o prefixo do id da votação; senão, a de menor id."),
         C("tipo_proposicao", "texto", "premissa", "votacoesProposicoes.proposicao_siglaTipo", "Sigla do tipo da proposição afetada (PL, MPV, PEC, PLP, REQ...)."),
         C("n_proposicoes", "inteiro", "auditoria", "contagem em votacoesProposicoes", "Quantas proposições a fonte associa à votação."),
@@ -97,8 +99,8 @@ RESULTADOS = Tabela(
         C("n_obstrucao", "inteiro", "resultado", "contagem em votos", "Obstruções contadas."),
         C("n_artigo17", "inteiro", "resultado", "contagem em votos", "Registros 'Artigo 17' (presidente da sessão)."),
         C("n_sem_valor", "inteiro", "resultado", "contagem em votos", "Linhas de voto com o campo de voto vazio."),
-        C("reconciliacao", "texto", "auditoria", "regra sobre as contagens", "confere, diferença pequena (até 5 votos), diferença grande, sem placar no texto ou sem voto aberto."),
-        C("elegivel", "booleano", "auditoria", "regra sobre reconciliacao", "Falso quando não há voto aberto ou quando a diferença é grande. Votação não elegível fica fora da avaliação e do histórico."),
+        C("reconciliacao", "texto", "auditoria", "regra sobre as contagens", "confere, diferença pequena (até 5 votos), diferença grande, sem placar no texto, sem voto aberto ou votos repetidos (idênticos aos de outra votação)."),
+        C("elegivel", "booleano", "auditoria", "regra sobre reconciliacao", "Falso quando não há voto aberto, a diferença é grande ou os votos repetem os de outra votação. Votação não elegível fica fora da avaliação, e a visão não entrega nada dela."),
     ),
 )
 
@@ -106,13 +108,14 @@ REGISTROS_PREVIOS = Tabela(
     nome="registros_previos",
     grao="Um registro oficial ligado à votação e anterior a ela: a abertura da votação ou a última apresentação na proposição.",
     chave=("id_votacao", "tipo"),
-    publico_em="O horário do próprio registro. Registro com horário igual ou posterior ao corte não aparece.",
+    publico_em="encerrada_em da votação: só então a ligação entre o registro e a votação é conhecida de todos. Para a própria votação que se prevê, a visão entrega à parte os registros com `registrado_em` anterior ao corte.",
     lado_do_lacre="data",
     colunas=(
         C("id_votacao", "texto", "chave", "votacoes.id", "Identificador oficial da votação."),
         C("data", "data", "chave", "votacoes.data", "Dia da sessão."),
         C("tipo", "texto", "chave", "derivado", "'abertura' ou 'apresentacao'."),
-        C("publico_em", "data e hora", "chave", "ultimaAberturaVotacao_dataHoraRegistro ou ultimaApresentacaoProposicao_dataHoraRegistro", "Horário do registro."),
+        C("publico_em", "data e hora", "chave", "derivado", "encerrada_em da votação."),
+        C("registrado_em", "data e hora", "entrada", "ultimaAberturaVotacao_dataHoraRegistro ou ultimaApresentacaoProposicao_dataHoraRegistro", "Horário do próprio registro. Pode ser anos anterior à votação."),
         C("texto", "texto", "entrada", "ultimaAberturaVotacao_descricao ou ultimaApresentacaoProposicao_descricao", "Texto do registro. Descreve o que entra em votação ou o último documento apresentado."),
         C("id_proposicao", "inteiro", "entrada", "ultimaApresentacaoProposicao_idProposicao", "Proposição a que o registro de apresentação se refere."),
     ),
@@ -159,17 +162,17 @@ ORIENTACOES = Tabela(
 
 ORIENTACAO_POR_PARTIDO = Tabela(
     nome="orientacao_por_partido",
-    grao="Um partido com voto registrado em uma votação nominal do Plenário.",
+    grao="Um partido coberto por alguma linha de orientação (própria, de federação ou de bloco) em uma votação nominal do Plenário. Partido sem linha nenhuma não aparece.",
     chave=("id_votacao", "partido"),
     publico_em="O mesmo de orientacoes.",
     lado_do_lacre="data",
     colunas=(
         C("id_votacao", "texto", "chave", "derivado", "Identificador oficial da votação."),
-        C("partido", "texto", "chave", "votos.partido", "Sigla padronizada do partido."),
+        C("partido", "texto", "chave", "linhas de orientação e tabela de bancadas", "Sigla padronizada do partido."),
         C("data", "data", "chave", "votacoes.data", "Dia da sessão."),
         C("publico_em", "data e hora", "chave", "derivado", "encerrada_em da votação."),
-        C("orientacao", "texto", "entrada", "orientacoes, pela regra de precedência", "Orientação que vale para o partido: linha do próprio partido, depois federação, depois bloco."),
-        C("via", "texto", "entrada", "derivado", "direta, federacao, bloco_pelo_nome, bloco_por_documento ou nenhuma."),
+        C("orientacao", "texto", "entrada", "orientacoes, pela regra de precedência", "Orientação que vale para o partido: linha do próprio partido, depois federação, depois bloco. Linha própria vazia vale como 'não orientou' e não herda do bloco."),
+        C("via", "texto", "entrada", "derivado", "De onde veio a linha que vale: direta, federacao, bloco_pelo_nome ou bloco_por_documento."),
         C("bancada_bruta", "texto", "auditoria", "orientacoes.bancada_bruta", "Linha de orientação que foi usada."),
     ),
 )

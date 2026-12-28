@@ -1,6 +1,6 @@
 # Protocolo do experimento
 
-**Versão 1.0 — aprovada em 28/12/2026 (Portão 1).** A partir daqui, mudança no protocolo é registrada na seção 11 e em `docs/decisoes.md`, com data e motivo. Nenhuma mudança é feita depois de aberta a prova.
+**Versão 1.1 — 28/12/2026.** A versão 1.0 foi aprovada no Portão 1. A 1.1 incorpora as correções da revisão independente da base; nenhuma delas afrouxa um critério. A partir daqui, mudança no protocolo é registrada na seção 11 e em `docs/decisoes.md`, com data e motivo. Nenhuma mudança é feita depois de aberta a prova.
 
 ## 1. Pergunta
 
@@ -19,7 +19,7 @@ A previsão é condicional: a votação acontece e o seu objeto é conhecido. Pr
 - Abstenção e "Artigo 17" somam 0,4% dos registros. Ficam preservados no dado bruto e entram em "sem voto" no alvo de participação.
 - O alvo de participação entra. A condição era reconstruir quem estava em exercício em cada data, e ela foi cumprida: de 511 a 513 deputados por votação e 99,998% dos votos dentro do universo reconstruído ([relatório da base](base.md)).
 - Aprovação ou rejeição só é calculada quando a regra de decisão da votação estiver identificada.
-- **Votação elegível:** tem voto aberto e os votos individuais não diferem do placar escrito no texto oficial em mais de 5 votos. As demais (14 de 2.544 no desenvolvimento e 2 de 603 na prova) saem da avaliação e do histórico. A regra é a mesma nos dois lados do lacre e não olha para quem ganhou.
+- **Votação elegível:** tem voto aberto, os votos individuais não diferem do placar escrito no texto oficial em mais de 5 votos e não repetem, voto a voto, os de outra votação. As demais (19 de 2.544 no desenvolvimento e 2 de 603 na prova) saem da avaliação, e a visão não entrega nada delas como histórico. A regra é a mesma nos dois lados do lacre e não olha para quem ganhou.
 
 ## 3. Horizontes
 
@@ -35,8 +35,10 @@ Cada resultado é reportado por horizonte. Eles nunca são misturados.
 - Uma votação conta como encerrada no maior entre o registro oficial do resultado e o último voto. Só depois disso os votos e o resultado dela ficam públicos. Em H2, uma votação do mesmo dia só entra se encerrou antes de a seguinte abrir.
 - H3 é uma aproximação: a fonte não informa a hora em que cada orientação foi dada.
 - **O que a premissa dá em todos os horizontes:** o dia da sessão, a proposição afetada e o tipo dela (PL, MPV, PEC...). Mais nada.
+- **Só a partir de H2:** a sessão, o horário de abertura e a posição da votação na sequência do dia. São conhecidos quando a votação abre, não na véspera.
+- A visão não entrega colunas de auditoria (por exemplo, a hora em que a sessão terminou).
 - **Campos de resultado:** aprovação, placar, descrição oficial e tudo que é derivado deles. Nunca entram na previsão da própria votação. Isso inclui a classe do objeto lida da descrição: a redação desse texto muda conforme o desfecho (decisão D-012).
-- Os textos de abertura da votação e de última apresentação na proposição entram com o horário do próprio registro, como qualquer outra linha.
+- Os textos de abertura da votação e de última apresentação na proposição entram para a própria votação quando o registro é anterior ao corte. Como histórico de outras votações, só depois de elas encerrarem: antes disso, a ligação entre o registro e a votação revelaria a pauta futura.
 - Os cortes de 7 dias, 72 horas e 24 horas do documento-base ficam para quando houver notícias e declarações. Só com dados oficiais eles quase não diferem de H1.
 
 ## 4. Reconstrução do passado
@@ -55,7 +57,8 @@ O modo estrito (só o que o sistema já tinha capturado) é impossível para o p
 
 - A divisão é pelo dia da sessão. Votações do mesmo dia ficam do mesmo lado.
 - Dentro de cada teste, as variáveis são recalculadas a cada votação, só com o passado. A cadência de reajuste dos parâmetros é escolhida no desenvolvimento e congelada.
-- A prova é aberta uma única vez, com o método congelado em commit. O código só carrega a prova se existir `docs/abertura-da-prova.md` com esse commit.
+- A prova é aberta uma única vez, com o método congelado em commit. O código só monta a prova se `docs/abertura-da-prova.md` estiver versionado no Git, citar um commit do histórico e o código em `lab/` for idêntico entre esse commit e o atual.
+- As tabelas do período lacrado não ficam em disco. São montadas em memória na auditoria estrutural e na abertura.
 - **Já visto do período lacrado:**
   - Na sondagem inicial: contagens, taxa de Sim e acerto das regras de orientação por ano. Esses números saíram do README.
   - Na etapa de base: só estrutura. Nomes de colunas, contagens, chaves, reconciliação de placar, horários, cobertura de campos, nomes das bancadas, origem da orientação e tamanho do universo em exercício.
@@ -75,6 +78,7 @@ O modo estrito (só o que o sistema já tinha capturado) é impossível para o p
 - **Toda regra emite probabilidade, e não resposta seca.** Cada regra separa os votos em grupos (por exemplo: "a orientação que vale para o partido é Sim"). A probabilidade de Sim de um grupo é a frequência de Sim desse grupo no treino, somando 1 Sim e 1 Não para evitar 0 e 1. Não há outro parâmetro. Assim um modelo não vence só por ser calibrado.
 - Quando o sinal da regra não existe para um voto (o partido não orientou, o deputado não tem histórico), vale a regra de número imediatamente menor.
 - A tabela que diz quais partidos cada bloco ou federação cobre faz parte da base. Regras e modelos usam a mesma.
+- Precedência da orientação: linha do próprio partido, depois federação, depois bloco. Partido com linha própria vazia não orientou; não herda do bloco.
 - A regra 3 usa o tipo da proposição afetada, que é premissa. Não usa a descrição do resultado.
 
 ## 7. Medidas
@@ -104,7 +108,7 @@ O modo estrito (só o que o sistema já tinha capturado) é impossível para o p
 
 **Parada:**
 
-1. A base não reconcilia com a fonte: a contagem de votos difere do placar oficial em mais de 1% das votações. Medido na etapa de base: 0,90% no desenvolvimento e 0,33% na prova. Não parou, mas o desenvolvimento ficou perto do limite.
+1. A base não reconcilia com a fonte: a contagem de votos difere do placar oficial em mais de 1% das votações. **Acionada em 28/12/2026.** Entre as votações da base, a diferença é de 0,90% no desenvolvimento e 0,33% na prova. Mas a fonte publica 16 votações nominais de 2019–2024 (e 3 de 2025–2026) com placar e sem nenhum voto individual; contando com elas, 1,52% e 0,83%. A decisão sobre como seguir é do responsável pelo projeto e fica registrada em `docs/decisoes.md`.
 2. Dois ciclos seguidos de modelagem sem ganho no desenvolvimento: o trabalho segue para a prova com o que existe.
 3. Vazamento descoberto depois de aberta a prova: o resultado é publicado como contaminado.
 
@@ -112,9 +116,10 @@ O modo estrito (só o que o sistema já tinha capturado) é impossível para o p
 
 - Código de variável, de regra e de modelo recebe uma visão "até o corte". Não recebe as tabelas inteiras.
 - Campos de resultado nunca entram na previsão da própria votação.
-- **Teste por envenenamento:** para cada variável, o teste adultera tudo que só ficou público do corte em diante (inverte votos e orientações, troca partidos, apaga presenças) e confere que o valor da variável não muda. O teste também é aplicado a uma função que trapaceia, para provar que ele pega.
+- **Teste por envenenamento:** para cada variável, o teste adultera todas as colunas de tudo que só ficou público do corte em diante, apaga metade dessas linhas e confere que o valor da variável não muda. Ele é aplicado a 20 funções que trapaceiam de modos diferentes, para provar que pega todas.
+- **Teste de datas:** o envenenamento não vê data pública errada. Por isso outro teste confere, coluna a coluna, que nenhuma data entregue pela visão é posterior à data pública da linha.
 - Votações do mesmo dia nunca ficam em lados opostos de um corte de treino e teste.
-- O período lacrado fica em pasta separada. Um teste confere que nenhum módulo além da auditoria estrutural lê essa pasta.
+- Por padrão o código nem lê os arquivos de 2025–2026. Um teste percorre todo o código e acusa qualquer módulo fora da construção da base que use uma função de leitura de arquivo bruto ou da prova. É alarme, não cofre: os arquivos brutos estão no disco.
 - Modelo de linguagem não prevê nem pontua votação passada.
 
 ## 10. Diferenças em relação ao documento-base
@@ -140,3 +145,9 @@ O modo estrito (só o que o sistema já tinha capturado) é impossível para o p
 | 1.0    | 28/12/2026 | Cortes definidos por instante; encerramento definido; premissa reduzida a dia, proposição e tipo (seção 3) | Etapa de base, decisões D-009 a D-012 |
 | 1.0    | 28/12/2026 | Votação elegível (seção 2)                                                                                | Etapa de base, decisão D-013    |
 | 1.0    | 28/12/2026 | Participação confirmada como alvo secundário (seção 2)                                                    | Portão 1 e etapa de base, D-014 |
+| 1.1    | 28/12/2026 | Sessão, horário e posição no dia saem de H1; colunas de auditoria saem da visão (seção 3)                 | Revisão da base, achados 2 e 3  |
+| 1.1    | 28/12/2026 | Registro prévio só vira histórico depois de a votação encerrar (seção 3)                                  | Teste de datas, D-023           |
+| 1.1    | 28/12/2026 | Votos repetidos tornam a votação não elegível; não elegíveis saem do histórico (seção 2)                  | Revisão da base, achados 9 e 10 |
+| 1.1    | 28/12/2026 | Linha própria vazia não herda orientação do bloco (seção 6)                                               | Revisão da base, achado 8       |
+| 1.1    | 28/12/2026 | Lacre mais rígido; prova fora do disco; teste de datas (seções 5 e 9)                                     | Revisão da base, achados 4 a 7  |
+| 1.1    | 28/12/2026 | Parada 1 acionada: a medida passa a contar votações que a fonte entrega sem voto individual (seção 8)     | Revisão da base, achado 1       |

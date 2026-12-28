@@ -8,7 +8,7 @@ Captura de **2026-12-28**. Fonte: arquivos e API de Dados Abertos da Câmara dos
 
 | Pergunta | Resposta | Evidência |
 | --- | --- | --- |
-| A base reconcilia com a fonte (parada 1 do protocolo) | **Sim** | Diferem do placar oficial 0,90% das votações no desenvolvimento e 0,33% na prova. O limite é 1%. |
+| A base reconcilia com a fonte (parada 1 do protocolo) | **Não: parada acionada** | Diferem do placar oficial 1,52% das votações no desenvolvimento e 0,82% na prova, contando as que a fonte entrega sem voto individual. O limite é 1%. |
 | Dá para reconstruir quem estava em exercício | **Sim** | De 511 a 513 deputados por votação; 99,998% dos votos vêm de quem a reconstrução dá como em exercício. |
 | O alvo de participação entra | **Sim** | Condição fixada antes de medir: pelo menos 99% dos votos dentro do universo e de 505 a 513 deputados em pelo menos 95% das votações. |
 | Chaves únicas | **Sim** | Nenhuma votação, voto ou orientação duplicada. |
@@ -39,17 +39,38 @@ Captura de **2026-12-28**. Fonte: arquivos e API de Dados Abertos da Câmara dos
 
 O arquivo de votações traz um placar, mas ele pode ser calculado a partir dos próprios votos. A conferência independente é o placar que a Câmara escreve no texto do resultado ("Sim: 340; não: 92").
 
-| Situação | Desenvolvimento | Prova |
+| Situação das votações da base | Desenvolvimento | Prova |
 | --- | --- | --- |
-| confere | 2.466 | 590 |
+| confere | 2.461 | 590 |
 | diferença pequena | 9 | 0 |
-| diferença grande | 13 | 0 |
+| diferença grande | 7 | 0 |
+| votos repetidos | 11 | 0 |
 | sem placar no texto | 55 | 11 |
 | sem voto aberto | 1 | 2 |
 
 - Diferença pequena é de até 5 votos, somando Sim e Não. Em geral é voto verbal computado no texto e ausente do registro eletrônico.
-- Diferença grande e votação sem voto aberto saem da avaliação e do histórico: 14 no desenvolvimento e 2 na prova. A regra é a mesma dos dois lados e não olha para quem ganhou.
-- O desenvolvimento ficou em 0,90%, perto do limite de 1%. Vale acompanhar.
+- Votos repetidos: os votos individuais são idênticos aos de outra votação (mesmos deputados, horários e votos). Fica a que confere com o texto oficial; as outras saem.
+- Diferença grande, votos repetidos e votação sem voto aberto saem da avaliação e do histórico: 19 no desenvolvimento e 2 na prova. A regra é a mesma dos dois lados e não olha para quem ganhou.
+
+### Votações que a fonte entrega sem nenhum voto individual
+
+O texto oficial traz placar, mas nem os arquivos nem a API trazem os votos. Elas não estão na base, porque não há o que prever nem conferir.
+
+|  | Desenvolvimento | Prova |
+| --- | --- | --- |
+| Votações do Plenário com placar no texto e sem voto individual | 30 | 7 |
+| Têm gêmea na base: mesmo dia e mesmo placar (registro duplicado na fonte) | 12 | 4 |
+| Eleições para conselhos (voto secreto) | 2 | 0 |
+| **Perdidas: nominais de verdade, sem os votos** | **16** | **3** |
+
+### Parada 1, nas duas leituras
+
+| Leitura | Desenvolvimento | Prova |
+| --- | --- | --- |
+| Só as votações da base: contagem diferente do placar oficial | 23 de 2.544 = 0,90% | 2 de 603 = 0,33% |
+| Contando também as perdidas (leitura literal da regra) | **1,52%** | **0,82%** |
+
+O limite do protocolo é 1%. A leitura literal é a que vale para o veredito acima: uma votação com placar oficial e zero voto individual também é uma votação em que a contagem difere do placar.
 
 ## Horários
 
@@ -68,8 +89,8 @@ Consequências: uma votação só conta como encerrada no maior entre o registro
 
 | Registro | Existe (desenv.) | Público antes da abertura (desenv.) | Público na véspera (desenv.) | Público antes da abertura (prova) |
 | --- | --- | --- | --- | --- |
-| Registro de abertura da votação | 69,0% | 62,4% | 0,5% | 49,9% |
-| Última apresentação na proposição | 70,2% | 65,6% | 21,0% | 60,9% |
+| Registro de abertura da votação | 68,4% | 62,4% | 0,5% | 49,9% |
+| Última apresentação na proposição | 67,9% | 65,6% | 21,0% | 60,9% |
 
 A proposição afetada e o seu tipo existem para quase todas as votações (faltam em 3 no desenvolvimento e 1 na prova). O texto que descreve o que está sendo votado é bem mais raro, sobretudo na véspera.
 
@@ -86,6 +107,8 @@ A proposição afetada e o seu tipo existem para quase todas as votações (falt
 
 - A fonte trunca o nome dos blocos. A composição dos truncados veio de documento oficial e está em `lab/referencia/bancadas.csv`, com o endereço de cada fonte.
 - Precedência: linha do próprio partido, depois federação, depois bloco.
+- Linha própria vazia vale como "não orientou": o partido não herda a orientação do bloco naquela votação.
+- A tabela não tem datas de entrada e saída de cada partido em cada bloco, porque a fonte não as informa.
 - Na prova, a tabela de bancadas não pôde ser conferida contra os votos, porque o período está lacrado. É um risco declarado do horizonte H3.
 
 ## Deputados em exercício e partido
@@ -110,16 +133,18 @@ Daqui em diante os números olham para o sentido do voto. Por isso existem só p
 | Origem da orientação | Votos | Iguais à orientação |
 | --- | --- | --- |
 | bloco_pelo_nome | 68.825 | 91,9% |
-| bloco_por_documento | 75.019 | 85,4% |
+| bloco_por_documento | 74.571 | 85,4% |
 | direta | 725.214 | 93,8% |
 | federacao | 43.612 | 98,5% |
 
 A orientação de bloco é seguida bem menos que a do próprio partido ou da federação. Partidos que estão no nome do bloco (UNIÃO, PP) têm concordância tão baixa quanto os que entraram por documento, o que indica disciplina menor, e não erro de mapeamento.
 
-### O texto do resultado muda com o desfecho
+### A descrição oficial não serve de entrada
 
-Entre 41 requerimentos de urgência identificados por registro anterior à votação, a descrição oficial cita "urgência" em 86% dos 29 aprovados e em 17% dos 12 rejeitados. Quem lê o tipo da votação nesse texto aprende o resultado junto. Por isso `classe_pela_descricao` é tratada como resultado e não como entrada (decisão D-012).
+A descrição do resultado é escrita depois do voto. Mesmo sem as palavras de desfecho, a forma como ela nomeia o objeto pode variar com o resultado, e não há como provar que não varia. Por isso `classe_pela_descricao` é tratada como resultado e não como entrada (decisão D-012).
+
+Um indício, que não é prova: entre 41 votações cuja proposição tinha um requerimento de urgência como último registro anterior, a descrição cita "urgência" em 86% das 29 aprovadas e em 17% das 12 rejeitadas. A revisão independente mostrou que parte das rejeitadas vota outro requerimento da mesma proposição, de modo que a comparação mistura objetos.
 
 ## O que foi visto da prova lacrada nesta etapa
 
-Só estrutura: nomes de colunas, contagens de linhas, votações e dias por ano, chaves, reconciliação de placar, horários, cobertura de campos, nomes das bancadas, origem da orientação e tamanho do universo em exercício. Nenhuma taxa de Sim, nenhuma concordância com orientação, nenhuma regra simples e nenhum modelo foram calculados em 2025–2026.
+Só estrutura: nomes de colunas, contagens de linhas, votações e dias por ano, chaves, reconciliação de placar, horários, cobertura de campos, nomes das bancadas, origem da orientação, tamanho do universo em exercício e quantas votações têm placar no texto e nenhum voto individual. Nenhuma taxa de Sim, nenhuma concordância com orientação, nenhuma regra simples e nenhum modelo foram calculados em 2025–2026.

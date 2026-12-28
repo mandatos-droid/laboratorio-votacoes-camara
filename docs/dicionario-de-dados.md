@@ -21,10 +21,10 @@ Tabelas canônicas da captura de **2026-12-28**. A definição vive em `lab/cont
 | --- | --- | --- |
 | `votacoes` | Uma votação nominal do Plenário (órgão PLEN com pelo menos um voto individual registrado). | Não se aplica: a tabela é o catálogo do que se quer prever. Só traz o que a premissa dá e os instantes de corte. |
 | `resultados` | Uma votação nominal do Plenário. | encerrada_em: o maior entre o registro oficial do resultado e o último voto. |
-| `registros_previos` | Um registro oficial ligado à votação e anterior a ela: a abertura da votação ou a última apresentação na proposição. | O horário do próprio registro. Registro com horário igual ou posterior ao corte não aparece. |
+| `registros_previos` | Um registro oficial ligado à votação e anterior a ela: a abertura da votação ou a última apresentação na proposição. | encerrada_em da votação: só então a ligação entre o registro e a votação é conhecida de todos. Para a própria votação que se prevê, a visão entrega à parte os registros com `registrado_em` anterior ao corte. |
 | `votos` | Um deputado em uma votação nominal do Plenário. | encerrada_em da votação. O voto individual só conta como público quando a votação termina. |
 | `orientacoes` | Uma bancada em uma votação nominal do Plenário. | encerrada_em da votação, por convenção: a fonte não informa a hora da orientação. A orientação da própria votação só é entregue no horizonte H3. |
-| `orientacao_por_partido` | Um partido com voto registrado em uma votação nominal do Plenário. | O mesmo de orientacoes. |
+| `orientacao_por_partido` | Um partido coberto por alguma linha de orientação (própria, de federação ou de bloco) em uma votação nominal do Plenário. Partido sem linha nenhuma não aparece. | O mesmo de orientacoes. |
 | `eventos_de_mandato` | Um evento no histórico de um deputado: posse, afastamento, retorno, troca de partido. | A data e hora do próprio evento (modo de informação pública reconstruída). |
 | `sessoes` | Uma sessão do Plenário em que houve votação nominal. | O início da sessão. |
 | `presencas` | Um deputado presente em uma sessão do Plenário em que houve votação nominal. | O fim da sessão, por convenção: a fonte não informa a hora em que cada presença foi registrada. Sem fim registrado, vale o encerramento da última votação da sessão. |
@@ -50,9 +50,9 @@ Uma votação nominal do Plenário (órgão PLEN com pelo menos um voto individu
 | `id_votacao` | texto | chave | votacoes.id | Identificador oficial da votação. | 0,0% |
 | `data` | data | premissa | votacoes.data | Dia da sessão. Uma sessão que passa da meia-noite mantém a data em que começou. É a unidade do corte entre treino e teste. | 0,0% |
 | `ano` | inteiro | premissa | derivado de data | Ano da sessão. | 0,0% |
-| `id_evento` | inteiro | chave | votacoes.idEvento | Sessão em que a votação ocorreu. | 0,0% |
-| `aberta_em` | data e hora | premissa | menor votacoesVotos.dataHoraVoto | Instante do primeiro voto registrado. É o corte dos horizontes H2 e H3. | 0,0% |
-| `ordem_no_dia` | inteiro | premissa | derivado de aberta_em | Posição da votação na sequência do dia, pela ordem de abertura. | 0,0% |
+| `id_evento` | inteiro | abertura | votacoes.idEvento | Sessão em que a votação ocorreu. Só é conhecida no dia. | 0,0% |
+| `aberta_em` | data e hora | abertura | menor votacoesVotos.dataHoraVoto | Instante do primeiro voto registrado. É o corte dos horizontes H2 e H3. | 0,0% |
+| `ordem_no_dia` | inteiro | abertura | derivado de aberta_em | Posição da votação na sequência do dia, pela ordem de abertura. | 0,0% |
 | `id_proposicao` | inteiro | premissa | votacoesProposicoes.proposicao_id | Proposição afetada. Quando há mais de uma, fica a que coincide com o prefixo do id da votação; senão, a de menor id. | 0,1% |
 | `tipo_proposicao` | texto | premissa | votacoesProposicoes.proposicao_siglaTipo | Sigla do tipo da proposição afetada (PL, MPV, PEC, PLP, REQ...). | 0,1% |
 | `n_proposicoes` | inteiro | auditoria | contagem em votacoesProposicoes | Quantas proposições a fonte associa à votação. | 0,0% |
@@ -87,15 +87,15 @@ Uma votação nominal do Plenário.
 | `n_obstrucao` | inteiro | resultado | contagem em votos | Obstruções contadas. | 0,0% |
 | `n_artigo17` | inteiro | resultado | contagem em votos | Registros 'Artigo 17' (presidente da sessão). | 0,0% |
 | `n_sem_valor` | inteiro | resultado | contagem em votos | Linhas de voto com o campo de voto vazio. | 0,0% |
-| `reconciliacao` | texto | auditoria | regra sobre as contagens | confere, diferença pequena (até 5 votos), diferença grande, sem placar no texto ou sem voto aberto. | 0,0% |
-| `elegivel` | booleano | auditoria | regra sobre reconciliacao | Falso quando não há voto aberto ou quando a diferença é grande. Votação não elegível fica fora da avaliação e do histórico. | 0,0% |
+| `reconciliacao` | texto | auditoria | regra sobre as contagens | confere, diferença pequena (até 5 votos), diferença grande, sem placar no texto, sem voto aberto ou votos repetidos (idênticos aos de outra votação). | 0,0% |
+| `elegivel` | booleano | auditoria | regra sobre reconciliacao | Falso quando não há voto aberto, a diferença é grande ou os votos repetem os de outra votação. Votação não elegível fica fora da avaliação, e a visão não entrega nada dela. | 0,0% |
 
 ## `registros_previos`
 
 Um registro oficial ligado à votação e anterior a ela: a abertura da votação ou a última apresentação na proposição.
 
 - Chave: `id_votacao`, `tipo`
-- Linhas: 3.540 no desenvolvimento e 723 na prova
+- Linhas: 3.468 no desenvolvimento e 716 na prova
 - Lado do lacre decidido por `data`
 
 | Coluna | Tipo | Uso | Origem | Descrição | Vazios |
@@ -103,9 +103,10 @@ Um registro oficial ligado à votação e anterior a ela: a abertura da votaçã
 | `id_votacao` | texto | chave | votacoes.id | Identificador oficial da votação. | 0,0% |
 | `data` | data | chave | votacoes.data | Dia da sessão. | 0,0% |
 | `tipo` | texto | chave | derivado | 'abertura' ou 'apresentacao'. | 0,0% |
-| `publico_em` | data e hora | chave | ultimaAberturaVotacao_dataHoraRegistro ou ultimaApresentacaoProposicao_dataHoraRegistro | Horário do registro. | 0,0% |
+| `publico_em` | data e hora | chave | derivado | encerrada_em da votação. | 0,0% |
+| `registrado_em` | data e hora | entrada | ultimaAberturaVotacao_dataHoraRegistro ou ultimaApresentacaoProposicao_dataHoraRegistro | Horário do próprio registro. Pode ser anos anterior à votação. | 0,0% |
 | `texto` | texto | entrada | ultimaAberturaVotacao_descricao ou ultimaApresentacaoProposicao_descricao | Texto do registro. Descreve o que entra em votação ou o último documento apresentado. | 0,0% |
-| `id_proposicao` | inteiro | entrada | ultimaApresentacaoProposicao_idProposicao | Proposição a que o registro de apresentação se refere. | 51,9% |
+| `id_proposicao` | inteiro | entrada | ultimaApresentacaoProposicao_idProposicao | Proposição a que o registro de apresentação se refere. | 52,6% |
 
 ## `votos`
 
@@ -150,21 +151,21 @@ Uma bancada em uma votação nominal do Plenário.
 
 ## `orientacao_por_partido`
 
-Um partido com voto registrado em uma votação nominal do Plenário.
+Um partido coberto por alguma linha de orientação (própria, de federação ou de bloco) em uma votação nominal do Plenário. Partido sem linha nenhuma não aparece.
 
 - Chave: `id_votacao`, `partido`
-- Linhas: 58.859 no desenvolvimento e 12.100 na prova
+- Linhas: 56.740 no desenvolvimento e 11.773 na prova
 - Lado do lacre decidido por `data`
 
 | Coluna | Tipo | Uso | Origem | Descrição | Vazios |
 | --- | --- | --- | --- | --- | --- |
 | `id_votacao` | texto | chave | derivado | Identificador oficial da votação. | 0,0% |
-| `partido` | texto | chave | votos.partido | Sigla padronizada do partido. | 0,0% |
+| `partido` | texto | chave | linhas de orientação e tabela de bancadas | Sigla padronizada do partido. | 0,0% |
 | `data` | data | chave | votacoes.data | Dia da sessão. | 0,0% |
 | `publico_em` | data e hora | chave | derivado | encerrada_em da votação. | 0,0% |
-| `orientacao` | texto | entrada | orientacoes, pela regra de precedência | Orientação que vale para o partido: linha do próprio partido, depois federação, depois bloco. | 11,9% |
-| `via` | texto | entrada | derivado | direta, federacao, bloco_pelo_nome, bloco_por_documento ou nenhuma. | 0,0% |
-| `bancada_bruta` | texto | auditoria | orientacoes.bancada_bruta | Linha de orientação que foi usada. | 11,9% |
+| `orientacao` | texto | entrada | orientacoes, pela regra de precedência | Orientação que vale para o partido: linha do próprio partido, depois federação, depois bloco. Linha própria vazia vale como 'não orientou' e não herda do bloco. | 7,1% |
+| `via` | texto | entrada | derivado | De onde veio a linha que vale: direta, federacao, bloco_pelo_nome ou bloco_por_documento. | 0,0% |
+| `bancada_bruta` | texto | auditoria | orientacoes.bancada_bruta | Linha de orientação que foi usada. | 0,0% |
 
 ## `eventos_de_mandato`
 

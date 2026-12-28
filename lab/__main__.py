@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import shutil
 from datetime import date
 from pathlib import Path
 
@@ -38,37 +39,39 @@ def base(captura: str) -> dict:
     print(f"[1/5] coleta da captura {captura}")
     arquivos = coleta.coletar_arquivos(bruto)
     arquivos["deputados-historico.jsonl"] = coleta.coletar_historicos(ids_de_deputados(bruto), bruto / "deputados-historico.jsonl")
-    mudaram: list[str] = []
     if manifesto.exists():
         mudaram = coleta.comparar_com_manifesto(manifesto, bruto)
         if mudaram:
-            print(f"      ATENÇÃO: {len(mudaram)} arquivo(s) diferem do manifesto: {', '.join(mudaram[:8])}")
-        else:
-            print("      todos os arquivos conferem com o manifesto")
-        registrados = json.loads(manifesto.read_text(encoding="utf-8"))["arquivos"]
+            # A Câmara regenera os arquivos todo dia. Se algum mudou, esta captura não pode
+            # mais ser refeita a partir da fonte: parar aqui, sem regravar documento nenhum.
+            print(f"ERRO: {len(mudaram)} arquivo(s) baixados agora diferem do manifesto da captura {captura}:")
+            for nome in mudaram:
+                print(f"  - {nome}")
+            print("Os números publicados valem para os arquivos daquela captura. Para registrar o estado de hoje")
+            print(f"como captura nova, apague {bruto} e rode: python -m lab base --captura {date.today().isoformat()}")
+            raise SystemExit(2)
+        print("      todos os arquivos conferem com o manifesto")
     else:
         coleta.gravar_manifesto(manifesto, captura, arquivos)
-        registrados = arquivos
         print(f"      manifesto novo: {manifesto}")
 
     print("[2/5] tabelas canônicas")
-    tabelas = canonico.construir(bruto)
-    desenvolvimento, prova = canonico.separar(tabelas)
+    desenvolvimento, prova = lacre.tabelas_para_auditoria_estrutural(bruto)
     canonico.gravar(desenvolvimento, canonica / "desenvolvimento")
-    canonico.gravar(prova, canonica / "prova")
+    shutil.rmtree(canonica / "prova", ignore_errors=True)  # a prova não fica em disco
 
     print("[3/5] medidas de qualidade")
-    desenvolvimento = lacre.carregar_desenvolvimento(canonica)
-    prova = lacre._prova_para_auditoria_estrutural(canonica)
     todos_os_eventos = pd.concat([desenvolvimento["eventos_de_mandato"], prova["eventos_de_mandato"]], ignore_index=True)
+    sem_voto = canonico.sem_voto_individual(bruto, incluir_prova=True)
+    da_prova = pd.to_datetime(sem_voto["data"]) >= pd.Timestamp(contratos.LACRE_INICIO)
     medidas = {
         "captura": captura,
-        "arquivos_que_mudaram_na_fonte": mudaram,
-        "arquivos": {nome: {"bytes": meta["bytes"], "sha256": meta["sha256"]} for nome, meta in registrados.items()},
-        "desenvolvimento": qualidade.estrutural(desenvolvimento, desenvolvimento["eventos_de_mandato"]),
-        "prova": qualidade.estrutural(prova, todos_os_eventos),
+        "arquivos": {nome: {"bytes": meta["bytes"], "sha256": meta["sha256"]} for nome, meta in sorted(arquivos.items())},
+        "desenvolvimento": qualidade.estrutural(desenvolvimento, desenvolvimento["eventos_de_mandato"], sem_voto[~da_prova]),
+        "prova": qualidade.estrutural(prova, todos_os_eventos, sem_voto[da_prova]),
         "comportamento": qualidade.comportamento(desenvolvimento),
     }
+    del prova
     medidas = json.loads(json.dumps(medidas, ensure_ascii=False))  # chaves viram texto: o que se grava é o que se usa
     RELATORIOS.mkdir(exist_ok=True)
     (RELATORIOS / "base.json").write_text(json.dumps(medidas, ensure_ascii=False, indent=1, sort_keys=True) + "\n", encoding="utf-8")
@@ -84,9 +87,11 @@ def base(captura: str) -> dict:
     (DOCS / "dicionario-de-dados.md").write_text(relatorio.dicionario(medidas), encoding="utf-8")
 
     rec = medidas["desenvolvimento"]["reconciliacao"], medidas["prova"]["reconciliacao"]
-    print(f"pronto: {medidas['desenvolvimento']['votacoes']} votações no desenvolvimento, {medidas['prova']['votacoes']} na prova; diferem do placar oficial {rec[0]['pct_que_diverge']}% e {rec[1]['pct_que_diverge']}%")
+    print(f"pronto: {medidas['desenvolvimento']['votacoes']} votações no desenvolvimento, {medidas['prova']['votacoes']} na prova")
+    print(f"diferem do placar oficial: {rec[0]['pct_que_diverge_contando_perdidas']}% no desenvolvimento e {rec[1]['pct_que_diverge_contando_perdidas']}% na prova (limite: 1%)")
     if rec[0]["parada"] or rec[1]["parada"]:
-        raise SystemExit("PARADA 1 do protocolo: a base não reconcilia com a fonte")
+        print("PARADA 1 do protocolo: a base não reconcilia com a fonte dentro do limite. Ver docs/base.md.")
+        raise SystemExit(3)
     return medidas
 
 

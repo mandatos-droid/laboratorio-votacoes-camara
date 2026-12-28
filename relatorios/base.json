@@ -237,7 +237,6 @@
    "sha256": "d9e335af6c2e230548e433b6bc44577a057754154e3c97e5288e42eb2ff8764c"
   }
  },
- "arquivos_que_mudaram_na_fonte": [],
  "captura": "2026-12-28",
  "comportamento": {
   "classe_pela_descricao": {
@@ -348,8 +347,8 @@
      "votos": 104417
     },
     "2024": {
-     "pct": 90.288,
-     "votos": 96614
+     "pct": 90.341,
+     "votos": 96166
     }
    },
    "por_ano_e_via": {
@@ -377,7 +376,7 @@
     },
     "2024": {
      "bloco_pelo_nome": 90.36,
-     "bloco_por_documento": 83.817,
+     "bloco_por_documento": 83.888,
      "direta": 91.586,
      "federacao": 98.461
     }
@@ -388,8 +387,8 @@
      "votos": 68825
     },
     "bloco_por_documento": {
-     "pct": 85.405,
-     "votos": 75019
+     "pct": 85.443,
+     "votos": 74571
     },
     "direta": {
      "pct": 93.801,
@@ -416,7 +415,7 @@
    "2021": 93.258,
    "2022": 92.143,
    "2023": 87.457,
-   "2024": 89.221
+   "2024": 88.807
   },
   "redacao_depende_do_desfecho": {
    "aprovados": 29,
@@ -448,10 +447,10 @@
   },
   "linhas_por_tabela": {
    "eventos_de_mandato": 5213,
-   "orientacao_por_partido": 58859,
+   "orientacao_por_partido": 56740,
    "orientacoes": 56078,
    "presencas": 240621,
-   "registros_previos": 3540,
+   "registros_previos": 3468,
    "resultados": 2544,
    "sessoes": 501,
    "votacoes": 2544,
@@ -533,32 +532,58 @@
     "2313735-62"
    ],
    "maior_diferenca_em_votos": 322,
-   "nao_elegiveis": 14,
-   "parada": false,
+   "nao_elegiveis": 19,
+   "parada": true,
    "pct_que_diverge": 0.904,
+   "pct_que_diverge_contando_perdidas": 1.523,
+   "sem_voto_individual": {
+    "com_gemea_na_base": 12,
+    "eleicoes": 2,
+    "ids_perdidas": [
+     "2201532-47",
+     "2216788-10",
+     "2208720-38",
+     "2197504-81",
+     "2227917-39",
+     "2229504-35",
+     "2261121-95",
+     "2205645-95",
+     "2270800-75",
+     "2270800-88",
+     "257161-385",
+     "2268416-42",
+     "2270902-52",
+     "2285889-98",
+     "2452037-91",
+     "2194861-88"
+    ],
+    "perdidas": 16,
+    "total": 30
+   },
    "situacao": {
-    "confere": 2466,
-    "diferença grande": 13,
+    "confere": 2461,
+    "diferença grande": 7,
     "diferença pequena": 9,
     "sem placar no texto": 55,
-    "sem voto aberto": 1
+    "sem voto aberto": 1,
+    "votos repetidos": 11
    },
    "votacoes_que_divergem": 23
   },
   "registros_previos": {
    "abertura": {
-    "pct": 68.986,
+    "pct": 68.436,
     "pct_publicos_antes_da_abertura": 62.382,
     "publicos_antes_da_abertura": 1587,
     "publicos_antes_do_dia": 12,
-    "votacoes_com_registro": 1755
+    "votacoes_com_registro": 1741
    },
    "apresentacao": {
-    "pct": 70.165,
+    "pct": 67.885,
     "pct_publicos_antes_da_abertura": 65.645,
     "publicos_antes_da_abertura": 1670,
     "publicos_antes_do_dia": 534,
-    "votacoes_com_registro": 1785
+    "votacoes_com_registro": 1727
    }
   },
   "sem_proposicao": 3,
@@ -600,10 +625,10 @@
     "uf": 0.0
    },
    "orientacao_por_partido": {
-    "bancada_bruta": 11.869,
+    "bancada_bruta": 0.0,
     "data": 0.0,
     "id_votacao": 0.0,
-    "orientacao": 11.869,
+    "orientacao": 7.078,
     "partido": 0.0,
     "publico_em": 0.0,
     "via": 0.0
@@ -624,9 +649,10 @@
    },
    "registros_previos": {
     "data": 0.0,
-    "id_proposicao": 51.949,
+    "id_proposicao": 52.624,
     "id_votacao": 0.0,
     "publico_em": 0.0,
+    "registrado_em": 0.0,
     "texto": 0.0,
     "tipo": 0.0
    },
@@ -725,10 +751,10 @@
    },
    "2024": {
     "bloco_pelo_nome": 25.14,
-    "bloco_por_documento": 29.205,
+    "bloco_por_documento": 28.799,
     "direta": 21.531,
     "federacao": 19.097,
-    "nenhuma": 5.027
+    "nenhuma": 5.433
    }
   },
   "votacoes": 2544,
@@ -758,10 +784,10 @@
   },
   "linhas_por_tabela": {
    "eventos_de_mandato": 931,
-   "orientacao_por_partido": 12100,
+   "orientacao_por_partido": 11773,
    "orientacoes": 6546,
    "presencas": 65126,
-   "registros_previos": 723,
+   "registros_previos": 716,
    "resultados": 603,
    "sessoes": 134,
    "votacoes": 603,
@@ -812,6 +838,18 @@
    "nao_elegiveis": 2,
    "parada": false,
    "pct_que_diverge": 0.332,
+   "pct_que_diverge_contando_perdidas": 0.825,
+   "sem_voto_individual": {
+    "com_gemea_na_base": 4,
+    "eleicoes": 0,
+    "ids_perdidas": [
+     "2576395-4",
+     "2358548-67",
+     "2358548-96"
+    ],
+    "perdidas": 3,
+    "total": 7
+   },
    "situacao": {
     "confere": 590,
     "sem placar no texto": 11,
@@ -821,18 +859,18 @@
   },
   "registros_previos": {
    "abertura": {
-    "pct": 56.219,
+    "pct": 55.887,
     "pct_publicos_antes_da_abertura": 49.917,
     "publicos_antes_da_abertura": 301,
     "publicos_antes_do_dia": 0,
-    "votacoes_com_registro": 339
+    "votacoes_com_registro": 337
    },
    "apresentacao": {
-    "pct": 63.682,
+    "pct": 62.852,
     "pct_publicos_antes_da_abertura": 60.862,
     "publicos_antes_da_abertura": 367,
     "publicos_antes_do_dia": 96,
-    "votacoes_com_registro": 384
+    "votacoes_com_registro": 379
    }
   },
   "sem_proposicao": 1,
@@ -874,10 +912,10 @@
     "uf": 0.0
    },
    "orientacao_por_partido": {
-    "bancada_bruta": 48.074,
+    "bancada_bruta": 0.0,
     "data": 0.0,
     "id_votacao": 0.0,
-    "orientacao": 48.074,
+    "orientacao": 46.105,
     "partido": 0.0,
     "publico_em": 0.0,
     "via": 0.0
@@ -898,9 +936,10 @@
    },
    "registros_previos": {
     "data": 0.0,
-    "id_proposicao": 47.856,
+    "id_proposicao": 48.045,
     "id_votacao": 0.0,
     "publico_em": 0.0,
+    "registrado_em": 0.0,
     "texto": 0.0,
     "tipo": 0.0
    },
@@ -964,10 +1003,10 @@
   "via_da_orientacao_por_ano_pct": {
    "2025": {
     "bloco_pelo_nome": 2.206,
-    "bloco_por_documento": 19.319,
+    "bloco_por_documento": 19.288,
     "direta": 7.526,
     "federacao": 10.254,
-    "nenhuma": 60.695
+    "nenhuma": 60.725
    },
    "2026": {
     "bloco_pelo_nome": 0.0,

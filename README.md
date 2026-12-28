@@ -2,7 +2,7 @@
 
 **Pergunta:** usando só o que era público antes de cada votação nominal do Plenário, dá para prever como cada deputado vota melhor do que regras simples?
 
-**Estado:** protocolo aprovado (v1.0) e etapa de base concluída. Ainda não há regra simples medida, modelo nem resultado de previsão.
+**Estado:** protocolo aprovado e etapa de base em correção depois da primeira revisão independente. **A parada 1 do protocolo foi acionada:** a fonte publica votações nominais sem os votos individuais. Ainda não há regra simples medida, modelo nem resultado de previsão.
 
 ```mermaid
 flowchart LR
@@ -13,10 +13,10 @@ flowchart LR
   D --> E
   E --> F[Relatório<br/>reproduzível]
   style A fill:#cce3fd,stroke:#257de0
-  style B fill:#cce3fd,stroke:#257de0
+  style B fill:#fbecd3,stroke:#a25b00
 ```
 
-Em azul, o que está pronto.
+Em azul, o que está pronto. Em laranja, o que está em correção.
 
 | Documento                                        | Conteúdo                                                              |
 | ------------------------------------------------ | --------------------------------------------------------------------- |
@@ -25,6 +25,7 @@ Em azul, o que está pronto.
 | [Dicionário de dados](docs/dicionario-de-dados.md) | Cada tabela e coluna, de onde vem e quando se torna pública         |
 | [Regras](docs/regras.md)                         | Como o projeto trabalha                                               |
 | [Decisões](docs/decisoes.md)                     | Registro numerado das decisões                                        |
+| [Revisões](docs/revisoes/)                       | O que cada revisor independente tentou derrubar e o que achou         |
 
 ## Reproduzir
 
@@ -42,7 +43,7 @@ A Câmara regenera os arquivos todos os dias. Os números abaixo valem para a ca
 
 | Pergunta                                          | Resposta                                                                                 |
 | ------------------------------------------------- | ---------------------------------------------------------------------------------------- |
-| Os votos individuais batem com o placar oficial?  | Sim. Diferem em 0,90% das votações no desenvolvimento e 0,33% na prova; o limite é 1%    |
+| Os votos individuais batem com o placar oficial?  | Não dentro do limite. Diferem em 0,90% das votações da base; contando 16 votações nominais que a fonte entrega sem voto individual, 1,52%. O limite é 1% |
 | Dá para saber quem estava em exercício?           | Sim. De 511 a 513 deputados por votação; 99,998% dos votos vêm de quem a reconstrução prevê |
 | Dá para ordenar as votações dentro do dia?        | Sim. Cada voto tem horário. 83% das votações não são a primeira do dia                   |
 | Dá para saber a hora da orientação das bancadas?  | Não. A fonte não informa                                                                 |

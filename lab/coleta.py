@@ -33,6 +33,11 @@ def agora_utc() -> str:
     return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
+def _gravado_em(caminho: Path) -> str:
+    """Hora em que o arquivo bruto foi gravado. Como ele nunca é alterado, é a hora da captura."""
+    return datetime.fromtimestamp(caminho.stat().st_mtime, timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
 def sha256_do_arquivo(caminho: Path) -> str:
     h = hashlib.sha256()
     with open(caminho, "rb") as f:
@@ -92,7 +97,7 @@ def coletar_arquivos(pasta: Path, paralelos: int = 4) -> dict[str, dict]:
         nome, url = item
         destino = pasta / nome
         if destino.exists():
-            return nome, {"url": url, "bytes": destino.stat().st_size, "sha256": sha256_do_arquivo(destino)}
+            return nome, {"url": url, "capturado_em": _gravado_em(destino), "bytes": destino.stat().st_size, "sha256": sha256_do_arquivo(destino)}
         return nome, baixar(url, destino)
 
     with ThreadPoolExecutor(paralelos) as fila:
@@ -106,7 +111,7 @@ def coletar_historicos(ids: list[int], destino: Path, paralelos: int = 4) -> dic
     que a captura tenha um hash só.
     """
     if destino.exists():
-        return {"bytes": destino.stat().st_size, "sha256": sha256_do_arquivo(destino), "deputados": sum(1 for _ in open(destino, "rb"))}
+        return {"url": fontes.url_historico("{id}"), "capturado_em": _gravado_em(destino), "bytes": destino.stat().st_size, "sha256": sha256_do_arquivo(destino), "deputados": sum(1 for _ in open(destino, "rb"))}
     temporaria = destino.parent / "historico-por-deputado"
     temporaria.mkdir(parents=True, exist_ok=True)
 
