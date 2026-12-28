@@ -21,12 +21,16 @@ estimado: nome que não casa com um único id deixa a votação fora da troca.
 """
 from __future__ import annotations
 
+import hashlib
 import html
 import json
 import os
 import re
+import threading
 import time
 import xml.etree.ElementTree as ET
+from collections import Counter
+from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from http.client import HTTPException
 from pathlib import Path
@@ -389,14 +393,43 @@ def completar_nomes(nomes: dict, pares: list[tuple[int, list[tuple[str, str]], d
 # --------------------------------------------------------------------------
 
 
-def _baixar_uma_vez(url: str, destino: Path) -> None:
-    """Baixa se ainda não houver cópia. O bruto nunca é regravado.
+class ColetaInstavel(RuntimeError):
+    """O portal não entregou páginas que deviam trazer votação. É falha da coleta, não mudança da fonte: rodar de novo."""
 
-    A conexão às vezes cai no meio da página (`IncompleteRead`), erro que
-    `coleta.baixar` pode não repetir.
+
+INSTAVEL = "resposta instável"
+SEM_VOTACAO = "página sem votação"
+CONFERENCIAS = 5  # respostas pedidas, no máximo, antes de desistir de uma página
+MENSAGEM_DE_VAZIO = "Não existem votações."
+
+
+def situacao_da_sessao(pagina: str) -> str:
+    """Diz, só pela estrutura, o que é a página de uma sessão.
+
+    - boa        inteira, com data e lista de votações;
+    - vazia      inteira, sem lista e com uma única mensagem, a de que não há votações;
+    - instável   qualquer outra coisa: cortada, com outra mensagem ou sem mensagem.
     """
-    if destino.exists():
-        return
+    if "</html>" not in pagina:
+        return "instável"
+    if 'id="dropDownReunioes"' in pagina:
+        lista = re.search(r'id="dropDownReunioes".*?</select>', pagina, re.S)
+        return "boa" if lista and re.search(r'<option value="\d+"', lista.group(0)) and data_da_sessao(pagina) else "instável"
+    mensagens = [_limpo(m) for m in re.findall(r'<div class="boxMensagem[^"]*">(.*?)</div>', pagina, re.S)]
+    return "vazia" if mensagens == [MENSAGEM_DE_VAZIO] else "instável"
+
+
+def situacao_da_votacao(pagina: str, sistema: str) -> str:
+    """O mesmo para a página de uma votação. No painel, a vazia é a que ele devolve para número que não conhece."""
+    if sistema == "painel":
+        if "</html>" in pagina and "Início da votação" in pagina and re.search(r'id="listagem".*<td>', pagina, re.S):
+            return "boa"
+        return "vazia" if "Lista de Votantes" in pagina and "Início da votação" not in pagina else "instável"
+    return "boa" if "</html>" in pagina and "Votação iniciada em" in pagina and 'class="nome"' in pagina else "instável"
+
+
+def _baixar(url: str, destino: Path) -> None:
+    """Baixa, repetindo quando a conexão cai no meio da página (`IncompleteRead`), o que `coleta.baixar` não repete."""
     for tentativa in range(coleta.TENTATIVAS):
         try:
             coleta.baixar(url, destino)
@@ -405,6 +438,47 @@ def _baixar_uma_vez(url: str, destino: Path) -> None:
             ultimo = erro
             time.sleep(min(2**tentativa, 30))
     raise RuntimeError(f"falha ao baixar {url}: {ultimo!r}")
+
+
+def _pagina_conferida(url: str, copia: Path, situacao: Callable[[str], str], vazia: str) -> tuple[str | None, bool]:
+    """Página aceita, ou None, e se alguma resposta teve de ser descartada.
+
+    Só entra no cache o que foi aceito. O que já está nele é conferido de novo, sem
+    rede. `vazia` diz o que fazer com página inteira e sem votação:
+
+    - aceitar     vale de primeira;
+    - confirmar   vale quando duas respostas seguidas são idênticas; a marca `.conferida` guarda isso;
+    - recusar     nunca vale: há motivo para esperar votação.
+    """
+    marca = copia.with_suffix(".conferida")
+    anterior, descartou = None, False
+    if copia.exists():
+        anterior = copia.read_bytes()
+        pagina = anterior.decode("utf-8", errors="replace")
+        achada = situacao(pagina)
+        if achada == "boa" or (achada == "vazia" and (vazia == "aceitar" or (vazia == "confirmar" and marca.exists()))):
+            return pagina, False
+    prova = copia.with_name(f"{copia.name}.{threading.get_ident()}.conferir")  # a mesma votação pode estar em duas sessões
+    try:
+        for tentativa in range(CONFERENCIAS):
+            if tentativa:
+                time.sleep(min(2**tentativa, 30))
+            _baixar(url, prova)
+            resposta = prova.read_bytes()
+            pagina = resposta.decode("utf-8", errors="replace")
+            achada = situacao(pagina)
+            repetida = resposta == anterior
+            if achada == "boa" or (achada == "vazia" and (vazia == "aceitar" or (vazia == "confirmar" and repetida))):
+                descartou = descartou or (anterior is not None and not repetida)
+                os.replace(prova, copia)
+                if achada == "vazia" and vazia == "confirmar":
+                    marca.touch()
+                return pagina, descartou
+            descartou = descartou or (anterior is not None and not repetida)
+            anterior = resposta
+        return None, True
+    finally:
+        prova.unlink(missing_ok=True)
 
 
 def _registro(data: str, evento: int, item: dict, lida: dict | None, erro: str | None) -> dict:
@@ -424,11 +498,13 @@ def _registro(data: str, evento: int, item: dict, lida: dict | None, erro: str |
 
 
 def _metadados(arquivo: Path) -> dict:
-    total = com_erro = 0
+    total = com_erro = instaveis = 0
     with open(arquivo, encoding="utf-8") as f:
         for linha in f:
             total += 1
             com_erro += '"erro": ' in linha[:2000]
+            instaveis += f'"erro": "{INSTAVEL}"' in linha[:2000]
+    contador = _contador(arquivo)
     return {
         "url": url_portal("{evento}") + " ; " + url_painel("{item}"),
         "capturado_em": coleta._gravado_em(arquivo),
@@ -436,7 +512,14 @@ def _metadados(arquivo: Path) -> dict:
         "sha256": coleta.sha256_do_arquivo(arquivo),
         "votacoes": total,
         "paginas_com_erro": com_erro,
+        "respostas_instaveis": instaveis,
+        "paginas_refeitas": int(contador.read_text()) if contador.exists() else None,  # None: coleta anterior a esta conta
     }
+
+
+def _contador(arquivo: Path) -> Path:
+    """Onde fica, junto do cache, quantas páginas foram pedidas de novo. Sobrevive a coleta interrompida."""
+    return arquivo.parent / SUBPASTA / f"{arquivo.name}.refeitas"
 
 
 PLENARIO = "Plenário da Câmara dos Deputados"
@@ -462,6 +545,23 @@ def eventos_a_coletar(pasta_bruta: Path, *, incluir_prova: bool = False, incluir
     return sorted(set(sessoes.astype(int)) | set(com_votacao.astype(int)))
 
 
+def _sessoes_com_nominal(pasta: Path) -> set[int]:
+    """Sessões em que os arquivos de Dados Abertos dizem que o Plenário votou nominalmente: há voto ou placar no texto."""
+    v = canonico.ler_anual(pasta, "votacoes", ["id", "siglaOrgao", "idEvento", "descricao"], incluir_prova=True, incluir_posterior=True)
+    v = v[(v["siglaOrgao"] == "PLEN") & v["idEvento"].notna() & (v["idEvento"] != "0")]
+    com_voto = set(canonico.ler_anual(pasta, "votacoesVotos", ["idVotacao"], incluir_prova=True, incluir_posterior=True)["idVotacao"])
+    return {int(e) for i, e, d in zip(v["id"], v["idEvento"], v["descricao"]) if i in com_voto or pd.notna(canonico.placar_na_descricao(d)[0])}
+
+
+def _data_nos_arquivos(pasta: Path) -> dict[int, str]:
+    e = canonico.ler_anual(pasta, "eventos", ["id", "dataHoraInicio"], incluir_prova=True, incluir_posterior=True).dropna()
+    return {int(i): d[:10] for i, d in zip(e["id"], e["dataHoraInicio"])}
+
+
+def _mensagem_de_falha(falhas: list[str]) -> str:
+    return f"coleta instável na segunda fonte, depois de {CONFERENCIAS} respostas por página ({len(falhas)} falha(s)): " + "; ".join(sorted(falhas))
+
+
 def coletar(pasta_bruta: Path, eventos: list[int], paralelos: int = PARALELOS, *, nome: str = ARQUIVO) -> dict:
     """Baixa as páginas de cada sessão e grava `segunda-fonte.jsonl`.
 
@@ -471,32 +571,63 @@ def coletar(pasta_bruta: Path, eventos: list[int], paralelos: int = PARALELOS, *
     o interpretador não entende vira linha com `erro` e o tipo da falha, sem
     mostrar conteúdo. Recebe sessões de qualquer lado do lacre e não olha os votos.
     `nome` permite gravar uma versão nova ao lado da registrada no manifesto.
+
+    O portal às vezes responde "sem votações" para sessão que tem. Por isso nenhuma
+    página entra no cache sem conferência, e o que não convence é pedido de novo:
+
+    - sessão com votação nominal nos arquivos nunca é aceita sem votação nominal: se
+      persistir, a coleta falha com `ColetaInstavel`, que nomeia os eventos, e nada é gravado;
+    - sessão sem votação nos arquivos é aceita vazia se a página está inteira e é igual
+      às outras vazias; se não se firma, vira linha com erro "resposta instável";
+    - votação que a sessão lista e a página dela não mostra segue as mesmas duas regras,
+      menos eleição, que o painel não mostra: basta a resposta se repetir.
     """
     arquivo = Path(pasta_bruta) / nome
     if arquivo.exists():
         return _metadados(arquivo)
     cache = Path(pasta_bruta) / SUBPASTA
 
-    def sessao(evento: int) -> tuple[int, str, list[dict]]:
-        copia = cache / "sessoes" / f"{evento}.html"
-        _baixar_uma_vez(url_portal(evento), copia)
-        pagina = copia.read_text(encoding="utf-8", errors="replace")
-        itens = itens_do_evento(pagina)
-        data = data_da_sessao(pagina)
-        if itens and data is None:
-            raise ValueError(f"sessão {evento} sem data: não dá para saber de que lado do lacre está")
-        return evento, data, itens
+    esperadas = _sessoes_com_nominal(Path(pasta_bruta))
+    falhas: list[str] = []
+    refeitas: list[str] = []
 
-    def votacao(tarefa: tuple[int, str, dict]) -> str:
+    def copia_da_sessao(evento: int) -> Path:
+        return cache / "sessoes" / f"{evento}.html"
+
+    def pagina_da_sessao(evento: int, situacao: Callable[[str], str] = situacao_da_sessao, vazia: str = "aceitar") -> str | None:
+        if evento in esperadas:
+            vazia = "recusar"
+
+            def situacao(pagina: str) -> str:
+                achada = situacao_da_sessao(pagina)
+                return "vazia" if achada == "boa" and not itens_do_evento(pagina) else achada
+
+        pagina, descartou = _pagina_conferida(url_portal(evento), copia_da_sessao(evento), situacao, vazia)
+        if descartou:
+            refeitas.append(f"sessão {evento}")
+        if pagina is None and evento in esperadas:
+            falhas.append(f"evento {evento}: os arquivos têm votação nominal, a página da sessão não")
+        return pagina
+
+    def votacao(tarefa: tuple[int, str, dict]) -> str | None:
         evento, data, item = tarefa
         do_painel = item["sistema"] == "painel"
         copia = cache / item["sistema"] / f"{item['item']}.html"
-        _baixar_uma_vez(url_painel(item["item"]) if do_painel else url_portal(evento, item["item"]), copia)
+        url = url_painel(item["item"]) if do_painel else url_portal(evento, item["item"])
+        eleicao = natureza_do_titulo(item["titulo"]) == "eleição"
+        pagina, descartou = _pagina_conferida(url, copia, lambda p: situacao_da_votacao(p, item["sistema"]), "confirmar" if eleicao else "recusar")
+        if descartou:
+            refeitas.append(f"votação {item['item']}")
+        if pagina is None:
+            if evento in esperadas and not eleicao:
+                falhas.append(f"evento {evento}, votação {item['item']}: a sessão lista, a página não mostra")
+                return None
+            return json.dumps(_registro(data, evento, item, None, INSTAVEL), ensure_ascii=False)
         lida, erro = None, None
         try:
-            lida = (interpretar_painel if do_painel else interpretar_portal)(copia.read_text(encoding="utf-8", errors="replace"), incluir_prova=True, incluir_posterior=True)
+            lida = (interpretar_painel if do_painel else interpretar_portal)(pagina, incluir_prova=True, incluir_posterior=True)
             if lida is None:
-                erro = "página sem votação"
+                erro = SEM_VOTACAO
             else:
                 for v in lida["votos"]:
                     _voto(v["voto_bruto"])
@@ -504,10 +635,46 @@ def coletar(pasta_bruta: Path, eventos: list[int], paralelos: int = PARALELOS, *
             erro = type(falha).__name__
         return json.dumps(_registro(data, evento, item, lida, erro), ensure_ascii=False)
 
-    with ThreadPoolExecutor(paralelos) as fila:
-        listas = sorted(fila.map(sessao, sorted(set(int(e) for e in eventos))), key=lambda s: (s[1] or "", s[0]))
-        tarefas = [(e, d, i) for e, d, itens in listas for i in sorted(itens, key=lambda i: int(i["item"]))]
-        linhas = list(fila.map(votacao, tarefas))
+    unicos = sorted(set(int(e) for e in eventos))
+    try:
+        with ThreadPoolExecutor(paralelos) as fila:
+            paginas = dict(zip(unicos, fila.map(pagina_da_sessao, unicos)))
+            # Página vazia que não é igual às demais vazias é suspeita, mesmo inteira.
+            impressao = {e: hashlib.sha256(p.encode()).hexdigest() for e, p in paginas.items() if p is not None and situacao_da_sessao(p) == "vazia"}
+            padrao, quantas = Counter(impressao.values()).most_common(1)[0] if impressao else (None, 0)
+            if quantas > len(impressao) / 2:
+
+                def como_as_outras(pagina: str) -> str:
+                    achada = situacao_da_sessao(pagina)
+                    return "boa" if achada == "vazia" and hashlib.sha256(pagina.encode()).hexdigest() == padrao else achada
+
+                suspeitas = [e for e, h in impressao.items() if h != padrao]
+                paginas.update(zip(suspeitas, fila.map(lambda e: pagina_da_sessao(e, como_as_outras, "confirmar"), suspeitas)))
+            if falhas:
+                raise ColetaInstavel(_mensagem_de_falha(falhas))
+            sem_resposta = [e for e, p in paginas.items() if p is None]
+            tarefas = [(e, data_da_sessao(p), i) for e, p in paginas.items() if p is not None for i in itens_do_evento(p)]
+            tarefas.sort(key=lambda x: (x[1], x[0], int(x[2]["item"])))
+            linhas = list(zip(tarefas, fila.map(votacao, tarefas)))
+            if falhas:
+                raise ColetaInstavel(_mensagem_de_falha(falhas))
+    finally:
+        if refeitas:
+            contador = _contador(arquivo)
+            contador.parent.mkdir(parents=True, exist_ok=True)
+            contador.write_text(str((int(contador.read_text()) if contador.exists() else 0) + len(refeitas)))
+    _contador(arquivo).parent.mkdir(parents=True, exist_ok=True)
+    if not _contador(arquivo).exists():
+        _contador(arquivo).write_text("0")
+    if sem_resposta:
+        datas = _data_nos_arquivos(Path(pasta_bruta))
+        for e in sem_resposta:
+            if e not in datas:
+                raise ColetaInstavel(_mensagem_de_falha([f"evento {e}: página instável e sem data nos arquivos"]))
+            item = {"item": str(e), "sistema": "sessão", "titulo": ""}
+            linhas.append(((datas[e], e, item), json.dumps(_registro(datas[e], e, item, None, INSTAVEL), ensure_ascii=False)))
+        linhas.sort(key=lambda x: (x[0][0], x[0][1], int(x[0][2]["item"])))
+    linhas = [linha for _, linha in linhas]
     parcial = arquivo.with_name(arquivo.name + ".parcial")
     parcial.write_text("".join(linha + "\n" for linha in linhas), encoding="utf-8")
     os.replace(parcial, arquivo)
@@ -642,7 +809,7 @@ def construir(pasta_bruta: Path, votacoes_brutas: pd.DataFrame, votos_brutos: pd
     v = v[canonico.lado_de(v["data"]).isin(lados)]
     nao_pedidas = set(votacoes_brutas.loc[~canonico.lado_de(votacoes_brutas["data"]).isin(lados), "id"])
     votos_brutos = votos_brutos[~votos_brutos["idVotacao"].isin(nao_pedidas)]
-    lidas = list({(c["sistema"], c["item"]): c for c in ler_jsonl(Path(pasta_bruta) / ARQUIVO, incluir_prova=incluir_prova, incluir_posterior=incluir_posterior)}.values())
+    lidas = list({(c["sistema"], c["item"]): c for c in ler_jsonl(Path(pasta_bruta) / ARQUIVO, incluir_prova=incluir_prova, incluir_posterior=incluir_posterior) if c["sistema"] != "sessão"}.values())
     fonte = [c for c in lidas if "erro" not in c]
 
     votos = votos_brutos[votos_brutos["idVotacao"].isin(v["id"])]

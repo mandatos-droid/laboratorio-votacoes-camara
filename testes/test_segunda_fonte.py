@@ -37,7 +37,7 @@ def pagina_do_painel(data="25/06/2019"):
 <tr><td>Sicrano</td><td>BA</td><td>Sim</td></tr>
 <tr><td>CoronelChrisóstom</td><td>RO</td><td>Art. 17</td></tr>
 <tr><td>Átila Lira</td><td>PI</td><td>Abstenção</td></tr>
-</table></div>"""
+</table></div></html>"""
 
 
 def pagina_do_portal(data="26/08/2020"):
@@ -55,7 +55,7 @@ def pagina_do_portal(data="26/08/2020"):
 <li><span class="nome">Beltrana</span><span class="nomePartido">(PSL-RJ)</span>
  <span class="votou">-votou<span class="voto nao">Não</span></span></li>
 <li><span class="nome">Sicrano</span><span class="nomePartido">(PP-BA)</span>
- <span class="votou">-votou<span class="voto">Presidente</span></span></li>"""
+ <span class="votou">-votou<span class="voto">Presidente</span></span></li></html>"""
 
 
 def votacao_xml(data, voto="Sim            "):
@@ -388,10 +388,14 @@ def test_aplicar_corrige_votos_orientacoes_e_horarios(base_pequena):
 # --------------------------------------------------------------------------
 
 
+PAINEL_SEM_VOTACAO = "<html><p>Lista de Votantes</p>"  # o painel corta a página de número que não conhece
+SESSAO_VAZIA = '<html><div class="boxMensagem info">\n Não existem votações. </div></html>'
+
+
 @pytest.fixture
 def site_falso(monkeypatch):
     sessoes = {
-        7: ("25/06/2019", '<option value="11">PL Nº 1/2019 - A (Nominal)</option><option value="9">PL Nº 1/2019 - B (Nominal)</option>'),
+        7: ("25/06/2019", '<option value="11">PL Nº 1/2019 - A (Nominal)</option><option value="9">Eleição - B (Nominal)</option>'),
         3: ("26/08/2020", '<option value="40">PL 2/20 - C (nominal)</option>'),
         5: ("03/03/2025", '<option value="50">PL Nº 3/2025 - D (Nominal)</option>'),
     }
@@ -400,15 +404,18 @@ def site_falso(monkeypatch):
     def baixar(url, destino):
         destino.parent.mkdir(parents=True, exist_ok=True)
         if "ideVotacao=" in url:
-            pagina = {"11": pagina_do_painel(), "9": "<p>vazia</p>", "50": pagina_do_painel("03/03/2025").replace("<td>Sim</td>", "<td>Novidade</td>", 1)}[url.split("=")[-1]]
+            pagina = {"11": pagina_do_painel(), "9": PAINEL_SEM_VOTACAO, "50": pagina_do_painel("03/03/2025").replace("<td>Sim</td>", "<td>Novidade</td>", 1)}[url.split("=")[-1]]
         elif "itemVotacao" in url:
             pagina = pagina_do_portal()
         else:
             data, opcoes = sessoes[int(url.split("=")[-1])]
-            pagina = f'<label>Data/Local: </label> {data} <select id="dropDownReunioes">{opcoes}</select>'
-        destino.write_text(f"<!-- {next(ruido)} -->{pagina}", encoding="utf-8")
+            pagina = f'<label>Data/Local: </label> {data} <select id="dropDownReunioes">{opcoes}</select></html>'
+        if pagina != PAINEL_SEM_VOTACAO:
+            pagina = f"<!-- {next(ruido)} -->{pagina}"
+        destino.write_text(pagina, encoding="utf-8")
 
     monkeypatch.setattr(sf.coleta, "baixar", baixar)
+    monkeypatch.setattr(sf.time, "sleep", lambda s: None)
 
 
 def test_eventos_a_coletar_nao_depende_de_votacao_conhecida(tmp_path):
@@ -446,7 +453,7 @@ def test_pagina_ilegivel_vira_linha_de_erro_sem_conteudo(tmp_path, site_falso):
     assert "Novidade" not in (tmp_path / sf.ARQUIVO).read_text(encoding="utf-8")
 
 
-def test_download_cortado_e_repetido_e_copia_existente_nao_e_regravada(tmp_path, monkeypatch):
+def test_conexao_cortada_e_repetida(tmp_path, monkeypatch):
     chamadas = []
 
     def falso(url, destino):
@@ -454,14 +461,153 @@ def test_download_cortado_e_repetido_e_copia_existente_nao_e_regravada(tmp_path,
         if len(chamadas) == 1:
             raise IncompleteRead(b"")
         destino.write_text("ok")
-        return {}
 
     monkeypatch.setattr(sf.coleta, "baixar", falso)
     monkeypatch.setattr(sf.time, "sleep", lambda s: None)
-    alvo = tmp_path / "x.html"
-    sf._baixar_uma_vez("u", alvo)
-    sf._baixar_uma_vez("u", alvo)
-    assert len(chamadas) == 2 and alvo.read_text() == "ok"
+    sf._baixar("u", tmp_path / "x.html")
+    assert len(chamadas) == 2 and (tmp_path / "x.html").read_text() == "ok"
+
+
+# --------------------------------------------------------------------------
+# Portal instável
+# --------------------------------------------------------------------------
+
+
+@pytest.fixture
+def portal(tmp_path, monkeypatch):
+    """Site com uma lista de respostas por endereço; a última se repete. Os arquivos dizem que só a sessão 7 votou."""
+    votacoes = [("a", "PLEN", "7", "Aprovado."), ("b", "PLEN", "8", "Aprovado."), ("c", "CCJC", "8", "Sim: 1; não: 2")]
+    pd.DataFrame(votacoes, columns=["id", "siglaOrgao", "idEvento", "descricao"]).to_csv(tmp_path / "votacoes-2019.csv", sep=";", index=False)
+    pd.DataFrame({"idVotacao": ["a"]}).to_csv(tmp_path / "votacoesVotos-2019.csv", sep=";", index=False)
+    pd.DataFrame([(e, "2019-06-25T09:00:00") for e in range(7, 13)], columns=["id", "dataHoraInicio"]).to_csv(tmp_path / "eventos-2019.csv", sep=";", index=False)
+
+    class Portal:
+        pasta, pedidos, respostas = tmp_path, [], {}
+
+        def coletar(self, *eventos):
+            return sf.coletar(tmp_path, list(eventos))
+
+        def linhas(self):
+            return [json.loads(l) for l in (tmp_path / sf.ARQUIVO).read_text(encoding="utf-8").splitlines()]
+
+    site = Portal()
+
+    def baixar(url, destino):
+        site.pedidos.append(url)
+        fila = site.respostas[url]
+        destino.parent.mkdir(parents=True, exist_ok=True)
+        destino.write_text(fila.pop(0) if len(fila) > 1 else fila[0], encoding="utf-8")
+
+    monkeypatch.setattr(sf.coleta, "baixar", baixar)
+    monkeypatch.setattr(sf.time, "sleep", lambda s: None)
+    return site
+
+
+def lista(*itens):
+    opcoes = "".join(f'<option value="{i}">{titulo}</option>' for i, titulo in itens)
+    return f'<html><label>Data/Local: </label> 25/06/2019 <select id="dropDownReunioes">{opcoes}</select></html>'
+
+
+def test_situacao_da_sessao_pela_estrutura():
+    assert sf.situacao_da_sessao(lista((11, "X (Nominal)"))) == "boa"
+    assert sf.situacao_da_sessao(SESSAO_VAZIA) == "vazia"
+    for ruim in (
+        SESSAO_VAZIA.replace("</html>", ""),
+        SESSAO_VAZIA.replace("Não existem votações.", "Serviço indisponível"),
+        SESSAO_VAZIA.replace("</html>", '<div class="boxMensagem erro">Falha ao consultar</div></html>'),
+        "<html></html>",
+        lista(),
+        lista((11, "X (Nominal)")).replace("Data/Local", ""),
+    ):
+        assert sf.situacao_da_sessao(ruim) == "instável"
+
+
+def test_vazio_passageiro_em_sessao_com_votacao_e_refeito(portal):
+    portal.respostas = {sf.url_portal(7): [SESSAO_VAZIA, lista((11, "PL Nº 1/2019 - A (Nominal)"))], sf.url_painel(11): [pagina_do_painel()]}
+    meta = portal.coletar(7)
+    assert [l["item"] for l in portal.linhas()] == ["11"] and "erro" not in portal.linhas()[0]
+    assert (meta["paginas_refeitas"], meta["respostas_instaveis"], meta["votacoes"]) == (1, 0, 1)
+
+
+@pytest.mark.parametrize("resposta", [SESSAO_VAZIA, lista((11, "PL Nº 1/2019 - A (Simbólica)")), "<html>erro</html>"])
+def test_sessao_com_votacao_que_continua_vazia_derruba_a_coleta(portal, resposta):
+    portal.respostas = {sf.url_portal(7): [resposta]}
+    with pytest.raises(sf.ColetaInstavel, match="evento 7"):
+        portal.coletar(7)
+    assert portal.pedidos == [sf.url_portal(7)] * sf.CONFERENCIAS
+    assert not (portal.pasta / sf.ARQUIVO).exists() and not list((portal.pasta / sf.SUBPASTA).glob("sessoes/*"))
+    # a execução seguinte começa limpa e dá certo
+    portal.respostas = {sf.url_portal(7): [lista((11, "PL Nº 1/2019 - A (Nominal)"))], sf.url_painel(11): [pagina_do_painel()]}
+    assert portal.coletar(7)["votacoes"] == 1
+
+
+def test_vazio_guardado_por_execucao_antiga_nao_contamina(portal):
+    copia = portal.pasta / sf.SUBPASTA / "sessoes" / "7.html"
+    copia.parent.mkdir(parents=True)
+    copia.write_text(SESSAO_VAZIA, encoding="utf-8")
+    portal.respostas = {sf.url_portal(7): [lista((11, "PL Nº 1/2019 - A (Nominal)"))], sf.url_painel(11): [pagina_do_painel()]}
+    assert portal.coletar(7)["votacoes"] == 1
+    assert sf.situacao_da_sessao(copia.read_text(encoding="utf-8")) == "boa"
+
+
+def test_sessao_sem_votacao_nos_arquivos_aceita_o_vazio_de_primeira(portal):
+    portal.respostas = {sf.url_portal(8): [SESSAO_VAZIA]}
+    meta = portal.coletar(8)
+    assert portal.pedidos == [sf.url_portal(8)]
+    assert (meta["votacoes"], meta["paginas_refeitas"], meta["respostas_instaveis"]) == (0, 0, 0)
+
+
+def test_vazia_diferente_das_outras_e_pedida_de_novo(portal):
+    diferente = SESSAO_VAZIA.replace("<html>", "<html><!-- a mais -->")
+    portal.respostas = {sf.url_portal(e): [SESSAO_VAZIA] for e in (8, 9, 10)}
+    portal.respostas |= {sf.url_portal(11): [diferente, lista((11, "PL Nº 1/2019 - A (Nominal)"))], sf.url_painel(11): [pagina_do_painel()]}
+    portal.respostas |= {sf.url_portal(12): [diferente]}  # sempre igual a si mesma: é aceita
+    meta = portal.coletar(8, 9, 10, 11, 12)
+    assert [(l["evento"], l["item"]) for l in portal.linhas()] == [(11, "11")]
+    assert (meta["paginas_refeitas"], meta["respostas_instaveis"]) == (1, 0)
+    assert portal.pedidos.count(sf.url_portal(12)) == 2
+
+
+def test_sessao_que_nao_se_firma_vira_linha_de_resposta_instavel(portal):
+    portal.respostas = {sf.url_portal(8): ["<html>indisponível</html>"]}
+    meta = portal.coletar(8)
+    assert portal.linhas() == [{"data": "2019-06-25", "evento": 8, "item": "8", "sistema": "sessão", "titulo": "", "erro": sf.INSTAVEL}]
+    assert (meta["respostas_instaveis"], meta["paginas_com_erro"], meta["paginas_refeitas"]) == (1, 1, 1)
+
+
+@pytest.mark.parametrize("ruim", [PAINEL_SEM_VOTACAO, pagina_do_painel().split('<div id="listagem">')[0], pagina_do_painel().replace("</html>", "")])
+def test_votacao_sem_a_tabela_uma_vez_e_refeita(portal, ruim):
+    portal.respostas = {sf.url_portal(7): [lista((11, "PL Nº 1/2019 - A (Nominal)"))], sf.url_painel(11): [ruim, pagina_do_painel()]}
+    meta = portal.coletar(7)
+    assert len(portal.linhas()[0]["votos"]) == 5 and meta["paginas_refeitas"] == 1
+
+
+def test_votacao_que_nunca_vem_derruba_ou_marca_conforme_os_arquivos(portal):
+    portal.respostas = {sf.url_portal(e): [lista((e, "PL Nº 1/2019 - A (Nominal)"))] for e in (7, 8)} | {sf.url_painel(e): [PAINEL_SEM_VOTACAO] for e in (7, 8)}
+    with pytest.raises(sf.ColetaInstavel, match="evento 7, votação 7"):
+        portal.coletar(7, 8)
+    meta = portal.coletar(8)
+    assert [l["erro"] for l in portal.linhas()] == [sf.INSTAVEL] and meta["respostas_instaveis"] == 1
+
+
+def test_eleicao_sem_resultado_e_aceita_quando_a_resposta_se_repete(portal):
+    portal.respostas = {sf.url_portal(7): [lista((11, "PL Nº 1/2019 - A (Nominal)"), (9, "Eleição da Mesa (Nominal)"))], sf.url_painel(11): [pagina_do_painel()], sf.url_painel(9): [PAINEL_SEM_VOTACAO]}
+    meta = portal.coletar(7)
+    assert portal.pedidos.count(sf.url_painel(9)) == 2
+    assert [l.get("erro") for l in portal.linhas()] == [sf.SEM_VOTACAO, None] and meta["paginas_refeitas"] == 0
+    # refazer do cache não usa rede
+    (portal.pasta / sf.ARQUIVO).unlink()
+    portal.pedidos.clear()
+    assert portal.coletar(7)["sha256"] == meta["sha256"] and portal.pedidos == []
+
+
+def test_linha_de_sessao_instavel_nao_vira_votacao(base_pequena):
+    pasta, votacoes, votos = base_pequena
+    antes = sf.construir(pasta, votacoes, votos)
+    with open(pasta / sf.ARQUIVO, "a", encoding="utf-8") as f:
+        f.write(json.dumps({"data": "2020-05-05", "evento": 1, "item": "1", "sistema": "sessão", "titulo": "", "erro": sf.INSTAVEL}, ensure_ascii=False) + "\n")
+    for nome, tabela in sf.construir(pasta, votacoes, votos).items():
+        pd.testing.assert_frame_equal(tabela, antes[nome])
 
 
 def test_orientacoes_vem_vazias_quando_a_bancada_nao_orientou():

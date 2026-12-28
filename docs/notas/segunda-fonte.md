@@ -18,7 +18,7 @@ A segunda fonte virou parte da base. São páginas do site da Câmara, fora dos 
 | **Parada 1** | **0,70% (18 de 2.563)**; na primeira medida, 1,52% |
 | Votações da Câmara que só a segunda fonte tem | 10: 2 entram na base, 1 com quórum fica fora, 7 sem quórum |
 
-Arquivo atual, com todos os eventos do Plenário: `dados/bruto/2026-12-28/segunda-fonte.jsonl.novo`, 57.929.166 bytes, 3.320 votações.
+Arquivo atual, com todos os eventos do Plenário: `dados/bruto/2026-12-28/segunda-fonte.jsonl`, 57.929.166 bytes, 3.320 votações.
 
 `sha256: ada487e6f257789c46d69c7e8edf3f0de7c44834155039c9599d7663a8de04fb`
 
@@ -254,60 +254,65 @@ Placar e hora têm precedência. É isso que revela a votação com os votos de 
 
 ## 9. O que editar para integrar
 
-A integração anterior já está no repositório. `construir_votacoes_e_votos` não muda: as duas votações novas entram por `votos_a_trocar`. Falta o patch da parada 1, que passou em `git apply --check`:
+As integrações das etapas anteriores já estão no repositório. Falta distinguir "a fonte mudou" (saída 2) de "a coleta foi instável" (saída 4). O patch para `lab/__main__.py` passou em `git apply --check` sobre `b224270`:
 
 ```diff
 --- a/lab/__main__.py
 +++ b/lab/__main__.py
-@@ -97,2 +97,4 @@
-     da_prova = pd.to_datetime(sem_voto["data"]) >= pd.Timestamp(contratos.LACRE_INICIO)
-+    sobras = segunda_fonte.sobras(bruto, incluir_prova=True)
-+    sobra_da_prova = sobras["data"] >= contratos.LACRE_INICIO
-     medidas = {
-@@ -100,4 +102,4 @@
-         "arquivos": {nome: {"bytes": meta["bytes"], "sha256": meta["sha256"]} for nome, meta in sorted(arquivos.items())},
--        "desenvolvimento": qualidade.estrutural(desenvolvimento, desenvolvimento["eventos_de_mandato"], sem_voto[~da_prova]),
--        "prova": qualidade.estrutural(prova, todos_os_eventos, sem_voto[da_prova]),
-+        "desenvolvimento": qualidade.estrutural(desenvolvimento, desenvolvimento["eventos_de_mandato"], sem_voto[~da_prova], sobras[~sobra_da_prova]),
-+        "prova": qualidade.estrutural(prova, todos_os_eventos, sem_voto[da_prova], sobras[sobra_da_prova]),
-         "comportamento": qualidade.comportamento(desenvolvimento),
---- a/lab/qualidade.py
-+++ b/lab/qualidade.py
-@@ -14,3 +14,3 @@
+@@ -7,4 +7,5 @@
+ from datetime import date, datetime
+ from pathlib import Path
++from typing import NoReturn
  
--from . import tempo
-+from . import segunda_fonte, tempo
+ import pandas as pd
+@@ -35,5 +36,8 @@
+     """Captura do dia: coleta (incremental quando dá), manifesto e registro de quando cada dado foi visto."""
+     fontes.definir_captura(captura)
+-    resumo = incremental.capturar(captura, ids_de_deputados, pasta_bruta=DADOS / "bruto", pasta_manifestos=MANIFESTOS, pasta_registro=REGISTRO, catalogo=todos_os_arquivos())
++    try:
++        resumo = incremental.capturar(captura, ids_de_deputados, pasta_bruta=DADOS / "bruto", pasta_manifestos=MANIFESTOS, pasta_registro=REGISTRO, catalogo=todos_os_arquivos())
++    except segunda_fonte.ColetaInstavel as erro:
++        coleta_instavel(str(erro))
+     situacao = "já estava registrada" if resumo["ja_registrada"] else "registrada"
+     print(f"captura {captura} {situacao}: {resumo['unidades']} unidades; mudanças: {resumo['mudancas']}")
+@@ -64,4 +68,11 @@
  
-@@ -48,3 +48,3 @@
  
--def estrutural(tabelas: dict[str, pd.DataFrame], eventos_para_universo: pd.DataFrame, sem_voto: pd.DataFrame | None = None) -> dict:
-+def estrutural(tabelas: dict[str, pd.DataFrame], eventos_para_universo: pd.DataFrame, sem_voto: pd.DataFrame | None = None, sobras: pd.DataFrame | None = None) -> dict:
-     """Medidas que não dependem do sentido do voto.
-@@ -53,2 +53,3 @@
-     individual na fonte (saída de `canonico.sem_voto_individual`, já do lado certo do lacre).
-+    `sobras`: votações nominais que só a segunda fonte tem (saída de `segunda_fonte.sobras`, idem).
-     """
-@@ -107,3 +108,10 @@
-     }
--    m["reconciliacao"]["pct_que_diverge_contando_perdidas"] = _pct(len(divergem) + len(perdidas), len(re_) + len(perdidas))
-+    # Votações nominais que os arquivos omitem por inteiro e só a segunda fonte tem. As com quórum
-+    # valeram e contam na parada; as sem quórum não produziram resultado e ficam só à vista.
-+    so_la = {"fora_com_quorum": 0, "fora_sem_quorum": 0} if sobras is None else segunda_fonte.contagem_das_sobras(sobras)
-+    m["reconciliacao"]["so_na_segunda_fonte"] = so_la
-+    faltam = len(perdidas) + so_la["fora_com_quorum"]
-+    todas = faltam + so_la["fora_sem_quorum"]
-+    m["reconciliacao"]["pct_que_diverge_contando_perdidas"] = _pct(len(divergem) + faltam, len(re_) + faltam)
-+    m["reconciliacao"]["pct_que_diverge_contando_todas"] = _pct(len(divergem) + todas, len(re_) + todas)
-     # Parada 1, leitura literal: a contagem de votos difere do placar oficial. Uma votação
++def coleta_instavel(motivo: str) -> NoReturn:
++    """Sai com código próprio (4): a fonte não mudou, o portal é que não respondeu direito."""
++    print(f"ERRO DE COLETA, e não mudança na fonte: {motivo}")
++    print("Nada foi publicado. O que já foi baixado e conferido fica em cache: rode o mesmo comando de novo.")
++    raise SystemExit(4)
++
++
+ def base(captura: str) -> dict:
+     fontes.definir_captura(captura)
+@@ -78,7 +89,16 @@
+     arquivos["deputados-historico.jsonl"] = coleta.coletar_historicos(ids_de_deputados(bruto), bruto / "deputados-historico.jsonl")
+     # Segunda fonte de votos: páginas do site da Câmara, reduzidas a um arquivo normalizado.
+-    arquivos[segunda_fonte.ARQUIVO] = segunda_fonte.coletar(bruto, segunda_fonte.eventos_a_coletar(bruto, incluir_prova=True, incluir_posterior=True))
++    try:
++        meta = segunda_fonte.coletar(bruto, segunda_fonte.eventos_a_coletar(bruto, incluir_prova=True, incluir_posterior=True))
++    except segunda_fonte.ColetaInstavel as erro:
++        coleta_instavel(str(erro))
++    if meta["paginas_refeitas"]:
++        print(f"      segunda fonte: {meta['paginas_refeitas']} página(s) pedidas de novo por resposta instável do portal")
++    arquivos[segunda_fonte.ARQUIVO] = meta
+     if manifesto.exists():
+         mudaram = coleta.comparar_com_manifesto(manifesto, bruto)
++        if segunda_fonte.ARQUIVO in mudaram and meta["respostas_instaveis"]:
++            (bruto / segunda_fonte.ARQUIVO).unlink()  # difere por falha do portal: a próxima execução refaz do cache
++            coleta_instavel(f"{meta['respostas_instaveis']} página(s) da segunda fonte não se firmaram")
+         if mudaram:
+             # A Câmara regenera os arquivos todo dia. Se algum mudou, esta captura não pode
 ```
 
-Testado em uma cópia, só com 2019–2024: 2.562 votações, nenhuma chave repetida, `pct_que_diverge_contando_perdidas` em 0,702 e `pct_que_diverge_contando_todas` em 0,973.
+Simulei os três casos sem rede: falha da coleta e resposta que não se firma saem com 4; arquivo diferente sem instabilidade sai com 2.
 
-Falta também:
+Dois efeitos a lembrar:
 
-1. **Trocar o arquivo.** `segunda-fonte.jsonl.novo` passa a `segunda-fonte.jsonl`. O manifesto e o livro de capturas precisam do hash novo.
-2. **Amostra de curadoria e números publicados.** Duas votações a mais mudam o sorteio e as contagens.
-3. **`lab/relatorio.py`**, se quiser mostrar as três leituras em `docs/base.md`.
+- `segunda_fonte.py` entra na impressão digital do código da base. A próxima captura vai avisar que o código mudou, embora o conteúdo do arquivo seja o mesmo.
+- Em captura nova, com o manifesto ainda por gravar, resposta instável não interrompe: fica no manifesto em `respostas_instaveis`. Convém o texto da tarefa agendada olhar esse campo.
 
 ## 10. Coleta
 
@@ -316,6 +321,29 @@ Falta também:
 - **Determinismo:** o sha256 só depende do conteúdo extraído. Três páginas baixadas de novo vieram idênticas byte a byte.
 - **11 páginas sem votação**, 9 delas de 2019–2024: são eleições, em que o painel não mostra resultado.
 - **Captura nova:** hoje cada captura baixa tudo outra vez. Copiar o cache das sessões antigas economiza quase todo o tempo, mas deixa de ver retificações nelas.
+
+### Respostas instáveis do portal
+
+Em uma máquina limpa, o portal respondeu "vazia" para o evento 85597, que tem 5 votações. O coletor aceitou, e o arquivo saiu com 3.315 linhas em vez de 3.320. Agora nenhuma página entra no cache sem conferência.
+
+**O que é uma página vazia íntegra.** Vai até `</html>`, não tem a lista de votações e traz uma única caixa de mensagem, com o texto "Não existem votações.". As 1.614 páginas vazias do cache são assim, e são idênticas byte a byte. Por isso há um segundo critério: vazia diferente das outras vazias da mesma coleta é pedida de novo.
+
+| Página | Quando é aceita | Se não se firmar em 5 respostas |
+| --- | --- | --- |
+| Sessão com votação nominal nos arquivos | Só com votação nominal na lista | A coleta falha, nomeia os eventos e não grava o arquivo |
+| Sessão sem votação nominal nos arquivos | Vazia íntegra, de primeira | Linha com erro "resposta instável" |
+| Votação listada pela sessão | Só inteira e com a tabela de votos | Falha, se os arquivos têm votação nominal na sessão; senão, linha "resposta instável" |
+| Eleição listada pela sessão | Também sem resultado, se duas respostas seguidas forem idênticas | Linha "resposta instável" |
+
+O manifesto ganha `paginas_refeitas` e `respostas_instaveis`. O primeiro vem vazio para arquivo coletado antes desta mudança.
+
+**A coleta original não perdeu nada que os arquivos conheçam.** Eventos com votação nominal nos arquivos cuja página em cache está sem votação nominal: 0 de 505 em 2019–2024 e 0 de 134 em 2025–2026. Há 22 eventos (14 e 8) com registro do Plenário sem voto nem placar e página vazia. Baixei de novo os 14 de 2019–2024, e todos vieram idênticos: 55071, 55680, 58167, 58311, 58431, 59344, 59426, 67104, 67277, 67349, 67569, 67607, 67877 e 72511.
+
+**As 11 "página sem votação" são eleições**, 9 linhas em 2019–2024 e 2 em 2025–2026. São 10 páginas distintas, porque a do item 136 está em duas sessões. Têm numeração própria e baixa (129 a 198) e o painel não as conhece: a resposta é idêntica à de um número que não existe, 3.609 bytes, cortada depois do cabeçalho. As três que baixei de novo vieram iguais.
+
+**Prova com as páginas reais.** Em uma cópia do cache, o arquivo refeito tem o mesmo sha256 do manifesto, com 11 downloads para confirmar as eleições. Na segunda vez, nenhum. Com a página do 85597 trocada por uma vazia, a coleta a pediu de novo e chegou ao mesmo sha256.
+
+**O que ainda escapa.** Vazia íntegra e igual às outras, em sessão que os arquivos não ligam a votação nominal. É o caso das sessões do Congresso e das votações que só a segunda fonte tem. Não vi o conteúdo da resposta do 85597. Ela tinha 120 bytes a mais que a vazia normal, então o segundo critério a apanharia mesmo sem os arquivos. Neste caso bastaria o primeiro: os arquivos têm votação nominal nesse evento.
 
 ## 11. Limitações
 
@@ -358,8 +386,7 @@ from pathlib import Path
 from lab import canonico, segunda_fonte as sf
 
 pasta = Path("dados/bruto/2026-12-28")
-print(sf.coletar(pasta, sf.eventos_a_coletar(pasta, incluir_prova=True), nome="segunda-fonte.jsonl.novo"))
-# daqui em diante, com o arquivo novo já no lugar do antigo
+print(sf.coletar(pasta, sf.eventos_a_coletar(pasta, incluir_prova=True, incluir_posterior=True)))
 votacoes = canonico.ler_anual(pasta, "votacoes")
 votos = canonico.ler_anual(pasta, "votacoesVotos", [*sf.COLUNAS_DE_VOTOS, "deputado_nome"])
 correcoes = sf.construir(pasta, votacoes, votos)

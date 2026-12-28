@@ -6,6 +6,7 @@ import json
 import shutil
 from datetime import date, datetime
 from pathlib import Path
+from typing import NoReturn
 
 import pandas as pd
 
@@ -34,7 +35,10 @@ def hoje_em_brasilia() -> str:
 def capturar(captura: str) -> dict:
     """Captura do dia: coleta (incremental quando dá), manifesto e registro de quando cada dado foi visto."""
     fontes.definir_captura(captura)
-    resumo = incremental.capturar(captura, ids_de_deputados, pasta_bruta=DADOS / "bruto", pasta_manifestos=MANIFESTOS, pasta_registro=REGISTRO, catalogo=todos_os_arquivos())
+    try:
+        resumo = incremental.capturar(captura, ids_de_deputados, pasta_bruta=DADOS / "bruto", pasta_manifestos=MANIFESTOS, pasta_registro=REGISTRO, catalogo=todos_os_arquivos())
+    except segunda_fonte.ColetaInstavel as erro:
+        coleta_instavel(str(erro))
     situacao = "já estava registrada" if resumo["ja_registrada"] else "registrada"
     print(f"captura {captura} {situacao}: {resumo['unidades']} unidades; mudanças: {resumo['mudancas']}")
     if resumo["ja_registrada"]:
@@ -63,6 +67,13 @@ def ids_de_deputados(pasta: Path) -> list[int]:
     return sorted(ids)
 
 
+def coleta_instavel(motivo: str) -> NoReturn:
+    """Sai com código próprio (4): a fonte não mudou, o portal é que não respondeu direito."""
+    print(f"ERRO DE COLETA, e não mudança na fonte: {motivo}")
+    print("Nada foi publicado. O que já foi baixado e conferido fica em cache: rode o mesmo comando de novo.")
+    raise SystemExit(4)
+
+
 def base(captura: str) -> dict:
     fontes.definir_captura(captura)
     bruto = DADOS / "bruto" / captura
@@ -77,9 +88,18 @@ def base(captura: str) -> dict:
     ausentes = coleta.ausentes(catalogo, arquivos)
     arquivos["deputados-historico.jsonl"] = coleta.coletar_historicos(ids_de_deputados(bruto), bruto / "deputados-historico.jsonl")
     # Segunda fonte de votos: páginas do site da Câmara, reduzidas a um arquivo normalizado.
-    arquivos[segunda_fonte.ARQUIVO] = segunda_fonte.coletar(bruto, segunda_fonte.eventos_a_coletar(bruto, incluir_prova=True, incluir_posterior=True))
+    try:
+        meta = segunda_fonte.coletar(bruto, segunda_fonte.eventos_a_coletar(bruto, incluir_prova=True, incluir_posterior=True))
+    except segunda_fonte.ColetaInstavel as erro:
+        coleta_instavel(str(erro))
+    if meta["paginas_refeitas"]:
+        print(f"      segunda fonte: {meta['paginas_refeitas']} página(s) pedidas de novo por resposta instável do portal")
+    arquivos[segunda_fonte.ARQUIVO] = meta
     if manifesto.exists():
         mudaram = coleta.comparar_com_manifesto(manifesto, bruto)
+        if segunda_fonte.ARQUIVO in mudaram and meta["respostas_instaveis"]:
+            (bruto / segunda_fonte.ARQUIVO).unlink()  # difere por falha do portal: a próxima execução refaz do cache
+            coleta_instavel(f"{meta['respostas_instaveis']} página(s) da segunda fonte não se firmaram")
         if mudaram:
             # A Câmara regenera os arquivos todo dia. Se algum mudou, esta captura não pode
             # mais ser refeita a partir da fonte: parar aqui, sem regravar documento nenhum.
