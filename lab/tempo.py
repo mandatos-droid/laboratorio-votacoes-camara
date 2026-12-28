@@ -22,6 +22,8 @@ from . import contratos
 
 HORIZONTES = ("H1", "H2", "H3")
 
+# Nessas entregas a coluna `publico_em` não vai junto: para a própria votação ela é o
+# encerramento, que ainda não aconteceu (e a duração de uma votação diz algo do desfecho).
 # Tabelas de que a visão entrega, à parte, linhas da PRÓPRIA votação: a orientação (só
 # em H3) e o que já estava registrado sobre ela antes do corte. A coluna ao lado é o
 # relógio que decide se a linha da própria votação já existia.
@@ -107,12 +109,12 @@ class Visao:
         """Orientações das bancadas para a própria votação. Só existe em H3."""
         if self.horizonte != "H3":
             raise ErroDeHorizonte("a orientação da própria votação só entra no horizonte H3")
-        return self._base.da_votacao("orientacoes", self.alvo["id_votacao"])
+        return self._base.da_votacao("orientacoes", self.alvo["id_votacao"]).drop(columns="publico_em")
 
     def orientacao_por_partido_da_votacao(self) -> pd.DataFrame:
         if self.horizonte != "H3":
             raise ErroDeHorizonte("a orientação da própria votação só entra no horizonte H3")
-        return self._base.da_votacao("orientacao_por_partido", self.alvo["id_votacao"])
+        return self._base.da_votacao("orientacao_por_partido", self.alvo["id_votacao"]).drop(columns="publico_em")
 
     def registros_previos_da_votacao(self) -> pd.DataFrame:
         """Registros oficiais da própria votação lançados antes do corte (abertura, última apresentação).
@@ -120,7 +122,7 @@ class Visao:
         Vale em todos os horizontes: em H1 só aparecem os lançados antes do dia.
         """
         da_votacao = self._base.da_votacao("registros_previos", self.alvo["id_votacao"])
-        return da_votacao[da_votacao["registrado_em"] < self.instante]
+        return da_votacao[da_votacao["registrado_em"] < self.instante].drop(columns="publico_em")
 
     def objeto_previo_da_votacao(self) -> pd.DataFrame:
         """O objeto da própria votação, identificado só com registros anteriores ao corte.
@@ -128,12 +130,12 @@ class Visao:
         Vem vazio quando a evidência usada na identificação não é toda anterior ao corte.
         """
         da_votacao = self._base.da_votacao("objeto_previo", self.alvo["id_votacao"])
-        return da_votacao[da_votacao["evidencia_em"] < self.instante]
+        return da_votacao[da_votacao["evidencia_em"] < self.instante].drop(columns="publico_em")
 
     def objetos_possiveis_da_votacao(self) -> pd.DataFrame:
         """Objetos possíveis da própria votação que já existiam antes do corte."""
         da_votacao = self._base.da_votacao("objetos_possiveis", self.alvo["id_votacao"])
-        return da_votacao[da_votacao["conhecido_em"] < self.instante]
+        return da_votacao[da_votacao["conhecido_em"] < self.instante].drop(columns="publico_em")
 
     def em_exercicio(self) -> np.ndarray:
         """Deputados em exercício no corte, segundo os eventos já públicos."""

@@ -51,6 +51,7 @@ def envenenar(tabelas: dict[str, pd.DataFrame], instante: pd.Timestamp, preserva
         contrato = contratos.POR_NOME[nome]
         t = tabelas[nome].copy()
         futuro = np.array(t["publico_em"] >= instante, dtype=bool)
+        adiar = futuro.copy()  # a data pública futura também é futuro: muda em toda linha, mesmo nas poupadas
         if nome in ("orientacoes", "orientacao_por_partido") and preservar_orientacao_de is not None:
             futuro &= np.array(t["id_votacao"] != preservar_orientacao_de, dtype=bool)
         relogio = tempo.PROPRIAS.get(nome)
@@ -63,6 +64,9 @@ def envenenar(tabelas: dict[str, pd.DataFrame], instante: pd.Timestamp, preserva
                 if coluna not in intocaveis:
                     t.loc[futuro, coluna] = _adulterar(t.loc[futuro, coluna])
             posicao = np.cumsum(futuro)
+        if adiar.any():
+            t.loc[adiar, "publico_em"] = t.loc[adiar, "publico_em"] + pd.Timedelta(days=4000)
+        if futuro.any():
             t = t[~(futuro & (posicao % 2 == 0))]
         saida[nome] = t
     v = tabelas["votacoes"].copy()

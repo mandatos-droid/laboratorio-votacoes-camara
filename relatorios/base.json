@@ -948,7 +948,7 @@
   "objeto": {
    "cobertura_na_abertura": 0.9684,
    "cobertura_na_vespera": 0.0504,
-   "com_objeto_ligado": 1011,
+   "com_objeto_ligado": 1012,
    "identificadas_na_abertura": 2479,
    "identificadas_na_vespera": 129,
    "por_ano": {
@@ -1234,7 +1234,7 @@
     "evidencia_em": 0.0,
     "grupo_do_objeto": 0.0,
     "id_destaque": 86.758,
-    "id_objeto": 60.508,
+    "id_objeto": 60.469,
     "id_votacao": 0.0,
     "metodo": 0.0,
     "n_candidatos": 0.0,
@@ -1243,7 +1243,7 @@
     "publico_em": 0.0,
     "subtipo": 0.0,
     "texto_da_evidencia": 38.047,
-    "tipo_objeto": 60.508
+    "tipo_objeto": 60.469
    },
    "objetos_possiveis": {
     "ano": 86.674,
@@ -1483,7 +1483,7 @@
   "objeto": {
    "cobertura_na_abertura": 0.9736,
    "cobertura_na_vespera": 0.0364,
-   "com_objeto_ligado": 299,
+   "com_objeto_ligado": 296,
    "identificadas_na_abertura": 589,
    "identificadas_na_vespera": 22,
    "por_ano": {
@@ -1717,7 +1717,7 @@
     "evidencia_em": 0.0,
     "grupo_do_objeto": 0.0,
     "id_destaque": 74.876,
-    "id_objeto": 50.579,
+    "id_objeto": 51.074,
     "id_votacao": 0.0,
     "metodo": 0.0,
     "n_candidatos": 0.0,
@@ -1726,7 +1726,7 @@
     "publico_em": 0.0,
     "subtipo": 0.0,
     "texto_da_evidencia": 50.083,
-    "tipo_objeto": 50.579
+    "tipo_objeto": 51.074
    },
    "objetos_possiveis": {
     "ano": 94.044,

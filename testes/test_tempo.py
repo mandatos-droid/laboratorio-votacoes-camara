@@ -158,6 +158,18 @@ def test_o_teste_de_vazamento_pega_quem_le_o_futuro(tabelas, nome):
     assert not vazamento.conferir(tabelas, "100-1", "H2", TRAPACAS[nome])
 
 
+def test_entrega_da_propria_votacao_nao_traz_a_data_do_encerramento(tabelas):
+    """Para a votação que se prevê, `publico_em` é o encerramento dela: futuro."""
+    base = tempo.Base(tabelas)
+    h3 = base.visao("100-2", "H3")
+    for entrega in (h3.orientacoes_da_votacao(), h3.orientacao_por_partido_da_votacao(), h3.registros_previos_da_votacao(), h3.objeto_previo_da_votacao(), h3.objetos_possiveis_da_votacao()):
+        assert "publico_em" not in entrega.columns
+    # e quem for buscar a coluna por trás da visão é pego
+    for nome in tempo.PROPRIAS:
+        trapaca = lambda v, nome=nome: v._base.da_votacao(nome, v.alvo["id_votacao"])["publico_em"]
+        assert not vazamento.conferir(tabelas, "100-2", "H3", trapaca), nome
+
+
 def test_data_entregue_pela_visao_nunca_passa_da_data_publica(tabelas):
     assert vazamento.datas_adiantadas(tabelas) == []
     # uma coluna visível com data posterior à data pública tem de ser acusada

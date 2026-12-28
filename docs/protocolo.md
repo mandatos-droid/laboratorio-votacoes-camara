@@ -115,7 +115,7 @@ O modo estrito (só o que o sistema já tinha capturado) é impossível para o p
    - Medido com a base corrigida pela segunda fonte: **0,66% no desenvolvimento e 0,49% na prova**, abaixo também do limite original de 1%.
    - Antes da correção: 1,52% e 0,82%.
    - O limite original era 1%. Com ele a parada foi acionada em 28/12/2026, por causa de 16 votações nominais de 2019–2024 que os arquivos entregam sem os votos. O responsável elevou o limite para 3% no mesmo dia (decisão D-027). Horas depois os votos foram achados nas páginas de votação do portal da Câmara (decisão D-037).
-   - **Ressalva:** o limite foi mudado depois de ver o número. Com a correção ele deixou de ser necessário; voltar a 1% depende de decisão do responsável.
+   - **Ressalva:** o limite foi mudado depois de ver o número. Com a correção, a medida passa também no limite original; consultado, o responsável manteve os 3%.
 2. Dois ciclos seguidos de modelagem sem ganho no desenvolvimento: o trabalho segue para a prova com o que existe.
 3. Vazamento descoberto depois de aberta a prova: o resultado é publicado como contaminado.
 

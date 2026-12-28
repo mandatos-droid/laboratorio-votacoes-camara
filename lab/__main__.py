@@ -78,8 +78,8 @@ def base(captura: str) -> dict:
             print(f"ERRO: {len(mudaram)} arquivo(s) baixados agora diferem do manifesto da captura {captura}:")
             for nome in mudaram:
                 print(f"  - {nome}")
-            print("Os números publicados valem para os arquivos daquela captura. Para registrar o estado de hoje")
-            print(f"como captura nova, apague {bruto} e rode: python -m lab base --captura {date.today().isoformat()}")
+            print("Os números publicados valem para os arquivos daquela captura, que só podem ser refeitos a partir")
+            print("de uma cópia guardada dela. Para registrar o estado de hoje no livro de capturas: make capturar")
             raise SystemExit(2)
         print("      todos os arquivos conferem com o manifesto")
     else:

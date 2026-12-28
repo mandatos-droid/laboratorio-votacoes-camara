@@ -3,7 +3,7 @@
  "capturado_em": "2026-12-28T14:58:46Z",
  "visto_de": "2026-12-28T11:58:46",
  "primeira": true,
- "codigo_da_base": "6bf74a15d666839def21c09d1dda16cad9884177205270fffffd60f0c21a4241",
+ "codigo_da_base": "cc3f3b2952b1489a3b6fbb46182622e0ff686586ebaf3f8d74bab2edab821936",
  "codigo_mudou": false,
  "unidades": 56178,
  "mudancas": {
@@ -112,5 +112,5 @@
   "desenvolvimento": 0,
   "prova": 0
  },
- "sha256_do_livro": "1c6eb60dcf271b7c741c96c00622101c1288cd5904840e7ffc879d208cedc7ee"
+ "sha256_do_livro": "1f0e07f9d9be7b18c2ec74fb61298159f810d928ef2bf39ba05e6796d6210c17"
 }

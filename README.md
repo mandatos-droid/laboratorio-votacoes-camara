@@ -44,7 +44,7 @@ A Câmara regenera os arquivos todos os dias. Os números abaixo valem para a ca
 | Pergunta                                          | Resposta                                                                                 |
 | ------------------------------------------------- | ---------------------------------------------------------------------------------------- |
 | Os votos individuais batem com o placar oficial?  | Sim. Diferem em 0,66% das votações no desenvolvimento e 0,49% na prova; o limite original do protocolo era 1% |
-| Dá para saber o que está sendo votado?            | Na abertura, sim, em 97% das votações. Na véspera, só em 5%                              |
+| Dá para saber o que está sendo votado?            | Em parte. Na abertura a regra identifica o objeto em 97% das votações e acerta a família em 94% das que identifica. Na véspera, identifica 5% |
 | Dá para saber quem estava em exercício?           | Sim. De 511 a 513 deputados por votação; 99,998% dos votos vêm de quem a reconstrução prevê |
 | Dá para ordenar as votações dentro do dia?        | Sim. Cada voto tem horário. 83% das votações não são a primeira do dia                   |
 | Dá para saber a hora da orientação das bancadas?  | Não. A fonte não informa                                                                 |

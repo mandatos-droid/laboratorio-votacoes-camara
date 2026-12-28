@@ -387,8 +387,9 @@ def _conhecido_em(apresentacao: pd.Series, ano: pd.Series) -> tuple[pd.Series, p
     - sem nada: fica vazio, e quem usa decide (em `objetos_possiveis`, o encerramento da votação).
     """
     instante = canonico._instante(apresentacao)
-    so_o_dia = instante.notna() & (instante == instante.dt.normalize())
-    conhecido = instante.where(~so_o_dia, instante + pd.Timedelta(days=1))
+    # 00:00 e 00:01 são marcadores de "sem hora" na fonte, não horários reais.
+    so_o_dia = instante.notna() & ((instante - instante.dt.normalize()) < pd.Timedelta(minutes=2))
+    conhecido = instante.where(~so_o_dia, instante.dt.normalize() + pd.Timedelta(days=1))
     ano = pd.to_numeric(ano, errors="coerce").astype("Float64")
     com_ano = (conhecido.isna() & ano.between(1900, 2100).fillna(False)).to_numpy(dtype=bool)
     virada = pd.to_datetime((ano.where(com_ano) + 1).astype("Int64").astype("string") + "-01-01", errors="coerce").astype("datetime64[s]")
@@ -927,6 +928,12 @@ def construir(pasta_bruta: Path, base: dict[str, pd.DataFrame], incluir_prova: b
     votacoes, registros, resultados = base["votacoes"], base["registros_previos"], base["resultados"]
     encerrada_em = resultados.set_index("id_votacao")["publico_em"]
     proposicoes = ler_proposicoes(pasta_bruta, incluir_prova)
+    if "proposicoes" in base:
+        # A tabela de proposições estima quando cada uma foi de fato cadastrada (há documento,
+        # como a redação final, lançado dias depois da data que declara). Vale a data mais tardia.
+        cadastro = base["proposicoes"].drop_duplicates("id_proposicao").set_index("id_proposicao")["publico_em"]
+        tardio = proposicoes["id_proposicao"].map(cadastro).astype("datetime64[s]")
+        proposicoes["conhecido_em"] = proposicoes["conhecido_em"].where(~(tardio > proposicoes["conhecido_em"]), tardio).astype("datetime64[s]")
     possiveis = montar_objetos_possiveis(votacoes, encerrada_em, ler_objetos_brutos(pasta_bruta, incluir_prova), proposicoes)
     # daqui para baixo, a função do objeto prévio não recebe nada que venha do resultado
     previo = montar_objeto_previo(votacoes, registros, possiveis, proposicoes, usar_prefixo_do_id)

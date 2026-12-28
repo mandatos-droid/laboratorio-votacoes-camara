@@ -89,6 +89,8 @@ UNIDADES: dict[str, tuple[str, ...]] = {
 def _fora_da_impressao(nome: str) -> set[str]:
     from . import legislativo
 
+    if nome == "eventos_de_mandato":
+        return {"sequencia"}  # posição no histórico: muda quando a fonte insere um evento antigo
     if nome not in {t.nome for t in legislativo.TABELAS}:
         return set()
     fora = {c.nome for c in contratos.POR_NOME[nome].colunas if c.uso == "auditoria"}
@@ -111,7 +113,7 @@ _DATADAS_PELA_CAPTURA = ("temas_de_proposicao", "orgaos", "frentes")
 FUSO = ZoneInfo("America/Sao_Paulo")
 # Colunas que dizem desde quando uma linha pode ser usada. `registrado_em` libera
 # os registros da própria votação (`Visao.registros_previos_da_votacao`).
-RELOGIOS = ("publico_em", "registrado_em")
+RELOGIOS = ("publico_em", "registrado_em", "evidencia_em", "conhecido_em")
 COLUNAS_DO_LIVRO = ["tabela", "unidade", "impressao", "linhas", "situacao"]
 SITUACOES = ("nova", "alterada", "removida")
 _NOME_DE_CAPTURA = re.compile(r"\d{4}-\d{2}-\d{2}[0-9A-Za-z-]*")
@@ -120,7 +122,7 @@ _SUBPASTA = {"desenvolvimento": "", "prova": "prova"}
 
 # O que define as tabelas canônicas. Se algo aqui muda entre duas capturas, a
 # impressão de uma unidade pode mudar sem que a fonte tenha mudado.
-_CODIGO_DA_BASE = ("canonico.py", "contratos.py", "fontes.py", "legislativo.py", "objetos.py", "referencia/bancadas.csv")
+_CODIGO_DA_BASE = ("canonico.py", "contratos.py", "fontes.py", "legislativo.py", "objetos.py", "segunda_fonte.py", "referencia/bancadas.csv")
 
 
 class ErroDeRegistro(Exception):
