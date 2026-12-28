@@ -364,3 +364,25 @@ def test_livro_vazio(tmp_path):
     livro = registro.ler_livro(tmp_path)
     assert livro.empty and livro.attrs["capturas"] == [] and registro.estado(livro).empty
     assert registro.impressoes({}).empty and livro["linhas"].dtype == np.int64
+
+
+def test_retrato_do_dia_nao_vai_para_o_conteudo_gravado(tabelas, tmp_path):
+    """Uma proposição antiga que muda não leva ao repositório o andamento de hoje."""
+    registrar(C1, T1, tabelas, tmp_path)
+    contrato = contratos.POR_NOME["proposicoes"]
+    retrato = [c.nome for c in contrato.colunas if c.uso == "auditoria"]
+    assert {"ultimo_despacho", "situacao_na_captura", "ementa"} <= set(retrato)
+    mudadas = dict(tabelas)
+    prop = tabelas["proposicoes"].copy()
+    antiga = prop.index[prop["publico_em"] < ts(contratos.LACRE_INICIO)][0]
+    prop.loc[antiga, "tipo"] = "XYZ"
+    for coluna in ("ultimo_despacho", "situacao_na_captura", "ementa"):
+        prop[coluna] = prop[coluna].astype(object)
+        prop.loc[antiga, coluna] = "ANDAMENTO DE 2026"
+    mudadas["proposicoes"] = prop
+    registrar(C2, T2, mudadas, tmp_path)
+    guardado = pd.read_parquet(tmp_path / "conteudo" / C2 / "proposicoes.parquet")
+    assert len(guardado) and not set(retrato) & set(guardado.columns)
+    assert not guardado.astype(str).apply(lambda c: c.str.contains("ANDAMENTO DE 2026")).any().any()
+    unidade = str(int(prop.loc[antiga, "id_proposicao"]) // 100)
+    assert len(registro.recuperar_versao("proposicoes", unidade, C2, tmp_path))

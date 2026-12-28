@@ -100,6 +100,15 @@ def _fora_da_impressao(nome: str) -> set[str]:
     return fora
 
 
+def _so_retrato(nome: str) -> set[str]:
+    """Colunas que não entram na impressão digital por serem retrato do dia da captura.
+
+    Não são gravadas no conteúdo do livro: não fazem falta para conferir a versão e
+    podem trazer, em linha de antes do lacre, o que aconteceu dentro dele.
+    """
+    return _fora_da_impressao(nome) - {"publico_em", "sequencia"}
+
+
 # Tabelas cuja unidade de versão pode ter linhas de mais de um lado do lacre (um bloco de
 # proposições de dezembro de 2024 e janeiro de 2025; um órgão com membros de antes e de
 # depois). No livro, a parte da prova e a posterior levam um sufixo no nome da unidade.
@@ -412,6 +421,9 @@ def registrar(captura: str, capturado_em: str, tabelas_dev: dict[str, pd.DataFra
             for nome, unidades in com_conteudo.items():
                 tabela = lados[lado][nome]
                 linhas = tabela[_unidades_do_lado(nome, tabela, lado).isin(unidades)]
+                # Retrato do dia (último despacho, situação, relator) fica fora: uma proposição de
+                # 2023 que mude levaria ao repositório o andamento dela em 2025-2026.
+                linhas = linhas.drop(columns=[c for c in _so_retrato(nome) if c in linhas.columns])
                 if len(linhas):
                     arquivo = destino / subpasta / f"{nome}.parquet"
                     arquivo.parent.mkdir(parents=True, exist_ok=True)
