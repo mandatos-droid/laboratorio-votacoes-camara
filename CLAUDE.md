@@ -8,7 +8,7 @@ Antes de qualquer trabalho, leia nesta ordem:
 
 ## Onde o projeto está
 
-Etapa de base em correção depois da primeira revisão independente (`docs/revisoes/`). Etapa de base concluída: três lacunas das Fases 0 e 1, segunda fonte de votos, quatro revisões independentes corrigidas, virada de ano preparada e reprodução do zero em máquina limpa (`docs/revisoes/base-reproducao.md`). Uma tarefa agendada faz a captura diária no branch `capturas`. Pendências abertas estão em D-054 e em `docs/notas/`. Próxima etapa: medir as regras simples no desenvolvimento; nenhum modelo antes disso.
+Etapa de base concluída em 28/12/2026 (`docs/revisoes/`): três lacunas das Fases 0 e 1, segunda fonte de votos, quatro revisões independentes corrigidas, virada de ano preparada e reprodução do zero em máquina limpa (`docs/revisoes/base-reproducao.md`). Uma tarefa agendada faz a captura diária no branch `capturas`. Pendências abertas estão em D-054 e em `docs/notas/`. Próxima etapa: medir as regras simples no desenvolvimento; nenhum modelo antes disso.
 
 ## O que não pode acontecer
 

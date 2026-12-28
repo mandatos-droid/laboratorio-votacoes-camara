@@ -7,6 +7,7 @@
 | 1 | `b213fc1` | Máquina vazia | **Não reproduziu.** Saída 2: 163 de 164 arquivos conferem; `segunda-fonte.jsonl` saiu com 3.315 linhas em vez de 3.320 | 40 min 39 s |
 | 2 | `e0484f9` | A mesma máquina, com os downloads e a página contaminada no cache | Reproduziu. O coletor pediu de novo 1 página; o arquivo saiu com o hash do manifesto | 8 min |
 | 3 | `e0484f9` | Clone novo, sem dados nem ambiente Python | **Reproduziu.** Saída 0 em uma execução; nenhum arquivo versionado mudou; 344 testes, nenhum pulado | 44 min 14 s |
+| 4 | `cbff383` | Clone novo, sem dados nem ambiente Python, depois das correções da quarta revisão | **Reproduziu.** Saída 0 em uma execução; nenhuma página pedida de novo; nenhum arquivo versionado mudou; 391 testes, nenhum pulado | 52 min 56 s |
 
 ## O que falhou na primeira tentativa
 
@@ -16,7 +17,7 @@ A coleta original não tinha o mesmo defeito: nenhuma das 639 sessões com vota�
 
 ## Alcance
 
-- A terceira tentativa foi feita no mesmo dia da captura, cerca de três horas depois. Quando a Câmara regenerar os arquivos, o esperado é saída 2, e a reprodução passa a depender da cópia guardada dos dados brutos (D-046).
-- Na terceira tentativa nenhuma página precisou ser pedida de novo. Quem exercitou a correção em caso real foi a segunda.
+- A terceira e a quarta tentativas foram feitas no mesmo dia da captura, três e cinco horas depois. Quando a Câmara regenerar os arquivos, o esperado é saída 2, e a reprodução passa a depender da cópia guardada dos dados brutos (D-046).
+- Na terceira e na quarta tentativas nenhuma página precisou ser pedida de novo. Quem exercitou a correção em caso real foi a segunda.
 - Uma execução bem-sucedida não mede com que frequência o portal responde vazio. A captura diária registra esse número no manifesto (`paginas_refeitas`, `respostas_instaveis`).
 - Continua sem detecção uma resposta vazia passageira em sessão que os arquivos não ligam a votação nominal (sessões do Congresso e votações que só a segunda fonte tem).
