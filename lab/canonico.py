@@ -40,6 +40,18 @@ def anos_de_leitura(incluir_prova: bool, *, incluir_posterior: bool = False) -> 
     return [ano for ano in fontes.anos() if contratos.lado(f"{ano}-01-01") in lados]
 
 
+def legislaturas_de_leitura(*, incluir_posterior: bool = False) -> list[int]:
+    """Legislaturas cujas linhas são lidas. A que começa depois do lacre só entra com o lado posterior.
+
+    É a regra de `anos_de_leitura` para as fontes que não são divididas por ano:
+    histórico de mandato, membros de órgão e frentes. Quem monta o
+    desenvolvimento ou a prova nem lê o que a legislatura nova trouxe, e por
+    isso o que ela trouxe não tem como alterar uma linha deles, qualquer que
+    seja a data escrita na fonte.
+    """
+    return [leg for leg in fontes.LEGISLATURAS if incluir_posterior or contratos.lado(fontes.inicio_da_legislatura(leg)) != "posterior"]
+
+
 def lado_de(datas: pd.Series) -> pd.Series:
     """Lado do lacre de cada linha, pela data (texto ISO ou data e hora). Sem data, conta como prova."""
     lados = np.select([datas < contratos.LACRE_INICIO, datas >= contratos.LACRE_FIM], ["desenvolvimento", "posterior"], default="prova")
@@ -342,9 +354,9 @@ def ler_referencia_de_bancadas(caminho: Path = REFERENCIA) -> pd.DataFrame:
 def construir_orientacoes(pasta: Path, votacoes: pd.DataFrame, resultados: pd.DataFrame, partidos_conhecidos: set[str], correcoes: dict[str, pd.DataFrame], referencia: pd.DataFrame | None = None, *, incluir_prova: bool = False, incluir_posterior: bool = False) -> dict[str, pd.DataFrame]:
     """Linhas de orientação e a orientação que vale para cada partido.
 
-    `partidos_conhecidos`: todas as siglas que existem na base (histórico de
-    mandato e votos de qualquer votação). Serve só para reconhecer que uma
-    linha é de partido; nada aqui depende de quem votou em cada votação.
+    `partidos_conhecidos`: todas as siglas que existem nos lados pedidos
+    (histórico de mandato e votos de qualquer votação). Serve só para reconhecer
+    que uma linha é de partido; nada aqui depende de quem votou em cada votação.
     """
     referencia = ler_referencia_de_bancadas() if referencia is None else referencia
     bruto = ler_anual(pasta, "votacoesOrientacoes", ["idVotacao", "siglaBancada", "orientacao"], incluir_prova=incluir_prova, incluir_posterior=incluir_posterior)
@@ -417,7 +429,12 @@ def _de_legislatura_nova_com_data_antiga(eventos: pd.DataFrame) -> pd.Series:
     return (eventos["quando"] < ano) | (do_inicio & (eventos["quando"] < inicio))
 
 
-def construir_eventos_de_mandato(caminho_jsonl: Path) -> pd.DataFrame:
+def construir_eventos_de_mandato(caminho_jsonl: Path, *, incluir_posterior: bool = False) -> pd.DataFrame:
+    """Histórico de mandato, do desenvolvimento e da prova.
+
+    O arquivo é um só, e quem monta o desenvolvimento o lê até o fim da prova.
+    De 2027 em diante, e da legislatura nova, só com `incluir_posterior`.
+    """
     linhas = []
     with open(caminho_jsonl, encoding="utf-8") as f:
         for linha in f:
@@ -439,7 +456,9 @@ def construir_eventos_de_mandato(caminho_jsonl: Path) -> pd.DataFrame:
     eventos = pd.DataFrame(linhas)
     eventos["quando"] = _instante(eventos["quando"])
     eventos["legislatura"] = _inteiro(eventos["legislatura"])
-    eventos = eventos[eventos["legislatura"].isin(fontes.LEGISLATURAS) & eventos["quando"].notna()]
+    eventos = eventos[eventos["legislatura"].isin(legislaturas_de_leitura(incluir_posterior=incluir_posterior)) & eventos["quando"].notna()]
+    if not incluir_posterior:
+        eventos = eventos[lado_de(eventos["quando"]) != "posterior"]
     adiantado = _de_legislatura_nova_com_data_antiga(eventos)
     if adiantado.any():
         warnings.warn(f"{int(adiantado.sum())} evento(s) de legislatura nova com data que não pode ser a deles ficaram fora de eventos_de_mandato", stacklevel=2)
@@ -489,10 +508,16 @@ def construir(pasta_bruta: Path, *, incluir_prova: bool = False, incluir_posteri
 
     Por padrão só lê e devolve o período de desenvolvimento. `incluir_prova`
     é de uso exclusivo de `lab.lacre`. `incluir_posterior` acrescenta 2027 em
-    diante; sozinho, não abre os arquivos anuais de 2025 e 2026.
+    diante; sozinho, não abre os arquivos anuais de 2025 e 2026. Exige
+    `fontes.definir_captura` com a captura da pasta.
     """
+    fontes.conferir_captura(Path(pasta_bruta).name)
+    lados = lados_incluidos(incluir_prova=incluir_prova, incluir_posterior=incluir_posterior)
     tabelas = construir_votacoes_e_votos(pasta_bruta, incluir_prova=incluir_prova, incluir_posterior=incluir_posterior)
-    tabelas["eventos_de_mandato"] = construir_eventos_de_mandato(pasta_bruta / "deputados-historico.jsonl")
+    # O histórico de mandato vem de um arquivo só. O corte vem antes de tudo: sigla que só
+    # aparece em lado não pedido não pode decidir se uma bancada de 2024 é partido.
+    mandato = construir_eventos_de_mandato(pasta_bruta / "deputados-historico.jsonl", incluir_posterior=incluir_posterior)
+    tabelas["eventos_de_mandato"] = mandato[lado_de(mandato["quando"]).isin(lados)]
     partidos = set(tabelas["eventos_de_mandato"]["partido"].dropna()) | set(tabelas["votos"]["partido"].dropna())
     tabelas.update(construir_orientacoes(pasta_bruta, tabelas["votacoes"], tabelas["resultados"], partidos, tabelas.pop("correcoes"), incluir_prova=incluir_prova, incluir_posterior=incluir_posterior))
     tabelas.update(construir_sessoes_e_presencas(pasta_bruta, tabelas["votacoes"], tabelas["resultados"], incluir_prova=incluir_prova, incluir_posterior=incluir_posterior))
@@ -505,8 +530,7 @@ def construir(pasta_bruta: Path, *, incluir_prova: bool = False, incluir_posteri
                 tabela[coluna] = tabela[coluna].astype("string")
         ordem = [c for c in ("publico_em", *contrato.chave) if c in tabela.columns]
         saida[contrato.nome] = tabela.sort_values(ordem, kind="stable").reset_index(drop=True)
-    # O histórico de mandato vem de um arquivo só: corta aqui o que é de lado não pedido.
-    lados = lados_incluidos(incluir_prova=incluir_prova, incluir_posterior=incluir_posterior)
+    # Arquivo anual pode trazer linha de outro ano: fica só o que é dos lados pedidos.
     saida = {nome: t[lado_de(t[contratos.POR_NOME[nome].lado_do_lacre]).isin(lados)].reset_index(drop=True) for nome, t in saida.items()}
     # Tabelas legislativas (proposições, autores, temas, órgãos, frentes): módulo próprio,
     # que recebe as tabelas do núcleo já prontas.

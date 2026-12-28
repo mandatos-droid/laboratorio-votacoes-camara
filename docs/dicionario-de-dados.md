@@ -33,7 +33,7 @@ Tabelas canônicas da captura de **2026-12-28**. A definição vive em `lab/cont
 | `temas_de_proposicao` | Uma área temática atribuída a uma proposição da tabela proposicoes. | O fim do dia da captura. A classificação é feita depois da apresentação e a fonte não diz quando nem se foi refeita. Na prática, nenhuma votação já ocorrida enxerga tema. |
 | `orgaos` | Um órgão da Câmara ou do Congresso: comissão, subcomissão, CPI, conselho, Mesa, Plenário... | Fim do dia de criação. Sem data de criação, o fim do dia do primeiro sinal de existência (instalação ou primeiro membro). Sem sinal nenhum, o fim do dia da captura. |
 | `membros_de_orgao` | Uma entrada ou uma saída de um deputado em um cargo de um órgão. | Fim do dia da entrada ou da saída: a fonte não traz hora. A linha de entrada não informa que houve saída, nem quando. |
-| `frentes` | Uma frente parlamentar registrada nas legislaturas 56 ou 57. | Fim do dia de criação da frente. |
+| `frentes` | Uma frente parlamentar registrada a partir da legislatura 56. Frente que só existe na fonte por causa de legislatura posterior ao período lacrado não é pública antes do início dela. | Fim do dia de criação da frente. |
 | `membros_de_frente` | Um deputado na lista de integrantes de uma frente da tabela frentes. | Fim do maior destes dias: criação da frente, último andamento do diário da frente, primeiro exercício do deputado na legislatura. A fonte não data adesão nem saída, e a lista é a da captura. |
 | `objetos_possiveis` | Um objeto que a fonte lista como possível para uma votação nominal do Plenário e que já existia quando ela encerrou. | encerrada_em da votação: só então a ligação entre o objeto e a votação é conhecida de todos. Para a própria votação que se prevê, vale `conhecido_em` anterior ao corte. |
 | `objeto_previo` | Uma votação nominal do Plenário: a identificação do objeto só com informação pública antes de ela abrir. | encerrada_em da votação: só então a ligação entre o objeto e a votação é histórico público. Para a própria votação que se prevê, a visão entrega a linha quando `evidencia_em` é anterior ao corte. |
@@ -343,7 +343,7 @@ Uma entrada ou uma saída de um deputado em um cargo de um órgão.
 
 ## `frentes`
 
-Uma frente parlamentar registrada nas legislaturas 56 ou 57.
+Uma frente parlamentar registrada a partir da legislatura 56. Frente que só existe na fonte por causa de legislatura posterior ao período lacrado não é pública antes do início dela.
 
 - Chave: `id_frente`
 - Linhas: 634 no desenvolvimento e 38 na prova

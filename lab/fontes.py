@@ -74,7 +74,12 @@ def definir_captura(captura: str) -> None:
 
 
 def conferir_captura(captura: str) -> None:
-    """Recusa seguir com anos e legislaturas de outra captura: as linhas do ano novo sumiriam em silêncio."""
+    """Recusa seguir com anos e legislaturas de outra captura: as linhas do ano novo sumiriam em silêncio.
+
+    Aceita o nome da captura ou o da pasta bruta, que começa pela data.
+    """
+    if not re.match(r"\d{4}-\d{2}-\d{2}", captura):
+        raise ValueError(f"o nome precisa começar pela data da captura (AAAA-MM-DD): {captura}")
     if (ANO_FINAL, LEGISLATURAS) != _periodo(captura):
         raise RuntimeError(f"anos até {ANO_FINAL} e legislaturas {LEGISLATURAS} não são os da captura {captura}: chame fontes.definir_captura antes")
 

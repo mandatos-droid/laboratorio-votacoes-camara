@@ -53,10 +53,21 @@ def arquivos() -> list[tuple[str, str]]:
     ]
 
 
-def _membros_de_orgao_brutos(pasta: Path) -> pd.DataFrame:
+def _membros_de_orgao_brutos(pasta: Path, *, incluir_posterior: bool = False) -> pd.DataFrame:
     """Um arquivo por legislatura. Só o da que acaba de começar pode faltar."""
-    caminhos = [pasta / f"orgaosDeputados-L{leg}.csv" for leg in fontes.LEGISLATURAS]
-    return pd.concat([canonico.ler_csv(c) for c in caminhos if c.exists() or not fontes.pode_faltar(c.name)], ignore_index=True)
+    caminhos = {leg: pasta / f"orgaosDeputados-L{leg}.csv" for leg in canonico.legislaturas_de_leitura(incluir_posterior=incluir_posterior)}
+    return pd.concat([canonico.ler_csv(c).assign(legislatura=leg) for leg, c in caminhos.items() if c.exists() or not fontes.pode_faltar(c.name)], ignore_index=True)
+
+
+def _nao_antes_da_legislatura(quando: pd.Series, legislatura: pd.Series) -> pd.Series:
+    """Adia para o início da legislatura nova a data anterior a ela.
+
+    Linha que só existe por causa da 58ª em diante não era pública antes, mesmo
+    que a fonte a date de 2024. As legislaturas 56 e 57 ficam como estão.
+    """
+    novas = {leg: pd.Timestamp(fontes.inicio_da_legislatura(leg)) for leg in fontes.LEGISLATURAS if fontes.legislatura_nova(leg)}
+    inicio = pd.to_datetime(legislatura.map(novas)).astype("datetime64[s]")
+    return quando.where(~(quando < inicio), inicio)
 
 # --------------------------------------------------------------------------
 # Contratos
@@ -171,7 +182,7 @@ MEMBROS_DE_ORGAO = Tabela(
 
 FRENTES = Tabela(
     nome="frentes",
-    grao="Uma frente parlamentar registrada nas legislaturas 56 ou 57.",
+    grao="Uma frente parlamentar registrada a partir da legislatura 56. Frente que só existe na fonte por causa de legislatura posterior ao período lacrado não é pública antes do início dela.",
     chave=("id_frente",),
     publico_em="Fim do dia de criação da frente.",
     lado_do_lacre="publico_em",
@@ -445,17 +456,22 @@ def construir_membros_de_orgao(bruto: pd.DataFrame) -> pd.DataFrame:
             "fim": canonico._instante(bruto["dataFim"]),
             "sigla_orgao": bruto["siglaOrgao"],
             "partido_na_captura": bruto["siglaPartido"].map(canonico.sigla_de_partido),
+            "legislatura": bruto["legislatura"],
         }
     )
-    chave = ["id_orgao", "id_deputado", "cargo", "inicio"]
+    # Cada legislatura nova é tratada à parte: o arquivo dela não muda a contagem nem o fim de uma entrada que já existia.
+    m["nova"] = m["legislatura"].where(m["legislatura"].map(fontes.legislatura_nova), 0)
+    chave = ["id_orgao", "id_deputado", "cargo", "inicio", "nova"]
     m["linhas_na_fonte"] = m.groupby(chave)["cargo"].transform("size").astype("Int64")
     # A mesma entrada repetida: fica a que termina mais tarde; em aberto conta como a mais tardia.
     m = m.assign(aberta=m["fim"].isna()).sort_values([*chave, "aberta", "fim", "partido_na_captura"]).drop_duplicates(chave, keep="last")
     m["datas_invertidas"] = m["fim"] < m["inicio"]
-    entrada = m.assign(evento="entrada", publico_em=fim_do_dia(m["inicio"]))
+    entrada = m.assign(evento="entrada", publico_em=fim_do_dia(_nao_antes_da_legislatura(m["inicio"], m["legislatura"])))
     saida = m[m["fim"].notna()].assign(evento="saida")
-    saida["publico_em"] = fim_do_dia(saida[["inicio", "fim"]].max(axis=1))
-    return pd.concat([entrada, saida], ignore_index=True)[MEMBROS_DE_ORGAO.nomes()]
+    saida["publico_em"] = fim_do_dia(_nao_antes_da_legislatura(saida[["inicio", "fim"]].max(axis=1), saida["legislatura"]))
+    # O mesmo evento em dois arquivos: fica o da legislatura mais antiga.
+    eventos = pd.concat([entrada, saida], ignore_index=True).sort_values("nova", kind="stable")
+    return eventos.drop_duplicates(list(MEMBROS_DE_ORGAO.chave))[MEMBROS_DE_ORGAO.nomes()]
 
 
 def membros_em(eventos: pd.DataFrame) -> pd.DataFrame:
@@ -481,7 +497,7 @@ def construir_orgaos(cadastro: pd.DataFrame, bruto_de_membros: pd.DataFrame, cap
             "no_cadastro": True,
         }
     )
-    dos_membros = pd.DataFrame({"id_orgao": _id_da_uri(bruto_de_membros["uriOrgao"]), "sigla": bruto_de_membros["siglaOrgao"], "nome": bruto_de_membros["nomeOrgao"], "inicio": canonico._instante(bruto_de_membros["dataInicio"])})
+    dos_membros = pd.DataFrame({"id_orgao": _id_da_uri(bruto_de_membros["uriOrgao"]), "sigla": bruto_de_membros["siglaOrgao"], "nome": bruto_de_membros["nomeOrgao"], "inicio": _nao_antes_da_legislatura(canonico._instante(bruto_de_membros["dataInicio"]), bruto_de_membros["legislatura"])})
     primeiro_membro = dos_membros.groupby("id_orgao")["inicio"].min()
     so_nos_membros = dos_membros[~dos_membros["id_orgao"].isin(do_cadastro["id_orgao"])].drop_duplicates("id_orgao")
     so_nos_membros = so_nos_membros.drop(columns="inicio").assign(no_cadastro=False).reindex(columns=do_cadastro.columns)
@@ -501,13 +517,14 @@ def construir_orgaos(cadastro: pd.DataFrame, bruto_de_membros: pd.DataFrame, cap
 # --------------------------------------------------------------------------
 
 
-def construir_frentes(bruto: pd.DataFrame, captura: pd.Timestamp) -> pd.DataFrame:
-    f = bruto[canonico._inteiro(bruto["idLegislatura"]).isin(fontes.LEGISLATURAS)]
+def construir_frentes(bruto: pd.DataFrame, captura: pd.Timestamp, legislaturas: list[int]) -> pd.DataFrame:
+    legislatura = canonico._inteiro(bruto["idLegislatura"])
+    f = bruto[legislatura.isin(legislaturas)]
     criada = canonico._instante(f["dataCriacao"])
     return pd.DataFrame(
         {
             "id_frente": canonico._inteiro(f["id"]),
-            "publico_em": fim_do_dia(criada),
+            "publico_em": fim_do_dia(_nao_antes_da_legislatura(criada, legislatura.loc[f.index])),
             "titulo": f["titulo"],
             "criada_em": criada,
             "legislatura": canonico._inteiro(f["idLegislatura"]),
@@ -520,7 +537,7 @@ def construir_frentes(bruto: pd.DataFrame, captura: pd.Timestamp) -> pd.DataFram
 
 def construir_membros_de_frente(bruto: pd.DataFrame, frentes: pd.DataFrame, exercicio_na_legislatura: pd.DataFrame) -> pd.DataFrame:
     m = pd.DataFrame({"id_frente": canonico._inteiro(bruto["id"]), "id_deputado": canonico._inteiro(bruto["deputado_.id"]), "titulo_na_captura": bruto["deputado_.titulo"]})
-    m = m[m["id_deputado"].notna()].merge(frentes[["id_frente", "criada_em", "ultimo_andamento_em", "legislatura"]], on="id_frente")
+    m = m[m["id_deputado"].notna()].merge(frentes[["id_frente", "publico_em", "criada_em", "ultimo_andamento_em", "legislatura"]], on="id_frente")
     m = m.merge(exercicio_na_legislatura, on=["id_deputado", "legislatura"], how="left")
     # "Coordenador" vem antes de "Membro" na ordem alfabética: no par repetido fica o coordenador.
     m = m.sort_values(["id_frente", "id_deputado", "titulo_na_captura"]).drop_duplicates(["id_frente", "id_deputado"])
@@ -529,7 +546,7 @@ def construir_membros_de_frente(bruto: pd.DataFrame, frentes: pd.DataFrame, exer
     m["motivo_da_data"] = "criação da frente"
     for motivo in ("primeiro exercício", "andamento da frente"):
         m.loc[(datas[motivo] == maior) & (maior > datas["criação da frente"]), "motivo_da_data"] = motivo
-    m["publico_em"] = fim_do_dia(maior)
+    m["publico_em"] = pd.concat([fim_do_dia(maior), m["publico_em"]], axis=1).max(axis=1)  # nunca antes da própria frente
     return m.rename(columns={"criada_em": "frente_criada_em"})[MEMBROS_DE_FRENTE.nomes()]
 
 
@@ -545,10 +562,11 @@ def construir(pasta_bruta: Path, base: dict[str, pd.DataFrame], *, incluir_prova
     `votacoes`, `resultados` e `registros_previos`). Por padrão nenhum arquivo
     anual de 2025 em diante é aberto e a saída só traz o desenvolvimento;
     `incluir_prova` é de uso exclusivo de `lab.lacre`. A pasta bruta precisa ter
-    a data da captura no nome.
+    a data da captura no nome, e `fontes.definir_captura` tem de estar nela.
     """
     pasta = Path(pasta_bruta)
     captura = data_da_captura(pasta)
+    fontes.conferir_captura(pasta.name)
 
     encerramento = _primeiro_encerramento(pasta, base, incluir_prova=incluir_prova, incluir_posterior=incluir_posterior)
     bruto = _ler_por_ano(pasta, "proposicoes", _COLUNAS_DE_PROPOSICAO, anos_de_proposicao(incluir_prova, incluir_posterior=incluir_posterior))
@@ -561,8 +579,10 @@ def construir(pasta_bruta: Path, base: dict[str, pd.DataFrame], *, incluir_prova
     del bruto
 
     # O histórico vem de um arquivo só e é lido inteiro, não o de `base`: um primeiro
-    # exercício em 2025 prova que a assinatura em projeto de 2019 é tardia.
-    mandato = canonico.construir_eventos_de_mandato(pasta / "deputados-historico.jsonl")
+    # exercício em 2025 prova que a assinatura em projeto de 2019 é tardia. De 2027 em
+    # diante só com o lado posterior: a posse de quem já assinava em 2024 não pode
+    # tirar a assinatura do desenvolvimento.
+    mandato = canonico.construir_eventos_de_mandato(pasta / "deputados-historico.jsonl", incluir_posterior=incluir_posterior)
     mandato = mandato[mandato["situacao"].fillna("") == "Exercício"]
     primeiro_exercicio = mandato.groupby("id_deputado")["quando"].min()
     na_legislatura = mandato.groupby(["id_deputado", "legislatura"], as_index=False)["quando"].min().rename(columns={"quando": "primeiro_exercicio"})
@@ -570,8 +590,8 @@ def construir(pasta_bruta: Path, base: dict[str, pd.DataFrame], *, incluir_prova
 
     autores = _ler_por_ano(pasta, "proposicoesAutores", ["idProposicao", "idDeputadoAutor", "tipoAutor", "nomeAutor", "siglaPartidoAutor", "siglaUFAutor", "ordemAssinatura", "proponente"], anos_com_linha)
     temas = _ler_por_ano(pasta, "proposicoesTemas", ["uriProposicao", "codTema", "tema", "relevancia"], anos_com_linha)
-    bruto_de_membros = _membros_de_orgao_brutos(pasta)
-    frentes = construir_frentes(canonico.ler_csv(pasta / "frentes.csv"), captura)
+    bruto_de_membros = _membros_de_orgao_brutos(pasta, incluir_posterior=incluir_posterior)
+    frentes = construir_frentes(canonico.ler_csv(pasta / "frentes.csv"), captura, canonico.legislaturas_de_leitura(incluir_posterior=incluir_posterior))
 
     tabelas = {
         "proposicoes": proposicoes,

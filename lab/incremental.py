@@ -27,6 +27,11 @@ fonte (404 em janeiro). Isso não derruba a captura: a ausência fica escrita no
 manifesto, em `ausentes_na_fonte`, e a captura seguinte tenta de novo. Arquivo
 que já tinha sido baixado e some continua sendo erro.
 
+Na segunda fonte (páginas do portal), sessão que continua sem a votação que os
+arquivos registram vira linha de erro e aviso, e a captura segue: um caso
+permanente não pode parar o livro. Acima de
+`segunda_fonte.LIMITE_DE_SESSOES_SEM_VOTACAO` sessões assim, a captura falha.
+
 O manifesto diz, por arquivo, se ele foi baixado ou reaproveitado e de qual
 captura. `capturado_em` de um arquivo reaproveitado continua sendo o do
 download original.
@@ -347,6 +352,26 @@ def coletar(
     return manifesto
 
 
+def votacoes_na_captura_anterior(captura: str, pasta_bruta: Path, pasta_manifestos: Path) -> dict[int, int]:
+    """{evento: votações} que a segunda fonte trazia na captura anterior mais recente que a tem.
+
+    Em máquina que não guarda o bruto anterior, sobra o que o manifesto diz: só as
+    sessões que os arquivos não conhecem, que são as que nada mais confere.
+    """
+    from . import segunda_fonte
+
+    for manifesto in reversed(ler_manifestos(pasta_manifestos)):
+        meta = manifesto["arquivos"].get(segunda_fonte.ARQUIVO)
+        if manifesto["captura"] >= captura or meta is None:
+            continue
+        local = Path(pasta_bruta) / manifesto["captura"] / segunda_fonte.ARQUIVO
+        if local.exists():
+            return segunda_fonte.votacoes_por_sessao(local)
+        if "sessoes_so_do_portal" in meta:
+            return {int(e): n for e, n in meta["sessoes_so_do_portal"].items()}
+    return {}
+
+
 def capturar(
     captura: str,
     ids_de_deputados: Callable[[Path], list[int]],
@@ -360,7 +385,8 @@ def capturar(
 
     Se a captura já tem manifesto (execução interrompida, ou a primeira de
     todas), não coleta de novo: confere o bruto local e só registra.
-    Exige `fontes.definir_captura(captura)` antes.
+    Exige `fontes.definir_captura(captura)` antes. O resumo traz, em
+    `segunda_fonte`, a entrada dela no manifesto, com os avisos da coleta.
     """
     fontes.conferir_captura(captura)
     manifesto = Path(pasta_manifestos) / f"captura-{captura}.json"
@@ -377,10 +403,18 @@ def capturar(
 
     if segunda_fonte.ARQUIVO not in conteudo["arquivos"]:
         bruto = Path(pasta_bruta) / captura
-        coletar_segunda = segunda or (lambda pasta: segunda_fonte.coletar(pasta, segunda_fonte.eventos_a_coletar(pasta, incluir_prova=True, incluir_posterior=True)))
+        coletar_segunda = segunda or (
+            lambda pasta: segunda_fonte.coletar(
+                pasta,
+                segunda_fonte.eventos_a_coletar(pasta, incluir_prova=True, incluir_posterior=True),
+                tolerar=segunda_fonte.LIMITE_DE_SESSOES_SEM_VOTACAO,
+                anteriores=votacoes_na_captura_anterior(captura, pasta_bruta, pasta_manifestos),
+            )
+        )
         conteudo["arquivos"][segunda_fonte.ARQUIVO] = coletar_segunda(bruto)
         conteudo["arquivos"] = dict(sorted(conteudo["arquivos"].items()))
         manifesto.write_text(json.dumps(conteudo, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     desenvolvimento, prova, posterior = lacre.tabelas_para_auditoria_estrutural(Path(pasta_bruta) / captura)
     instante, _ = registro.instante_da_captura(conteudo)
-    return registro.registrar(captura, instante, desenvolvimento, prova, posterior, pasta_registro)
+    resumo = registro.registrar(captura, instante, desenvolvimento, prova, posterior, pasta_registro)
+    return {**resumo, "segunda_fonte": conteudo["arquivos"][segunda_fonte.ARQUIVO]}

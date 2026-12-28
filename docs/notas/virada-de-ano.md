@@ -1,6 +1,6 @@
 # Virada de ano: 2027, legislatura 58 e fim do período lacrado
 
-Data: 28/12/2026. Parte do commit `b213fc1`. Fecha, no código, a pendência D-045 e os achados 5 e 6 da revisão 3. Testes: `testes/test_virada_de_ano.py`.
+Data: 28/12/2026. Parte do commit `b213fc1`. Fecha, no código, a pendência D-045 e os achados 5 e 6 da revisão 3. Testes: `testes/test_virada_de_ano.py`. A seção 7 registra o que mudou depois da revisão 4 e prevalece sobre as anteriores.
 
 ## 1. Situação
 
@@ -84,7 +84,7 @@ Ensaiado com os arquivos reais de 28/12/2026, fingindo que a fonte ainda não ti
 **01/02/2027**
 
 1. Legislaturas 56, 57 e 58. O catálogo passa a pedir `orgaosDeputados-L58.csv`, que pode faltar.
-2. Entram eventos de mandato, frentes e membros de órgão da 58ª.
+2. Entram eventos de mandato, frentes e membros de órgão da 58ª, só no lado posterior (seção 7).
 3. O histórico dos deputados da 57ª e da 58ª é baixado todo dia por 60 dias.
 4. No ensaio, sem dado novo: zero unidades alteradas.
 
@@ -97,3 +97,35 @@ Ensaiado com os arquivos reais de 28/12/2026, fingindo que a fonte ainda não ti
 - **Conteúdo do desenvolvimento e do posterior tem colunas de retrato** (situação, último despacho). Um projeto de 2023 que mude no registro leva para o repositório o andamento dele em 2025–2026. Já era assim (D-054) e não foi alterado; merece decisão, à luz da D-047.
 - **Textos que ficaram velhos,** fora do meu alcance: `docs/notas/lacuna-3-registro.md` (tabela da seção 2 e item 7 da lista final), a D-045 em `docs/decisoes.md` e a descrição de `frentes` no dicionário, que cita só as legislaturas 56 e 57 e não pôde mudar por causa do critério de aceite.
 - **Relatório da base.** `python -m lab base` em captura de 2027 mede só desenvolvimento e prova; do posterior mostra a contagem de votações e não grava tabela em disco.
+
+## 7. Depois da revisão 4 (achados 2, 6 e 7)
+
+### A legislatura 58 não altera mais o desenvolvimento nem a prova
+
+O filtro da D-058 só cobria eventos de mandato. A regra agora é uma, com uma segunda para o lado posterior:
+
+1. **Quem monta o desenvolvimento ou a prova não lê o que é de 2027 em diante.** Já valia para os arquivos anuais (`canonico.anos_de_leitura`). Passa a valer para as fontes que não são divididas por ano: arquivo de membros de órgão, frentes e histórico de mandato (`canonico.legislaturas_de_leitura` e o corte por data em `construir_eventos_de_mandato`). Não importa a data que a fonte escreve na linha.
+2. **No lado posterior, linha da legislatura nova com data anterior a ela vale a partir do início dela.** A data da fonte continua na coluna própria (`inicio`, `criada_em`). Evento que também está no arquivo de uma legislatura anterior fica com a versão antiga.
+
+| Caminho apontado | Por que fecha |
+| --- | --- |
+| (a) membro de órgão da 58ª com início antigo | o arquivo `L58` não é aberto; no posterior, a entrada vale a partir de 01/02/2027 |
+| (b) frente da 58ª com criação antiga | a linha não é lida, nem a lista de integrantes dela; no posterior, idem |
+| (c) autor que só assume em 2027 | a posse não é lida, e a assinatura fica onde estava |
+| (d) sigla que nasce em 2027 | os partidos conhecidos saem só dos eventos e votos dos lados pedidos. Isso também tira 2025–2026 da classificação do desenvolvimento |
+
+A data também conta, e não só a legislatura: suplente que assume em janeiro de 2027, ainda na 57ª, cairia no caso (c).
+
+### Estado da captura
+
+`canonico.construir` e `legislativo.construir` chamam `fontes.conferir_captura` no começo. `abrir_prova` passa por `canonico.construir`. Antes de abrir a prova em uma captura de 2027 é preciso chamar `fontes.definir_captura`.
+
+### Testes
+
+Cada uma das 11 regras que podiam ser desligadas sem ninguém notar tem teste, e a que travava na rede (`conferir_captura` em `incremental.capturar`) falha na hora.
+
+### O que continua em aberto
+
+- **Assinatura acrescentada em 2027 a projeto antigo.** Se um deputado que nunca exerceu mandato na 56ª nem na 57ª assumir em 2027 e pedir coautoria em projeto de até 2024, a assinatura entra no desenvolvimento com a data do projeto. Antes a posse a adiava, mas a mesma regra apagava a assinatura de quem já estava lá (há 1.895, de 88 pessoas). Uma captura sozinha não separa os dois casos. O livro de capturas separa: o grupo de proposições dela aparece como alterado, e o modo estrito passa a datá-lo do dia da captura.
+- **Correção da própria fonte.** Fim de participação lançado no arquivo da 57ª, andamento novo no diário de uma frente antiga ou data de órgão alterada no cadastro continuam mudando as tabelas. Não vêm marcados como da legislatura nova.
+- **`construir(incluir_posterior=True)` sozinho** lê tudo, e as linhas antigas dele podem diferir. O desenvolvimento é sempre o da construção padrão.

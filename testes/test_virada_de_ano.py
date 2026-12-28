@@ -10,6 +10,7 @@ import pytest
 import test_legislativo as tl
 from conftest import _csv, _votacao, _voto
 from test_incremental import CADASTRO, LEGISLATURAS, _segunda_fonte_vazia
+from test_segunda_fonte import SESSAO_VAZIA, pagina_do_painel, pagina_do_portal
 
 from lab import __main__ as principal
 from lab import canonico, coleta, contratos, fontes, incremental, lacre, legislativo, registro, tempo
@@ -57,11 +58,29 @@ def test_so_o_ano_e_a_legislatura_novos_podem_faltar():
     assert not fontes.pode_faltar("votacoes-2027.csv")
 
 
-def test_estado_de_outra_captura_e_recusado(tmp_path):
+def _sem_rede(*_, **__):
+    raise AssertionError("tentou a rede")
+
+
+def test_estado_de_outra_captura_e_recusado(tmp_path, monkeypatch):
     with pytest.raises(RuntimeError, match="definir_captura"):
         lacre.tabelas_para_auditoria_estrutural(tmp_path / JANEIRO)
+    # sem a conferência, a captura seguiria para o download: aqui ele falha na hora, em vez de esperar a rede
+    monkeypatch.setattr(coleta, "baixar", _sem_rede)
     with pytest.raises(RuntimeError, match="definir_captura"):
-        incremental.capturar(JANEIRO, lambda _: [], tmp_path, tmp_path, tmp_path)
+        incremental.capturar(JANEIRO, lambda _: [], tmp_path, tmp_path, tmp_path, segunda=_sem_rede, tamanho=_sem_rede, baixar=_sem_rede, catalogo=[("deputados.csv", "https://exemplo/deputados.csv")])
+
+
+def test_construcao_recusa_o_estado_de_outra_captura(bruto_2027, monkeypatch):
+    monkeypatch.setattr(lacre, "commit_congelado", lambda raiz: "0" * 40)
+    base = canonico.construir(bruto_2027)
+    entradas = (lambda: canonico.construir(bruto_2027, incluir_posterior=True), lambda: lacre.abrir_prova(bruto_2027), lambda: legislativo.construir(bruto_2027, base))
+    fontes.definir_captura(REFERENCIA)  # sem a conferência, as votações de 2027 sumiriam em silêncio
+    for entrada in entradas:
+        with pytest.raises(RuntimeError, match="definir_captura"):
+            entrada()
+    with pytest.raises(ValueError, match="AAAA-MM-DD"):
+        canonico.construir(bruto_2027.parent)
 
 
 def test_download_distingue_arquivo_que_nao_existe(tmp_path, monkeypatch):
@@ -146,6 +165,28 @@ def test_ano_novo_nao_altera_desenvolvimento_nem_prova(bruto):
     assert depois[2]["objetos_possiveis"]["conhecido_em"].item() == pd.Timestamp("2025-01-10 10:00:00")
 
 
+def test_abrir_prova_nao_le_2027(bruto_2027, monkeypatch):
+    monkeypatch.setattr(lacre, "commit_congelado", lambda raiz: "0" * 40)
+    _legislatura_58(bruto_2027)
+    prova_da_auditoria = lacre.tabelas_para_auditoria_estrutural(bruto_2027)[1]
+    abertos = []
+    ler = canonico.ler_csv
+    monkeypatch.setattr(canonico, "ler_csv", lambda caminho, colunas=None: abertos.append(caminho.name) or ler(caminho, colunas))
+    tabelas = lacre.abrir_prova(bruto_2027)
+    assert "votacoes-2025.csv" in abertos and not [n for n in abertos if "2027" in n or "L58" in n]
+    _, prova, posterior = canonico.separar(tabelas)
+    assert _ids(prova) == {"100-9"}
+    assert posterior["votacoes"].empty and posterior["eventos_de_mandato"].empty and posterior["proposicoes"].empty
+    pd.testing.assert_frame_equal(registro.impressoes(prova), registro.impressoes(prova_da_auditoria))
+
+
+def test_o_primeiro_instante_de_2027_e_posterior_nas_duas_regras():
+    instantes = {"2024-12-31T23:59:59": "desenvolvimento", "2025-01-01T00:00:00": "prova", "2026-12-31T23:59:59": "prova", "2027-01-01T00:00:00": "posterior"}
+    textos = pd.Series(list(instantes))
+    assert list(canonico.lado_de(textos)) == list(canonico.lado_de(pd.to_datetime(textos))) == list(instantes.values())
+    assert list(canonico.lado_de(textos.str[:10])) == [contratos.lado(d[:10]) for d in instantes] == list(instantes.values())
+
+
 def test_o_que_ja_esta_em_lado_anterior_nao_se_repete_no_posterior(bruto):
     # pedido de coautoria de 2027 em projeto de 2024: só a construção completa o enxerga, e adia o coautor para 2027
     _arquivos_de_2027(bruto)
@@ -176,6 +217,114 @@ def test_segunda_fonte_segue_os_tres_lados(tmp_path):
     for pedido, esperado in (({}, [1]), ({"incluir_prova": True}, [1, 2]), ({"incluir_posterior": True}, [1, 3]), ({"incluir_prova": True, "incluir_posterior": True}, [1, 2, 3])):
         assert sf.eventos_a_coletar(tmp_path, **pedido) == esperado
         assert [l["evento"] for l in sf.ler_jsonl(arquivo, **pedido)] == esperado
+
+
+# --- legislatura 58 ---------------------------------------------------------
+
+
+def _acrescentar(caminho, linhas) -> None:
+    """Põe linhas no fim de um CSV; cria o arquivo se ele não existe."""
+    antes = pd.read_csv(caminho, sep=";", dtype=str, encoding="utf-8-sig").to_dict("records") if caminho.exists() else []
+    tl._csv(caminho, [*antes, *linhas])
+
+
+def _acrescentar_historico(pasta, deputado, *eventos) -> None:
+    with open(pasta / "deputados-historico.jsonl", "a", encoding="utf-8") as f:
+        f.write(json.dumps({"id": deputado, "historico": list(eventos)}, ensure_ascii=False) + "\n")
+
+
+def _exercicio(quando, legislatura, partido="PT", descricao="Posse"):
+    return {"dataHora": quando, "idLegislatura": legislatura, "situacao": "Exercício", "condicaoEleitoral": "Titular", "siglaPartido": partido, "siglaUf": "SP", "descricaoStatus": descricao}
+
+
+def _membros_da_58(pasta) -> None:
+    """Uma entrada só da 58ª datada de 2024, uma já conhecida com outro fim, e um órgão que só existe nela."""
+    tl._csv(pasta / "orgaosDeputados-L58.csv", [
+        tl._membro(1, "CCJC", 2, "2024-02-01"), tl._membro(1, "CCJC", 1, "2023-03-10", "2024-02-02"), tl._membro(1, "CCJC", 3, "2023-03-10", "2024-06-01"), tl._membro(77, "NOVO", 1, "2024-02-01"),
+    ])  # fmt: skip
+
+
+def _frente_da_58(pasta) -> None:
+    _acrescentar(pasta / "frentes.csv", [{"id": "99", "titulo": "Frente 99", "dataCriacao": "2024-02-01", "idLegislatura": "58", "situacao": "", "coordenador_id": "1"}])
+    _acrescentar(pasta / "frentesDeputados.csv", [{"id": "99", "deputado_.id": "1", "deputado_.titulo": "Membro"}])
+
+
+def _autor_que_assume_em_2027(pasta) -> None:
+    _acrescentar_historico(pasta, 9, _exercicio("2027-02-01T10:00", 58))
+    # suplente que assume em janeiro, ainda na 57ª: a data é que é posterior, e não a legislatura
+    _acrescentar_historico(pasta, 8, _exercicio("2027-01-04T10:00", 57))
+
+
+def _sigla_que_nasce_em_2027(pasta) -> None:
+    _acrescentar_historico(pasta, 7, _exercicio("2027-02-01T10:00", 58, "Bloco Novo..."))
+
+
+CAMINHOS_DA_58 = (_membros_da_58, _frente_da_58, _autor_que_assume_em_2027, _sigla_que_nasce_em_2027)
+
+
+def _legislatura_58(pasta) -> None:
+    for caminho in CAMINHOS_DA_58:
+        caminho(pasta)
+
+
+def _assinaturas_sem_exercicio(pasta) -> None:
+    """Desde a captura de referência: quem assina projeto de 2024 e está na frente de 2023 sem exercício registrado."""
+    _acrescentar(pasta / "proposicoesAutores-2024.csv", [tl._autor(100, 3, 9), tl._autor(100, 4, 8)])
+    _acrescentar(pasta / "frentesDeputados.csv", [{"id": "10", "deputado_.id": "8", "deputado_.titulo": "Membro"}])
+
+
+@pytest.mark.parametrize("caminho", [*CAMINHOS_DA_58, _legislatura_58], ids=lambda c: c.__name__.strip("_"))
+def test_legislatura_58_nao_altera_desenvolvimento_nem_prova(bruto, caminho):
+    _assinaturas_sem_exercicio(bruto)
+    antes = lacre.tabelas_para_auditoria_estrutural(bruto)
+    assert {8, 9} <= set(antes[0]["autores_de_proposicao"]["id_deputado"]) and 8 in set(antes[0]["membros_de_frente"]["id_deputado"])
+    _arquivos_de_2027(bruto)
+    caminho(bruto)
+    pasta = bruto.rename(bruto.parent / FEVEREIRO)
+    fontes.definir_captura(FEVEREIRO)
+    depois = lacre.tabelas_para_auditoria_estrutural(pasta)
+    for lado in (0, 1):
+        for contrato in contratos.TABELAS:  # a tabela inteira, com as colunas de auditoria
+            if contrato.nome != "temas_de_proposicao":  # vale pela data da captura
+                pd.testing.assert_frame_equal(antes[lado][contrato.nome], depois[lado][contrato.nome], obj=contrato.nome)
+    visoes = [tempo.Base(t[0]).visao("100-1", "H1") for t in (antes, depois)]
+    for nome in ("membros_de_orgao", "frentes", "membros_de_frente", "autores_de_proposicao", "orientacao_por_partido"):
+        pd.testing.assert_frame_equal(*(v.tabela(nome) for v in visoes), obj=nome)
+
+
+def test_o_que_a_legislatura_58_trouxe_so_e_publico_a_partir_dela(bruto):
+    _legislatura_58(bruto)
+    pasta = bruto.rename(bruto.parent / FEVEREIRO)
+    fontes.definir_captura(FEVEREIRO)
+    posterior = lacre.tabelas_para_auditoria_estrutural(pasta)[2]
+    inicio = pd.Timestamp("2027-02-01 23:59:59")
+    membros = posterior["membros_de_orgao"]
+    # entra a linha nova e a saída que só o arquivo novo conta; o que já existia não se repete
+    assert set(zip(membros["id_orgao"], membros["id_deputado"], membros["evento"])) == {(1, 2, "entrada"), (77, 1, "entrada"), (1, 1, "saida")}
+    orgao = posterior["orgaos"].set_index("id_orgao").loc[77]
+    assert set(membros["publico_em"]) == {inicio} and orgao["publico_em"] == inicio
+    assert membros.loc[membros["id_deputado"] == 2, "inicio"].item() == pd.Timestamp("2024-02-01")  # a data da fonte continua lá
+    for nome in ("frentes", "membros_de_frente"):
+        assert list(posterior[nome]["id_frente"]) == [99] and (posterior[nome]["publico_em"] == inicio).all(), nome
+
+
+def test_registro_de_inicio_da_58_datado_de_janeiro_fica_fora(bruto):
+    _acrescentar_historico(bruto, 5, _exercicio("2027-01-15T00:00", 58, descricao="Nome no início da legislatura / Partido no início da legislatura"), _exercicio("2027-01-20T00:00", 58, descricao="Alteração de partido"), _exercicio("2027-02-01T00:00", 58, descricao="Partido no início da legislatura"))
+    fontes.definir_captura(FEVEREIRO)
+    arquivo = bruto / "deputados-historico.jsonl"
+    with pytest.warns(UserWarning, match="1 evento"):
+        eventos = canonico.construir_eventos_de_mandato(arquivo, incluir_posterior=True)
+    assert list(eventos.loc[eventos["id_deputado"] == 5, "quando"]) == [pd.Timestamp("2027-01-20"), pd.Timestamp("2027-02-01")]
+    assert 5 not in set(canonico.construir_eventos_de_mandato(arquivo)["id_deputado"])
+
+
+def test_falta_de_membros_da_57_e_erro_na_leitura(bruto):
+    pasta = bruto.rename(bruto.parent / FEVEREIRO)
+    fontes.definir_captura(FEVEREIRO)
+    canonico.construir(pasta, incluir_posterior=True)  # sem o arquivo da 58ª, segue
+    (pasta / "orgaosDeputados-L57.csv").unlink()
+    with pytest.raises(FileNotFoundError, match="L57"):
+        canonico.construir(pasta)
 
 
 # --- captura inteira --------------------------------------------------------
@@ -321,3 +470,145 @@ def test_arquivo_de_2027_so_com_cabecalho_e_lido(bruto_2027):
         arquivo.write_text(arquivo.read_text(encoding="utf-8-sig").splitlines()[0] + "\n", encoding="utf-8-sig")
     dev, prova, posterior = lacre.tabelas_para_auditoria_estrutural(bruto_2027)
     assert posterior["votacoes"].empty and len(prova["votacoes"]) == 1 and len(dev["votacoes"]) == 4
+
+
+# --- linha de comando -------------------------------------------------------
+
+
+@pytest.fixture()
+def projeto(bruto, tmp_path, monkeypatch):
+    """`python -m lab base` em um projeto vazio, com a coleta simulada. Devolve o que foi pedido à fonte."""
+    destino = tmp_path / "projeto"
+    (destino / "docs").mkdir(parents=True)
+    (destino / "dados/bruto").mkdir(parents=True)
+    monkeypatch.chdir(destino)
+
+    class Projeto:
+        pasta, pedidos, periodo = destino, [], None
+        segunda = {"votacoes": 0, "paginas_com_erro": 0, "respostas_instaveis": 0, "paginas_refeitas": 0}
+
+        def usar(self, captura):
+            self.bruto = bruto.rename(destino / "dados/bruto" / captura)
+            return self.bruto
+
+        def manifesto(self, captura, **campos):
+            pasta = destino / "manifestos"
+            pasta.mkdir(exist_ok=True)
+            (pasta / f"captura-{captura}.json").write_text(json.dumps({"captura": captura, "arquivos": {}, **campos}), encoding="utf-8")
+
+    p = Projeto()
+    meta = lambda arquivo: {"url": "teste", "capturado_em": "2026-12-28T12:00:00Z", "bytes": arquivo.stat().st_size, "sha256": coleta.sha256_do_arquivo(arquivo)}
+
+    def coletar_arquivos(pasta, itens):
+        p.pedidos, p.periodo = [nome for nome, _ in itens], (fontes.ANO_FINAL, fontes.LEGISLATURAS)
+        return {nome: meta(pasta / nome) for nome in p.pedidos if (pasta / nome).exists()}
+
+    monkeypatch.setattr(coleta, "coletar_arquivos", coletar_arquivos)
+    monkeypatch.setattr(coleta, "coletar_historicos", lambda ids, arquivo: meta(arquivo))
+    monkeypatch.setattr(coleta, "baixar", _sem_rede)
+    monkeypatch.setattr(principal, "ids_de_deputados", lambda pasta: [1, 2, 3, 4])
+    monkeypatch.setattr(sf, "eventos_a_coletar", lambda pasta, **_: [])
+    monkeypatch.setattr(sf, "coletar", lambda pasta, eventos, **_: {**meta(pasta / sf.ARQUIVO), **p.segunda})
+    for modulo, nomes in ((principal.graficos, ("cobertura_da_orientacao", "composicao_dos_votos", "concordancia_com_orientacao")), (principal.relatorio, ("relatorio_da_base", "dicionario"))):
+        for nome in nomes:
+            monkeypatch.setattr(modulo, nome, lambda *_: "")
+    return p
+
+
+def _executar_base(captura) -> None:
+    """A base sintética tem defeito de propósito e passa do limite de reconciliação: a parada 1 (saída 3) vem no fim de tudo."""
+    with pytest.raises(SystemExit) as saida:
+        principal.base(captura)
+    assert saida.value.code == 3
+
+
+def test_base_nao_grava_a_prova_em_disco(projeto):
+    projeto.usar(REFERENCIA)
+    antiga = projeto.pasta / "dados/canonico" / REFERENCIA / "prova"
+    antiga.mkdir(parents=True)
+    (antiga / "votos.parquet").write_bytes(b"sobra de versao antiga")
+    _executar_base(REFERENCIA)
+    # em qualquer pasta e com qualquer nome: fora do bruto só há tabela de desenvolvimento
+    gravados = [c for c in projeto.pasta.rglob("*.parquet")]
+    assert {c.parent for c in gravados} == {projeto.pasta / "dados/canonico" / REFERENCIA / "desenvolvimento"}
+    assert {c.stem for c in gravados} == {c.nome for c in contratos.TABELAS}
+    for arquivo in gravados:
+        tabela = pd.read_parquet(arquivo)
+        assert (canonico.lado_de(tabela[contratos.POR_NOME[arquivo.stem].lado_do_lacre]) == "desenvolvimento").all(), arquivo.stem
+    bruto_e_tabelas = {*projeto.bruto.rglob("*"), *gravados}
+    outros = {str(c.relative_to(projeto.pasta)) for c in projeto.pasta.rglob("*") if c.is_file()} - {str(c.relative_to(projeto.pasta)) for c in bruto_e_tabelas}
+    assert outros == {f"manifestos/captura-{REFERENCIA}.json", "relatorios/base.json", "docs/base.md", "docs/dicionario-de-dados.md"}
+
+
+def test_base_ajusta_anos_e_legislaturas_antes_de_baixar(projeto):
+    _arquivos_de_2027(projeto.usar(FEVEREIRO))
+    _executar_base(FEVEREIRO)
+    assert projeto.periodo == (2027, (56, 57, 58))
+    assert {"votacoes-2027.csv", "orgaosDeputados-L58.csv"} <= set(projeto.pedidos)
+
+
+def test_base_nao_busca_o_que_nao_existia_no_dia_da_captura(projeto):
+    projeto.usar(FEVEREIRO)
+    projeto.manifesto(FEVEREIRO, ausentes_na_fonte={"votacoes-2027.csv": {}, "orgaosDeputados-L58.csv": {}})
+    _executar_base(FEVEREIRO)
+    assert "eventos-2027.csv" in projeto.pedidos and not {"votacoes-2027.csv", "orgaosDeputados-L58.csv"} & set(projeto.pedidos)
+
+
+def _instavel(*_, **__):
+    raise sf.ColetaInstavel("evento 20")
+
+
+def test_coleta_instavel_e_fonte_mudada_tem_saidas_diferentes(projeto, monkeypatch):
+    pasta = projeto.usar(REFERENCIA)
+
+    def saida(comando=principal.base):
+        with pytest.raises(SystemExit) as fim:
+            comando(REFERENCIA)
+        return fim.value.code
+
+    diferente = {"bytes": 0, "sha256": "outro"}
+    projeto.manifesto(REFERENCIA, arquivos={sf.ARQUIVO: diferente})
+    # difere do manifesto e a coleta foi firme: a fonte mudou, e o arquivo fica
+    assert saida() == 2 and (pasta / sf.ARQUIVO).exists()
+    # difere e houve resposta instável: a culpa é do portal, e o arquivo sai para ser refeito
+    projeto.segunda = {**projeto.segunda, "respostas_instaveis": 1}
+    assert saida() == 4 and not (pasta / sf.ARQUIVO).exists()
+    # instável, mas o que difere é outro arquivo: a fonte mudou
+    (pasta / sf.ARQUIVO).write_text("", encoding="utf-8")
+    projeto.manifesto(REFERENCIA, arquivos={"votacoes-2024.csv": diferente})
+    assert saida() == 2 and (pasta / sf.ARQUIVO).exists()
+    # a coleta nem terminou
+    monkeypatch.setattr(sf, "coletar", _instavel)
+    assert saida() == 4
+    monkeypatch.setattr(incremental, "capturar", _instavel)
+    assert saida(principal.capturar) == 4
+
+
+# --- segunda fonte ----------------------------------------------------------
+
+
+def test_placar_no_texto_basta_para_esperar_votacao_da_sessao(tmp_path, monkeypatch):
+    """Votação sem voto nos arquivos, mas com placar no texto: página vazia não pode ser aceita."""
+    pd.DataFrame([("7", "2024-06-25T09:00:00")], columns=["id", "dataHoraInicio"]).to_csv(tmp_path / "eventos-2024.csv", sep=";", index=False)
+    pd.DataFrame([("a", "2024-06-25", "PLEN", "7", "Aprovado. Sim: 300; não: 100; total: 400.")], columns=["id", "data", "siglaOrgao", "idEvento", "descricao"]).to_csv(tmp_path / "votacoes-2024.csv", sep=";", index=False)
+    pd.DataFrame({"idVotacao": ["de outra"]}).to_csv(tmp_path / "votacoesVotos-2024.csv", sep=";", index=False)
+
+    def baixar(url, destino, aceitar=None):
+        destino.parent.mkdir(parents=True, exist_ok=True)
+        destino.write_text(SESSAO_VAZIA, encoding="utf-8")
+
+    monkeypatch.setattr(sf.coleta, "baixar", baixar)
+    monkeypatch.setattr(sf.time, "sleep", lambda s: None)
+    with pytest.raises(sf.ColetaInstavel, match="evento 7"):
+        sf.coletar(tmp_path, [7])
+    assert not (tmp_path / sf.ARQUIVO).exists()
+
+
+@pytest.mark.parametrize("sistema, pagina", [("portal", pagina_do_portal()), ("painel", pagina_do_painel())], ids=["portal", "painel"])
+def test_pagina_de_votacao_cortada_nao_e_aceita(sistema, pagina):
+    assert sf.situacao_da_votacao(pagina, sistema) == "boa"
+    # cortada no meio da lista de votantes: tem tudo que se reconhece, menos o fim
+    cortada = pagina[: pagina.index("Sicrano")]
+    assert "votação" in cortada.lower() and "Fulano" in cortada
+    assert sf.situacao_da_votacao(cortada, sistema) == "instável"
+    assert sf.situacao_da_votacao(pagina.replace("</html>", ""), sistema) == "instável"

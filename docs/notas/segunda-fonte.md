@@ -307,6 +307,8 @@ As integrações das etapas anteriores já estão no repositório. Falta disting
              # A Câmara regenera os arquivos todo dia. Se algum mudou, esta captura não pode
 ```
 
+Este é o patch da D-059. A quarta revisão mudou depois as mensagens e o que cada comando tolera: ver "Mudanças da quarta revisão", na seção 10.
+
 Simulei os três casos sem rede: falha da coleta e resposta que não se firma saem com 4; arquivo diferente sem instabilidade sai com 2.
 
 Dois efeitos a lembrar:
@@ -320,20 +322,23 @@ Dois efeitos a lembrar:
 - **Tempo:** a primeira varredura levou cerca de 15 minutos; a ampliação, mais 10. Do cache, 17 segundos.
 - **Determinismo:** o sha256 só depende do conteúdo extraído. Três páginas baixadas de novo vieram idênticas byte a byte.
 - **11 páginas sem votação**, 9 delas de 2019–2024: são eleições, em que o painel não mostra resultado.
+- **Pedidos a mais desde a quarta revisão:** a confirmação das páginas vazias pede de novo cerca de 1.614 sessões. Uma captura nova passa de 5.812 para cerca de 7.440 pedidos.
 - **Captura nova:** hoje cada captura baixa tudo outra vez. Copiar o cache das sessões antigas economiza quase todo o tempo, mas deixa de ver retificações nelas.
 
 ### Respostas instáveis do portal
 
 Em uma máquina limpa, o portal respondeu "vazia" para o evento 85597, que tem 5 votações. O coletor aceitou, e o arquivo saiu com 3.315 linhas em vez de 3.320. Agora nenhuma página entra no cache sem conferência.
 
-**O que é uma página vazia íntegra.** Vai até `</html>`, não tem a lista de votações e traz uma única caixa de mensagem, com o texto "Não existem votações.". As 1.614 páginas vazias do cache são assim, e são idênticas byte a byte. Por isso há um segundo critério: vazia diferente das outras vazias da mesma coleta é pedida de novo.
+**O que é uma página vazia íntegra.** Vai até `</html>`, não tem a lista de votações e traz uma única caixa de mensagem, com o texto "Não existem votações.". As 1.614 páginas vazias do cache são assim, e são idênticas byte a byte. Por isso a página vazia não basta por si: ela só vale confirmada por outra resposta.
 
 | Página | Quando é aceita | Se não se firmar em 5 respostas |
 | --- | --- | --- |
-| Sessão com votação nominal nos arquivos | Só com votação nominal na lista | A coleta falha, nomeia os eventos e não grava o arquivo |
-| Sessão sem votação nominal nos arquivos | Vazia íntegra, de primeira | Linha com erro "resposta instável" |
-| Votação listada pela sessão | Só inteira e com a tabela de votos | Falha, se os arquivos têm votação nominal na sessão; senão, linha "resposta instável" |
-| Eleição listada pela sessão | Também sem resultado, se duas respostas seguidas forem idênticas | Linha "resposta instável" |
+| Qualquer sessão com lista | Só se o número e a data da página são os da sessão pedida | Nunca entra: vale a linha seguinte, conforme a sessão |
+| Sessão com votação nominal nos arquivos | Só com votação nominal na lista | `base`: a coleta falha, nomeia os eventos e não grava o arquivo. `capturar`: linha com erro "sessão sem a votação esperada", até 5 sessões |
+| Sessão com menos votações que os arquivos ou que a captura anterior | Quando a lista chega ao mínimo | Entra a resposta mais completa, com um aviso que traz os números |
+| Sessão sem votação nominal nos arquivos | Vazia íntegra, confirmada por outra resposta | Linha com erro "resposta instável" |
+| Votação listada pela sessão | Só inteira e com a tabela de votos | `base`: falha, se os arquivos têm votação nominal na sessão. Nos demais casos, linha "resposta instável" |
+| Eleição listada pela sessão | Também sem resultado, se a resposta se repetir | Linha "resposta instável" |
 
 O manifesto ganha `paginas_refeitas` e `respostas_instaveis`. O primeiro vem vazio para arquivo coletado antes desta mudança.
 
@@ -343,7 +348,33 @@ O manifesto ganha `paginas_refeitas` e `respostas_instaveis`. O primeiro vem vaz
 
 **Prova com as páginas reais.** Em uma cópia do cache, o arquivo refeito tem o mesmo sha256 do manifesto, com 11 downloads para confirmar as eleições. Na segunda vez, nenhum. Com a página do 85597 trocada por uma vazia, a coleta a pediu de novo e chegou ao mesmo sha256.
 
-**O que ainda escapa.** Vazia íntegra e igual às outras, em sessão que os arquivos não ligam a votação nominal. É o caso das sessões do Congresso e das votações que só a segunda fonte tem. Não vi o conteúdo da resposta do 85597. Ela tinha 120 bytes a mais que a vazia normal, então o segundo critério a apanharia mesmo sem os arquivos. Neste caso bastaria o primeiro: os arquivos têm votação nominal nesse evento.
+**Sobre a resposta do 85597.** Não vi o conteúdo da resposta do 85597. Ela tinha 120 bytes a mais que a vazia normal. Os arquivos têm votação nominal nesse evento, e isso basta para recusá-la.
+
+### Mudanças da quarta revisão
+
+**Sessão que o portal nunca mostra (achado 3).** Em `capturar`, ela vira linha de erro e aviso, e a captura segue. Acima de `LIMITE_DE_SESSOES_SEM_VOTACAO` (5), a captura falha e diz que o layout pode ter mudado; aí a coleta para de esperar pelas outras páginas. Na referência são 0 de 639, por isso o limite é pequeno, mas o 5 é escolha, não medida. Em `base` a falha continua total. Erro de rede ou 404 em uma sessão segue as mesmas regras, em vez de derrubar a coleta.
+
+**Página errada, mas inteira (achado 4).** A página traz o número da sessão em um campo do formulário. Ele e a data são comparados com o pedido e com `eventos`. No cache da referência, 882 de 882 páginas com lista trazem o número certo, e as 693 sessões com votação nominal têm a data dos arquivos. A página vazia não traz número: nela essa conferência não é possível.
+
+**Por que há sessões com menos votações que os arquivos.** São registros duplicados nos arquivos, e não falta do portal. A revisão contou 6 sessões entre as 635 com voto individual. Contando também as que só têm placar no texto, são 14 entre 639: 10 até 2024 e 4 em 2025–2026.
+
+| Sessões | Causa |
+| --- | --- |
+| 59569, 62738, 64697, 71724, 72067 e 73863 (as 6 da revisão) | Dois ids com os mesmos votos e o mesmo placar, registrados com 0,3 a 9,6 minutos de diferença |
+| 68884, 73902, 75369, 77333, 79236, 81002 e 81344 | O mesmo, mas o segundo id não tem voto, só o placar repetido |
+| 70334 (três a menos) | Três ids registrados no mesmo segundo, sem voto, e o placar deles repete o de outro registro da sessão |
+
+Nas 13 primeiras, `casamento.duplicada_de` já apontava o par. A conta de mínimo da sessão junta registros com o mesmo placar. Com ela, nenhuma das 639 sessões fica abaixo, sem lista de exceções. O preço: duas votações diferentes com placar igual na mesma sessão contam uma, e a falta de uma delas não é vista. Isso reduz a conta em 1 sessão em que o portal lista tantas votações quantos são os registros.
+
+**Vazio em sessão que os arquivos não conhecem (achado 5).** São 54 sessões, com 145 votações. O vazio é confirmado por uma segunda resposta, pedida depois de todas as primeiras. Se a sessão tinha votação na captura anterior, são pedidas as 5 respostas e o vazio que persistir vira aviso. Em máquina sem o bruto anterior, a comparação usa `sessoes_so_do_portal`, que cada manifesto passa a guardar (só id e contagem). O manifesto de 28/12/2026 não tem esse campo: na primeira captura feita em outra máquina, só a confirmação vale.
+
+**O que fica à vista.** `capturar` imprime páginas refeitas, respostas instáveis, sessões perdidas e cada aviso. O manifesto do dia guarda tudo em `segunda-fonte.jsonl`. Os avisos só têm ids, datas e contagens.
+
+**Um erro que apareceu no caminho.** Uma linha de "resposta instável" em coleta com alguma votação derrubava a ordenação com `TypeError`. O teste antigo só cobria coleta sem votação nenhuma.
+
+**Conferência.** Em cópia do cache, com o cache original no papel do portal, o arquivo refeito tem o mesmo sha256, com as páginas em cache e sem elas, e nenhum aviso.
+
+**O que ainda escapa.** Duas respostas vazias falsas seguidas, em sessão que os arquivos não conhecem e que não estava na captura anterior. E a página de uma votação do painel não traz o próprio número, então página trocada ali não é percebida na coleta; o casamento por placar, hora e votos é que a deixaria sem par.
 
 ## 11. Limitações
 

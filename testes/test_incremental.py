@@ -5,7 +5,9 @@ from datetime import datetime, timezone
 
 import pytest
 
+from lab import __main__ as principal
 from lab import fontes, incremental, registro
+from lab import segunda_fonte as sf
 
 U = "https://exemplo/"
 NOMES = ("deputados.csv", "legislaturas.csv", "votos-2019.csv", "votos-2024.csv", "votos-2025.csv", "votos-2026.csv")
@@ -252,3 +254,126 @@ def test_registro_que_faltou_e_feito_sem_coletar_de_novo(camara, monkeypatch):
     (camara.pasta / "bruto/2026-12-28/deputados.csv").unlink()
     with pytest.raises(RuntimeError, match="já tem manifesto"):
         camara(camara.dia)
+
+
+# --- segunda fonte na captura do dia ----------------------------------------
+
+
+VAZIA = '<html><div class="boxMensagem info">Não existem votações.</div></html>'
+
+
+@pytest.fixture()
+def com_portal(camara, monkeypatch):
+    """A captura do dia com a coleta verdadeira da segunda fonte e um portal que só devolve página vazia."""
+    _com_horarios_distintos(camara, monkeypatch)
+    pedidos = []
+
+    def baixar(url, destino):
+        pedidos.append(url)
+        destino.parent.mkdir(parents=True, exist_ok=True)
+        destino.write_text(camara.paginas.get(url, VAZIA), encoding="utf-8")
+
+    monkeypatch.setattr(sf.coleta, "baixar", baixar)
+    monkeypatch.setattr(sf.time, "sleep", lambda s: None)
+    monkeypatch.setattr(sf, "eventos_a_coletar", lambda pasta, **lados: [10, 11])  # as duas sessões da base sintética
+    catalogo = [(u.rsplit("/", 1)[1], u) for u in camara.fonte.conteudo if u.startswith(U)]
+    ids = sorted(int(u.split("/")[-2]) for u in camara.fonte.conteudo if u.endswith("/historico"))
+    raiz = camara.pasta
+
+    def capturar(dia):
+        camara.dia = dia
+        return incremental.capturar(dia, lambda _: ids, raiz / "bruto", raiz / "manifestos", raiz / "registro", tamanho=camara.fonte.tamanho, baixar=camara.fonte.baixar, catalogo=catalogo)
+
+    camara.paginas = {}
+    capturar.pasta, capturar.pedidos, capturar.paginas = raiz, pedidos, camara.paginas
+    capturar.manifesto = lambda dia: json.loads((raiz / f"manifestos/captura-{dia}.json").read_text(encoding="utf-8"))["arquivos"][sf.ARQUIVO]
+    return capturar
+
+
+def test_sessao_que_o_portal_nunca_mostra_nao_para_o_livro(com_portal):
+    r = com_portal("2026-12-28")
+    meta = com_portal.manifesto("2026-12-28")
+    assert not r["ja_registrada"] and r["segunda_fonte"] == meta
+    assert meta["sessoes_sem_a_votacao_esperada"] > 0 and len(meta["avisos"]) == meta["sessoes_sem_a_votacao_esperada"]
+    assert (com_portal.pasta / "registro/livro/2026-12-28.json").exists()
+    # no dia seguinte o caso continua lá e a captura também segue
+    assert not com_portal("2026-12-29")["ja_registrada"]
+
+
+def test_acima_do_limite_a_captura_falha_e_nada_vai_para_o_livro(com_portal, monkeypatch):
+    monkeypatch.setattr(sf, "LIMITE_DE_SESSOES_SEM_VOTACAO", 0)
+    with pytest.raises(sf.PortalMudou, match="layout"):
+        com_portal("2026-12-28")
+    assert not (com_portal.pasta / "registro/livro/2026-12-28.json").exists()
+
+
+@pytest.mark.parametrize("maquina_nova", [False, True])
+def test_captura_compara_com_a_anterior(com_portal, maquina_nova):
+    """Sessão que só o portal conhece: se some de um dia para o outro, há aviso, com ou sem o bruto anterior."""
+    com_portal("2026-12-28")
+    pasta, manifestos = com_portal.pasta / "bruto", com_portal.pasta / "manifestos"
+    linha = {"data": "2024-03-05", "evento": 10, "item": "11", "sistema": "painel", "titulo": "A", "erro": sf.INSTAVEL}
+    arquivo = pasta / "2026-12-28" / sf.ARQUIVO
+    arquivo.unlink()
+    arquivo.write_text(json.dumps(linha, ensure_ascii=False) + "\n", encoding="utf-8")
+    caminho = manifestos / "captura-2026-12-28.json"
+    m = json.loads(caminho.read_text(encoding="utf-8"))
+    m["arquivos"][sf.ARQUIVO]["sessoes_so_do_portal"] = {"10": 1}
+    caminho.write_text(json.dumps(m), encoding="utf-8")
+    if maquina_nova:
+        arquivo.unlink()
+    assert incremental.votacoes_na_captura_anterior("2026-12-28", pasta, manifestos) == {}
+    assert incremental.votacoes_na_captura_anterior("2026-12-29", pasta, manifestos) == {10: 1}
+    recebido = {}
+    original = sf.coletar
+    with pytest.MonkeyPatch.context() as mp:
+        mp.setattr(sf, "coletar", lambda *a, **k: recebido.update(k) or original(*a, **k))
+        com_portal("2026-12-29")
+    assert recebido == {"tolerar": sf.LIMITE_DE_SESSOES_SEM_VOTACAO, "anteriores": {10: 1}}
+
+
+META = {"paginas_refeitas": 3, "respostas_instaveis": 1, "sessoes_sem_a_votacao_esperada": 2, "avisos": ["evento 7: aviso de teste"]}
+
+
+def test_comando_capturar_mostra_o_que_o_portal_teve_de_anormal(monkeypatch, capsys):
+    resumo = {"ja_registrada": False, "unidades": 1, "mudancas": {}, "segunda_fonte": META}
+    monkeypatch.setattr(incremental, "capturar", lambda *a, **k: resumo)
+    principal.capturar("2026-12-28")
+    saida = capsys.readouterr().out
+    for trecho in ("3 página(s) pedidas de novo", "1 resposta(s) instável(is)", "2 sessão(ões) sem a votação esperada", "aviso: evento 7: aviso de teste"):
+        assert trecho in saida
+
+
+@pytest.mark.parametrize("erro, trecho", [(sf.PortalMudou("x"), "o layout mudou"), (sf.ColetaInstavel("x"), "repetir não adianta")])
+def test_mensagem_de_falha_nao_manda_repetir_o_que_nao_se_resolve_assim(monkeypatch, capsys, erro, trecho):
+    def falhar(*a, **k):
+        raise erro
+
+    monkeypatch.setattr(incremental, "capturar", falhar)
+    with pytest.raises(SystemExit) as saida:
+        principal.capturar("2026-12-28")
+    texto = capsys.readouterr().out
+    assert saida.value.code == 4 and trecho in texto and "rode o mesmo comando" not in texto
+
+
+@pytest.mark.parametrize("avisos, codigo", [([], 2), (["evento 7: aviso de teste"], 4)])
+def test_base_separa_aviso_do_portal_de_mudanca_na_fonte(tmp_path, monkeypatch, avisos, codigo):
+    """Arquivo diferente do manifesto com aviso da coleta é falha do portal: sai com 4 e a execução seguinte refaz."""
+    captura = "2026-12-28"
+    arquivo = tmp_path / "bruto" / captura / sf.ARQUIVO
+    arquivo.parent.mkdir(parents=True)
+    arquivo.write_text("")
+    (tmp_path / f"captura-{captura}.json").write_text("{}")
+    recebido = {}
+    monkeypatch.setattr(principal, "DADOS", tmp_path)
+    monkeypatch.setattr(principal, "MANIFESTOS", tmp_path)
+    monkeypatch.setattr(principal, "ids_de_deputados", lambda pasta: [])
+    monkeypatch.setattr(principal.coleta, "coletar_arquivos", lambda *a, **k: {})
+    monkeypatch.setattr(principal.coleta, "coletar_historicos", lambda *a, **k: {})
+    monkeypatch.setattr(principal.coleta, "comparar_com_manifesto", lambda *a: [sf.ARQUIVO])
+    monkeypatch.setattr(sf, "eventos_a_coletar", lambda *a, **k: [])
+    monkeypatch.setattr(sf, "coletar", lambda *a, **k: recebido.update(k) or {**META, "respostas_instaveis": 0, "avisos": avisos})
+    with pytest.raises(SystemExit) as saida:
+        principal.base(captura)
+    assert saida.value.code == codigo and arquivo.exists() == (codigo == 2)
+    assert "tolerar" not in recebido  # a captura de referência não tolera sessão perdida

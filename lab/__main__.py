@@ -38,7 +38,8 @@ def capturar(captura: str) -> dict:
     try:
         resumo = incremental.capturar(captura, ids_de_deputados, pasta_bruta=DADOS / "bruto", pasta_manifestos=MANIFESTOS, pasta_registro=REGISTRO, catalogo=todos_os_arquivos())
     except segunda_fonte.ColetaInstavel as erro:
-        coleta_instavel(str(erro))
+        coleta_instavel(erro)
+    mostrar_segunda_fonte(resumo["segunda_fonte"])
     situacao = "já estava registrada" if resumo["ja_registrada"] else "registrada"
     print(f"captura {captura} {situacao}: {resumo['unidades']} unidades; mudanças: {resumo['mudancas']}")
     if resumo["ja_registrada"]:
@@ -67,10 +68,24 @@ def ids_de_deputados(pasta: Path) -> list[int]:
     return sorted(ids)
 
 
-def coleta_instavel(motivo: str) -> NoReturn:
-    """Sai com código próprio (4): a fonte não mudou, o portal é que não respondeu direito."""
-    print(f"ERRO DE COLETA, e não mudança na fonte: {motivo}")
-    print("Nada foi publicado. O que já foi baixado e conferido fica em cache: rode o mesmo comando de novo.")
+def mostrar_segunda_fonte(meta: dict) -> None:
+    """O que a coleta das páginas do portal teve de anormal. Só contagens, datas e ids de sessão."""
+    contas = {"página(s) pedidas de novo": "paginas_refeitas", "resposta(s) instável(is)": "respostas_instaveis", "sessão(ões) sem a votação esperada": "sessoes_sem_a_votacao_esperada"}
+    print("      segunda fonte: " + ", ".join(f"{'sem conta de' if meta.get(campo) is None else meta[campo]} {nome}" for nome, campo in contas.items()))
+    for aviso in meta.get("avisos") or []:
+        print(f"      aviso: {aviso}")
+
+
+def coleta_instavel(erro: segunda_fonte.ColetaInstavel) -> NoReturn:
+    """Sai com código próprio (4): os arquivos não mudaram, o portal é que não respondeu direito."""
+    print(f"ERRO DE COLETA, e não mudança nos arquivos: {erro}")
+    print("Nada foi publicado. O que já foi baixado e conferido fica em cache.")
+    if isinstance(erro, segunda_fonte.PortalMudou):
+        print("Abra no navegador a página de uma das sessões. Se ela mostra as votações, o layout mudou e o interpretador")
+        print("(`lab/segunda_fonte.py`) precisa de ajuste. Repetir o comando só resolve se o portal estava fora do ar.")
+    else:
+        print("Se foi falha passageira, repetir o comando resolve. Se a mesma sessão falhar outra vez, o caso é")
+        print("permanente: é preciso ver a página dela, e repetir não adianta.")
     raise SystemExit(4)
 
 
@@ -91,15 +106,14 @@ def base(captura: str) -> dict:
     try:
         meta = segunda_fonte.coletar(bruto, segunda_fonte.eventos_a_coletar(bruto, incluir_prova=True, incluir_posterior=True))
     except segunda_fonte.ColetaInstavel as erro:
-        coleta_instavel(str(erro))
-    if meta["paginas_refeitas"]:
-        print(f"      segunda fonte: {meta['paginas_refeitas']} página(s) pedidas de novo por resposta instável do portal")
+        coleta_instavel(erro)
+    mostrar_segunda_fonte(meta)
     arquivos[segunda_fonte.ARQUIVO] = meta
     if manifesto.exists():
         mudaram = coleta.comparar_com_manifesto(manifesto, bruto)
-        if segunda_fonte.ARQUIVO in mudaram and meta["respostas_instaveis"]:
+        if segunda_fonte.ARQUIVO in mudaram and (meta["respostas_instaveis"] or meta.get("avisos")):
             (bruto / segunda_fonte.ARQUIVO).unlink()  # difere por falha do portal: a próxima execução refaz do cache
-            coleta_instavel(f"{meta['respostas_instaveis']} página(s) da segunda fonte não se firmaram")
+            coleta_instavel(segunda_fonte.ColetaInstavel(f"{meta['respostas_instaveis']} página(s) da segunda fonte não se firmaram e {len(meta.get('avisos') or [])} aviso(s)"))
         if mudaram:
             # A Câmara regenera os arquivos todo dia. Se algum mudou, esta captura não pode
             # mais ser refeita a partir da fonte: parar aqui, sem regravar documento nenhum.

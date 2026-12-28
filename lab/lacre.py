@@ -92,7 +92,10 @@ def abrir_prova(pasta_bruta: Path, raiz: Path = Path(".")) -> dict[str, pd.DataF
     """Abre a prova: devolve as tabelas com todos os anos, 2019 a 2026.
 
     Vêm os dois lados juntos porque as variáveis de 2025-2026 dependem do
-    histórico anterior. Exige o registro de abertura válido.
+    histórico anterior. Exige o registro de abertura válido e
+    `fontes.definir_captura` com a captura da pasta (`canonico.construir`
+    confere). Nada de 2027 em diante nem da legislatura 58 é lido: a prova é a
+    mesma em qualquer captura, salvo correção da própria fonte.
     """
     commit_congelado(raiz)
     return canonico.construir(Path(pasta_bruta), incluir_prova=True)
@@ -122,8 +125,8 @@ def tabelas_para_auditoria_estrutural(pasta_bruta: Path) -> tuple[dict[str, pd.D
     O desenvolvimento é sempre o da construção padrão, que não abre nenhum
     arquivo do período lacrado: é essa a base que regras e modelos usam, e é a
     que vai para o disco e para o livro de capturas. Pelo mesmo motivo a prova
-    é a que `abrir_prova` monta, sem abrir arquivo de 2027 em diante: dado novo
-    não a altera. O lado posterior vem da construção completa, porque quase
+    é a que `abrir_prova` monta, sem ler nada de 2027 em diante nem da
+    legislatura nova: dado novo não a altera. O lado posterior vem da construção completa, porque quase
     toda votação de 2027 é sobre proposição de 2025 ou 2026.
     """
     pasta = Path(pasta_bruta)

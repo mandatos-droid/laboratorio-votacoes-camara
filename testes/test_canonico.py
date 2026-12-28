@@ -1,3 +1,5 @@
+import json
+
 import pandas as pd
 import pytest
 
@@ -164,6 +166,14 @@ def test_bancada_desconhecida_fica_marcada_e_nao_cobre_ninguem(tabelas):
     o = tabelas["orientacoes"]
     assert o.loc[o["bancada_bruta"] == "Bloco Novo...", "tipo_bancada"].item() == "desconhecida"
     assert o.loc[o["bancada_bruta"] == "Governo", "tipo_bancada"].item() == "governo"
+
+
+def test_sigla_so_vista_no_periodo_lacrado_nao_classifica_bancada_de_2024(bruto):
+    evento = {"dataHora": "2025-03-01T00:00", "idLegislatura": 57, "situacao": "Exercício", "siglaPartido": "Bloco Novo...", "siglaUf": "SP"}
+    with open(bruto / "deputados-historico.jsonl", "a", encoding="utf-8") as f:
+        f.write(json.dumps({"id": 7, "historico": [evento]}) + "\n")
+    o = canonico.construir(bruto)["orientacoes"]
+    assert o.loc[o["bancada_bruta"] == "Bloco Novo...", "tipo_bancada"].item() == "desconhecida"
 
 
 def test_lacre_separa_por_dia_de_sessao(tabelas):
