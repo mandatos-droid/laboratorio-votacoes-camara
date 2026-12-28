@@ -19,7 +19,7 @@ A previsão é condicional: a votação acontece e o seu objeto é conhecido. Pr
 - Abstenção e "Artigo 17" somam 0,4% dos registros. Ficam preservados no dado bruto e entram em "sem voto" no alvo de participação.
 - O alvo de participação entra. A condição era reconstruir quem estava em exercício em cada data, e ela foi cumprida: de 511 a 513 deputados por votação e 99,998% dos votos dentro do universo reconstruído ([relatório da base](base.md)).
 - Aprovação ou rejeição só é calculada quando a regra de decisão da votação estiver identificada.
-- **Votação elegível:** tem voto aberto, os votos individuais não diferem do placar escrito no texto oficial em mais de 5 votos e não repetem, voto a voto, os de outra votação. As demais (19 de 2.544 no desenvolvimento e 2 de 603 na prova) saem da avaliação, e a visão não entrega nada delas como histórico. A regra é a mesma nos dois lados do lacre e não olha para quem ganhou.
+- **Votação elegível:** tem voto aberto, os votos individuais não diferem do placar escrito no texto oficial em mais de 5 votos e não repetem, voto a voto, os de outra votação. As demais (14 de 2.560 no desenvolvimento e 2 de 605 na prova) saem da avaliação, e a visão não entrega nada delas como histórico. A regra é a mesma nos dois lados do lacre e não olha para quem ganhou.
 
 ## 3. Horizontes
 
@@ -32,6 +32,7 @@ Cada resultado é reportado por horizonte. Eles nunca são misturados.
 | **H3 — Com orientação** | O mesmo de H2                        | H2 mais a orientação das bancadas para a própria votação |
 
 - Uma linha só existe para a previsão se a sua data pública for **estritamente anterior** ao corte. A data pública de cada tabela está no [dicionário de dados](dicionario-de-dados.md).
+- O horário de abertura vem das páginas de votação do portal da Câmara quando os arquivos não o trazem: em 467 votações de 31/03/2020 a 18/03/2021, todo voto tem nos arquivos a hora do resultado, e o corte cairia no fim da votação.
 - Uma votação conta como encerrada no maior entre o registro oficial do resultado e o último voto. Só depois disso os votos e o resultado dela ficam públicos. Em H2, uma votação do mesmo dia só entra se encerrou antes de a seguinte abrir.
 - H3 é uma aproximação: a fonte não informa a hora em que cada orientação foi dada.
 - **O que a premissa dá em todos os horizontes:** o dia da sessão, a proposição afetada e o tipo dela (PL, MPV, PEC...). Mais nada.
@@ -111,9 +112,10 @@ O modo estrito (só o que o sistema já tinha capturado) é impossível para o p
 **Parada:**
 
 1. A base não reconcilia com a fonte: a contagem de votos difere do placar oficial em mais de **3%** das votações, contando as que a fonte publica com placar e sem nenhum voto individual.
-   - Medido: 1,52% no desenvolvimento e 0,82% na prova. Só entre as votações da base: 0,90% e 0,33%.
-   - O limite original era 1%. Com ele a parada foi acionada em 28/12/2026, por causa de 16 votações nominais de 2019–2024 que a fonte entrega sem os votos. O responsável elevou o limite para 3% no mesmo dia (decisão D-027).
-   - **Ressalva:** o limite foi mudado depois de ver o número. As votações perdidas não entram na avaliação; se a falta delas não for ao acaso, o resultado vale para as votações que a fonte publica por inteiro, e é assim que será descrito.
+   - Medido com a base corrigida pela segunda fonte: **0,66% no desenvolvimento e 0,49% na prova**, abaixo também do limite original de 1%.
+   - Antes da correção: 1,52% e 0,82%.
+   - O limite original era 1%. Com ele a parada foi acionada em 28/12/2026, por causa de 16 votações nominais de 2019–2024 que os arquivos entregam sem os votos. O responsável elevou o limite para 3% no mesmo dia (decisão D-027). Horas depois os votos foram achados nas páginas de votação do portal da Câmara (decisão D-037).
+   - **Ressalva:** o limite foi mudado depois de ver o número. Com a correção ele deixou de ser necessário; voltar a 1% depende de decisão do responsável.
 2. Dois ciclos seguidos de modelagem sem ganho no desenvolvimento: o trabalho segue para a prova com o que existe.
 3. Vazamento descoberto depois de aberta a prova: o resultado é publicado como contaminado.
 
@@ -157,4 +159,5 @@ O modo estrito (só o que o sistema já tinha capturado) é impossível para o p
 | 1.1    | 28/12/2026 | Lacre mais rígido; prova fora do disco; teste de datas (seções 5 e 9)                                     | Revisão da base, achados 4 a 7  |
 | 1.1    | 28/12/2026 | Parada 1 acionada: a medida passa a contar votações que a fonte entrega sem voto individual (seção 8)     | Revisão da base, achado 1       |
 | 1.2    | 28/12/2026 | Objeto da votação identificado só com registros anteriores ao voto passa a existir como entrada (seção 3) | Lacuna 1 do roteiro, D-035      |
+| 1.2    | 28/12/2026 | Votos, orientações e horário de abertura corrigidos pelas páginas de votação do portal, por regra igual dos dois lados do lacre (seções 3 e 8) | Segunda fonte, D-037 a D-039    |
 | 1.2    | 28/12/2026 | Limite da parada 1 elevado de 1% para 3%, depois de a medida dar 1,52% (seção 8)                          | Decisão do responsável, D-027   |

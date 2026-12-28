@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from . import canonico, coleta, contratos, fontes, graficos, incremental, lacre, legislativo, objetos, qualidade, registro, relatorio
+from . import canonico, coleta, contratos, fontes, graficos, incremental, lacre, legislativo, objetos, qualidade, registro, relatorio, segunda_fonte
 
 DADOS = Path("dados")
 MANIFESTOS = Path("manifestos")
@@ -68,6 +68,8 @@ def base(captura: str) -> dict:
     print(f"[1/5] coleta da captura {captura}")
     arquivos = coleta.coletar_arquivos(bruto, itens=todos_os_arquivos())
     arquivos["deputados-historico.jsonl"] = coleta.coletar_historicos(ids_de_deputados(bruto), bruto / "deputados-historico.jsonl")
+    # Segunda fonte de votos: páginas do site da Câmara, reduzidas a um arquivo normalizado.
+    arquivos[segunda_fonte.ARQUIVO] = segunda_fonte.coletar(bruto, segunda_fonte.eventos_a_coletar(bruto, incluir_prova=True))
     if manifesto.exists():
         mudaram = coleta.comparar_com_manifesto(manifesto, bruto)
         if mudaram:

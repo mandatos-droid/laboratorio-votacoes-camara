@@ -67,7 +67,7 @@ def test_medidas_estruturais_da_base(real):
 def test_nenhuma_votacao_elegivel_repete_os_votos_de_outra(real):
     elegiveis = set(real["resultados"].loc[real["resultados"]["elegivel"], "id_votacao"])
     votos = real["votos"][real["votos"]["id_votacao"].isin(elegiveis)]
-    linha = votos["id_deputado"].astype(str) + "|" + votos["votado_em"].astype(str) + "|" + votos["voto"].astype(str)
+    linha = votos["id_deputado"].astype(str) + "|" + votos["votado_em"].astype(str).fillna("") + "|" + votos["voto"].astype(str)
     assinatura = votos.assign(l=linha).sort_values(["id_votacao", "l"]).groupby("id_votacao")["l"].agg("\n".join)
     assert not assinatura.duplicated().any()
 
@@ -135,7 +135,7 @@ def test_manifesto_bate_com_os_arquivos_baixados():
     registrado = json.loads(manifesto.read_text(encoding="utf-8"))["arquivos"]
     from lab.__main__ import todos_os_arquivos
 
-    assert set(registrado) == {nome for nome, _ in todos_os_arquivos()} | {"deputados-historico.jsonl"}
+    assert set(registrado) == {nome for nome, _ in todos_os_arquivos()} | {"deputados-historico.jsonl", "segunda-fonte.jsonl"}
     assert all(meta.get("capturado_em") for meta in registrado.values())
     assert coleta.comparar_com_manifesto(manifesto, Path("dados/bruto") / captura) == []
     usados = json.loads(Path("relatorios/base.json").read_text(encoding="utf-8"))["arquivos"]

@@ -1,0 +1,116 @@
+{
+ "captura": "2026-12-28",
+ "capturado_em": "2026-12-28T14:58:46Z",
+ "visto_de": "2026-12-28T11:58:46",
+ "primeira": true,
+ "codigo_da_base": "6bf74a15d666839def21c09d1dda16cad9884177205270fffffd60f0c21a4241",
+ "codigo_mudou": false,
+ "unidades": 56178,
+ "mudancas": {
+  "nova": 56178,
+  "alterada": 0,
+  "removida": 0
+ },
+ "mudancas_por_tabela": {
+  "autores_de_proposicao": {
+   "nova": 5489,
+   "alterada": 0,
+   "removida": 0
+  },
+  "eventos_de_mandato": {
+   "nova": 5755,
+   "alterada": 0,
+   "removida": 0
+  },
+  "frentes": {
+   "nova": 672,
+   "alterada": 0,
+   "removida": 0
+  },
+  "membros_de_frente": {
+   "nova": 672,
+   "alterada": 0,
+   "removida": 0
+  },
+  "membros_de_orgao": {
+   "nova": 521,
+   "alterada": 0,
+   "removida": 0
+  },
+  "objeto_auditado": {
+   "nova": 3165,
+   "alterada": 0,
+   "removida": 0
+  },
+  "objeto_previo": {
+   "nova": 3165,
+   "alterada": 0,
+   "removida": 0
+  },
+  "objetos_possiveis": {
+   "nova": 2963,
+   "alterada": 0,
+   "removida": 0
+  },
+  "orgaos": {
+   "nova": 3907,
+   "alterada": 0,
+   "removida": 0
+  },
+  "orientacao_por_partido": {
+   "nova": 3161,
+   "alterada": 0,
+   "removida": 0
+  },
+  "orientacoes": {
+   "nova": 3162,
+   "alterada": 0,
+   "removida": 0
+  },
+  "presencas": {
+   "nova": 638,
+   "alterada": 0,
+   "removida": 0
+  },
+  "proposicoes": {
+   "nova": 5446,
+   "alterada": 0,
+   "removida": 0
+  },
+  "registros_previos": {
+   "nova": 2546,
+   "alterada": 0,
+   "removida": 0
+  },
+  "resultados": {
+   "nova": 3165,
+   "alterada": 0,
+   "removida": 0
+  },
+  "sessoes": {
+   "nova": 638,
+   "alterada": 0,
+   "removida": 0
+  },
+  "temas_de_proposicao": {
+   "nova": 4783,
+   "alterada": 0,
+   "removida": 0
+  },
+  "votacoes": {
+   "nova": 3165,
+   "alterada": 0,
+   "removida": 0
+  },
+  "votos": {
+   "nova": 3165,
+   "alterada": 0,
+   "removida": 0
+  }
+ },
+ "linhas_guardadas": {
+  "desenvolvimento": 0,
+  "prova": 0
+ },
+ "sha256_do_livro": "1c6eb60dcf271b7c741c96c00622101c1288cd5904840e7ffc879d208cedc7ee"
+}

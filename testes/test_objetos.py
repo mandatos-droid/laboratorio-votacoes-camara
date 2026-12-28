@@ -97,6 +97,7 @@ ESPERADO = {  # id -> (classe prévia, método, classe auditada)
 
 def _escrever(pasta: Path, descricao_nos_objetos: str = "VENENO: Aprovado tudo.", situacao: str = "VENENO: Transformado em norma") -> Path:
     pasta.mkdir(parents=True, exist_ok=True)
+    (pasta / "segunda-fonte.jsonl").write_text("", encoding="utf-8")  # segunda fonte sem nada a corrigir
     _csv(pasta / "votacoes-2024.csv", [linha for linha, _ in VOTACOES_2024])
     _csv(pasta / "votacoesVotos-2024.csv", [voto for _, votos in VOTACOES_2024 for voto in votos])
     _csv(pasta / "votacoes-2025.csv", [VOTACAO_2025[0]])

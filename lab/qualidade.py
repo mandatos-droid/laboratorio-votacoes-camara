@@ -73,6 +73,9 @@ def estrutural(tabelas: dict[str, pd.DataFrame], eventos_para_universo: pd.DataF
     # votos; o placar escrito no texto do resultado é digitado à parte, portanto é
     # a conferência independente.
     bate_arquivo = (re_["sim_oficial"] == re_["n_sim"]) & (re_["nao_oficial"] == re_["n_nao"])
+    # Votação trocada pela segunda fonte: o placar do arquivo foi derivado dos votos antigos.
+    trocadas = vt.groupby("id_votacao")["fonte"].agg(lambda f: bool((f == "segunda fonte").all()))
+    bate_arquivo = bate_arquivo | re_["id_votacao"].map(trocadas).astype(bool)
     tem_texto = re_["sim_na_descricao"].notna()
     bate_texto = (re_["sim_na_descricao"] == re_["n_sim"]) & (re_["nao_na_descricao"] == re_["n_nao"])
     divergem = re_[(~bate_arquivo) | (tem_texto & ~bate_texto.fillna(False))]
@@ -92,6 +95,7 @@ def estrutural(tabelas: dict[str, pd.DataFrame], eventos_para_universo: pd.DataF
     # Não estão na base; entram aqui para a perda ficar visível. As que têm gêmea são registro duplicado
     # na fonte e as eleições são de voto secreto: nenhuma das duas é perda.
     sem_voto = pd.DataFrame({"id_votacao": [], "tem_gemea": [], "eleicao": []}) if sem_voto is None else sem_voto
+    sem_voto = sem_voto[~sem_voto["id_votacao"].isin(vo["id_votacao"])]  # as recuperadas já estão na base
     perdidas = sem_voto[~sem_voto["tem_gemea"].astype(bool) & ~sem_voto["eleicao"].astype(bool)]
     m["reconciliacao"]["sem_voto_individual"] = {
         "total": int(len(sem_voto)),

@@ -35,6 +35,8 @@ def anos_de_leitura(incluir_prova: bool) -> list[int]:
 
 def ler_anual(pasta: Path, conjunto: str, colunas: list[str] | None = None, incluir_prova: bool = False) -> pd.DataFrame:
     partes = [ler_csv(pasta / f"{conjunto}-{ano}.csv", colunas) for ano in anos_de_leitura(incluir_prova) if (pasta / f"{conjunto}-{ano}.csv").exists()]
+    if not partes:  # nenhum arquivo do conjunto no período pedido
+        return pd.DataFrame({c: pd.Series(dtype=str) for c in (colunas or [])})
     return pd.concat(partes, ignore_index=True)
 
 
@@ -175,7 +177,11 @@ def sem_voto_individual(pasta: Path, incluir_prova: bool = False) -> pd.DataFram
 
 def construir_votacoes_e_votos(pasta: Path, incluir_prova: bool = False) -> dict[str, pd.DataFrame]:
     v = ler_anual(pasta, "votacoes", None, incluir_prova)
-    votos = ler_anual(pasta, "votacoesVotos", ["idVotacao", "dataHoraVoto", "voto", "deputado_id", "deputado_siglaPartido", "deputado_siglaUf", "deputado_idLegislatura"], incluir_prova)
+    votos = ler_anual(pasta, "votacoesVotos", ["idVotacao", "dataHoraVoto", "voto", "deputado_id", "deputado_nome", "deputado_siglaPartido", "deputado_siglaUf", "deputado_idLegislatura"], incluir_prova)
+    from . import segunda_fonte  # importação tardia: o módulo usa este
+
+    correcoes = segunda_fonte.construir(pasta, v, votos, incluir_prova)
+    votos = segunda_fonte.aplicar_votos(votos, correcoes)
 
     plenario = v[v["siglaOrgao"] == "PLEN"]
     nominais = plenario[plenario["id"].isin(votos["idVotacao"])].copy()
@@ -184,6 +190,7 @@ def construir_votacoes_e_votos(pasta: Path, incluir_prova: bool = False) -> dict
 
     votos["votado_em"] = _instante(votos["dataHoraVoto"])
     por_votacao = votos.groupby("idVotacao")["votado_em"].agg(aberta_em="min", ultimo_voto_em="max")
+    por_votacao = segunda_fonte.aplicar_horarios(por_votacao, correcoes)
     nominais = nominais.merge(por_votacao, left_on="id", right_index=True, how="left")
     nominais["registrada_em"] = _instante(nominais["dataHoraRegistro"])
     nominais["encerrada_em"] = nominais[["registrada_em", "ultimo_voto_em"]].max(axis=1)
@@ -232,6 +239,7 @@ def construir_votacoes_e_votos(pasta: Path, incluir_prova: bool = False) -> dict
             "partido": votos["deputado_siglaPartido"].map(sigla_de_partido),
             "uf": votos["deputado_siglaUf"],
             "legislatura": _inteiro(votos["deputado_idLegislatura"]),
+            "fonte": votos["fonte"],
         }
     )
 
@@ -270,7 +278,8 @@ def construir_votacoes_e_votos(pasta: Path, incluir_prova: bool = False) -> dict
     resultados["_assinatura"] = resultados["id_votacao"].map(assinatura)
     resultados["_pior"] = resultados["reconciliacao"].isin(INELEGIVEIS).astype(int) * 2 + (resultados["reconciliacao"] != "confere").astype(int)
     ordem = resultados.sort_values(["_assinatura", "_pior", "id_votacao"])
-    repetidas = ordem[ordem.duplicated("_assinatura", keep="first")]["id_votacao"]
+    casamento = correcoes["casamento"]
+    repetidas = set(ordem[ordem.duplicated("_assinatura", keep="first")]["id_votacao"]) | set(casamento.loc[casamento["duplicada_de"].notna(), "id_votacao"])
     resultados.loc[resultados["id_votacao"].isin(repetidas) & (resultados["reconciliacao"] != "sem voto aberto"), "reconciliacao"] = "votos repetidos"
     resultados = resultados.drop(columns=["_assinatura", "_pior"])
     resultados["elegivel"] = ~resultados["reconciliacao"].isin(INELEGIVEIS)
@@ -302,7 +311,7 @@ def construir_votacoes_e_votos(pasta: Path, incluir_prova: bool = False) -> dict
     # Um registro lançado depois de a votação encerrar não é "prévio": sai.
     previos = previos[previos["registrado_em"].notna() & previos["texto"].notna() & (previos["registrado_em"] <= previos["publico_em"])]
 
-    return {"votacoes": votacoes, "resultados": resultados, "votos": tabela_votos, "registros_previos": previos}
+    return {"votacoes": votacoes, "resultados": resultados, "votos": tabela_votos, "registros_previos": previos, "correcoes": correcoes}
 
 
 # --------------------------------------------------------------------------
@@ -316,7 +325,7 @@ def ler_referencia_de_bancadas(caminho: Path = REFERENCIA) -> pd.DataFrame:
     return ref
 
 
-def construir_orientacoes(pasta: Path, votacoes: pd.DataFrame, resultados: pd.DataFrame, partidos_conhecidos: set[str], referencia: pd.DataFrame | None = None, incluir_prova: bool = False) -> dict[str, pd.DataFrame]:
+def construir_orientacoes(pasta: Path, votacoes: pd.DataFrame, resultados: pd.DataFrame, partidos_conhecidos: set[str], correcoes: dict[str, pd.DataFrame], referencia: pd.DataFrame | None = None, incluir_prova: bool = False) -> dict[str, pd.DataFrame]:
     """Linhas de orientação e a orientação que vale para cada partido.
 
     `partidos_conhecidos`: todas as siglas que existem na base (histórico de
@@ -325,6 +334,9 @@ def construir_orientacoes(pasta: Path, votacoes: pd.DataFrame, resultados: pd.Da
     """
     referencia = ler_referencia_de_bancadas() if referencia is None else referencia
     bruto = ler_anual(pasta, "votacoesOrientacoes", ["idVotacao", "siglaBancada", "orientacao"], incluir_prova)
+    from . import segunda_fonte
+
+    bruto = segunda_fonte.aplicar_orientacoes(bruto, correcoes)
     bruto = bruto[bruto["idVotacao"].isin(votacoes["id_votacao"])].copy()
     bruto = bruto.merge(resultados[["id_votacao", "data", "publico_em"]], left_on="idVotacao", right_on="id_votacao", how="left")
 
@@ -445,7 +457,7 @@ def construir(pasta_bruta: Path, incluir_prova: bool = False) -> dict[str, pd.Da
     tabelas = construir_votacoes_e_votos(pasta_bruta, incluir_prova)
     tabelas["eventos_de_mandato"] = construir_eventos_de_mandato(pasta_bruta / "deputados-historico.jsonl")
     partidos = set(tabelas["eventos_de_mandato"]["partido"].dropna()) | set(tabelas["votos"]["partido"].dropna())
-    tabelas.update(construir_orientacoes(pasta_bruta, tabelas["votacoes"], tabelas["resultados"], partidos, incluir_prova=incluir_prova))
+    tabelas.update(construir_orientacoes(pasta_bruta, tabelas["votacoes"], tabelas["resultados"], partidos, tabelas.pop("correcoes"), incluir_prova=incluir_prova))
     tabelas.update(construir_sessoes_e_presencas(pasta_bruta, tabelas["votacoes"], tabelas["resultados"], incluir_prova))
     saida = {}
     for nome in contratos.NUCLEO:

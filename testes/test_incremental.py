@@ -185,6 +185,14 @@ def test_manifesto_antigo_sem_origem_conta_como_completo():
 # --- captura inteira --------------------------------------------------------
 
 
+def _segunda_fonte_vazia(pasta):
+    """Faz o papel da coleta da segunda fonte: grava o arquivo sem nada a corrigir."""
+    import hashlib
+
+    (pasta / "segunda-fonte.jsonl").write_text("", encoding="utf-8")
+    return {"url": "teste", "capturado_em": incremental.coleta.agora_utc(), "bytes": 0, "sha256": hashlib.sha256(b"").hexdigest()}
+
+
 @pytest.fixture()
 def camara(bruto):
     """A base sintética do projeto servida como se fosse a fonte."""
@@ -201,7 +209,7 @@ def camara(bruto):
     pasta = bruto / "projeto"
 
     def capturar(captura):
-        return incremental.capturar(captura, lambda _: ids, pasta / "bruto", pasta / "manifestos", pasta / "registro", tamanho=fonte.tamanho, baixar=fonte.baixar, catalogo=catalogo)
+        return incremental.capturar(captura, lambda _: ids, pasta / "bruto", pasta / "manifestos", pasta / "registro", segunda=_segunda_fonte_vazia, tamanho=fonte.tamanho, baixar=fonte.baixar, catalogo=catalogo)
 
     capturar.fonte, capturar.pasta = fonte, pasta
     return capturar

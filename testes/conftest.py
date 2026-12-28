@@ -83,6 +83,7 @@ def bruto(tmp_path_factory) -> Path:
         for id_, eventos in historico.items():
             f.write(json.dumps({"id": id_, "historico": eventos}, ensure_ascii=False) + "\n")
     _legislativo_minimo(tmp_path)
+    (tmp_path / "segunda-fonte.jsonl").write_text("", encoding="utf-8")  # segunda fonte sem nada a corrigir
     return tmp_path
 
 

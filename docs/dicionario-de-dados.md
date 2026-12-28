@@ -52,7 +52,7 @@ flowchart LR
 Uma votação nominal do Plenário (órgão PLEN com pelo menos um voto individual registrado).
 
 - Chave: `id_votacao`
-- Linhas: 2.544 no desenvolvimento e 603 na prova
+- Linhas: 2.560 no desenvolvimento e 605 na prova
 - Lado do lacre decidido por `data`
 
 | Coluna | Tipo | Uso | Origem | Descrição | Vazios |
@@ -72,7 +72,7 @@ Uma votação nominal do Plenário (órgão PLEN com pelo menos um voto individu
 Uma votação nominal do Plenário.
 
 - Chave: `id_votacao`
-- Linhas: 2.544 no desenvolvimento e 603 na prova
+- Linhas: 2.560 no desenvolvimento e 605 na prova
 - Lado do lacre decidido por `data`
 
 | Coluna | Tipo | Uso | Origem | Descrição | Vazios |
@@ -88,8 +88,8 @@ Uma votação nominal do Plenário.
 | `sim_oficial` | inteiro | resultado | votacoes.votosSim | Votos Sim segundo o arquivo de votações. | 0,0% |
 | `nao_oficial` | inteiro | resultado | votacoes.votosNao | Votos Não segundo o arquivo de votações. | 0,0% |
 | `outros_oficial` | inteiro | resultado | votacoes.votosOutros | Demais votos segundo o arquivo de votações. | 0,0% |
-| `sim_na_descricao` | inteiro | auditoria | regra sobre descricao | Votos Sim escritos no texto do resultado, quando há. | 2,2% |
-| `nao_na_descricao` | inteiro | auditoria | regra sobre descricao | Votos Não escritos no texto do resultado, quando há. | 2,2% |
+| `sim_na_descricao` | inteiro | auditoria | regra sobre descricao | Votos Sim escritos no texto do resultado, quando há. | 2,1% |
+| `nao_na_descricao` | inteiro | auditoria | regra sobre descricao | Votos Não escritos no texto do resultado, quando há. | 2,1% |
 | `total_na_descricao` | inteiro | auditoria | regra sobre descricao | Total escrito no texto do resultado, quando há. | 3,0% |
 | `n_sim` | inteiro | resultado | contagem em votos | Votos Sim contados nos votos individuais. | 0,0% |
 | `n_nao` | inteiro | resultado | contagem em votos | Votos Não contados nos votos individuais. | 0,0% |
@@ -105,7 +105,7 @@ Uma votação nominal do Plenário.
 Um registro oficial ligado à votação e anterior a ela: a abertura da votação ou a última apresentação na proposição.
 
 - Chave: `id_votacao`, `tipo`
-- Linhas: 3.468 no desenvolvimento e 716 na prova
+- Linhas: 3.491 no desenvolvimento e 719 na prova
 - Lado do lacre decidido por `data`
 
 | Coluna | Tipo | Uso | Origem | Descrição | Vazios |
@@ -123,7 +123,7 @@ Um registro oficial ligado à votação e anterior a ela: a abertura da votaçã
 Um deputado em uma votação nominal do Plenário.
 
 - Chave: `id_votacao`, `id_deputado`
-- Linhas: 1.024.229 no desenvolvimento e 244.321 na prova
+- Linhas: 1.035.548 no desenvolvimento e 245.042 na prova
 - Lado do lacre decidido por `data`
 
 | Coluna | Tipo | Uso | Origem | Descrição | Vazios |
@@ -132,21 +132,22 @@ Um deputado em uma votação nominal do Plenário.
 | `id_deputado` | inteiro | chave | votacoesVotos.deputado_id | Identificador oficial do deputado. | 0,0% |
 | `data` | data | chave | votacoes.data | Dia da sessão. | 0,0% |
 | `publico_em` | data e hora | chave | derivado | encerrada_em da votação. | 0,0% |
-| `votado_em` | data e hora | auditoria | votacoesVotos.dataHoraVoto | Instante em que o voto foi registrado. | 0,0% |
+| `votado_em` | data e hora | auditoria | votacoesVotos.dataHoraVoto | Instante em que o voto foi registrado. | 1,3% |
 | `voto_bruto` | texto | auditoria | votacoesVotos.voto | Valor original, sem alteração. | 0,0% |
 | `voto` | texto | alvo | regra sobre voto_bruto | Sim, Não, Abstenção, Obstrução, Artigo 17 ou (vazio). | 0,0% |
-| `escolha` | texto | alvo | regra sobre voto | Sim ou Não; vazio nos demais casos. É o alvo principal. | 2,3% |
+| `escolha` | texto | alvo | regra sobre voto | Sim ou Não; vazio nos demais casos. É o alvo principal. | 2,8% |
 | `partido_bruto` | texto | auditoria | votacoesVotos.deputado_siglaPartido | Sigla do partido como veio na linha do voto. | 0,0% |
 | `partido` | texto | entrada | regra sobre partido_bruto | Sigla padronizada do partido no momento do voto. | 0,0% |
 | `uf` | texto | entrada | votacoesVotos.deputado_siglaUf | Unidade da federação do deputado. | 0,0% |
 | `legislatura` | inteiro | entrada | votacoesVotos.deputado_idLegislatura | Legislatura do mandato. | 0,0% |
+| `fonte` | texto | auditoria | derivado | 'dados abertos' ou 'segunda fonte' (páginas do site da Câmara). | 0,0% |
 
 ## `orientacoes`
 
 Uma bancada em uma votação nominal do Plenário.
 
 - Chave: `id_votacao`, `bancada_bruta`
-- Linhas: 56.078 no desenvolvimento e 6.546 na prova
+- Linhas: 56.467 no desenvolvimento e 6.570 na prova
 - Lado do lacre decidido por `data`
 
 | Coluna | Tipo | Uso | Origem | Descrição | Vazios |
@@ -164,7 +165,7 @@ Uma bancada em uma votação nominal do Plenário.
 Um partido coberto por alguma linha de orientação (própria, de federação ou de bloco) em uma votação nominal do Plenário. Partido sem linha nenhuma não aparece.
 
 - Chave: `id_votacao`, `partido`
-- Linhas: 56.740 no desenvolvimento e 11.773 na prova
+- Linhas: 57.112 no desenvolvimento e 11.813 na prova
 - Lado do lacre decidido por `data`
 
 | Coluna | Tipo | Uso | Origem | Descrição | Vazios |
@@ -203,7 +204,7 @@ Um evento no histórico de um deputado: posse, afastamento, retorno, troca de pa
 Uma sessão do Plenário em que houve votação nominal.
 
 - Chave: `id_evento`
-- Linhas: 501 no desenvolvimento e 134 na prova
+- Linhas: 504 no desenvolvimento e 134 na prova
 - Lado do lacre decidido por `inicio`
 
 | Coluna | Tipo | Uso | Origem | Descrição | Vazios |
@@ -219,7 +220,7 @@ Uma sessão do Plenário em que houve votação nominal.
 Um deputado presente em uma sessão do Plenário em que houve votação nominal.
 
 - Chave: `id_evento`, `id_deputado`
-- Linhas: 240.621 no desenvolvimento e 65.126 na prova
+- Linhas: 242.046 no desenvolvimento e 65.126 na prova
 - Lado do lacre decidido por `publico_em`
 
 | Coluna | Tipo | Uso | Origem | Descrição | Vazios |
@@ -381,7 +382,7 @@ Um deputado na lista de integrantes de uma frente da tabela frentes.
 Um objeto que a fonte lista como possível para uma votação nominal do Plenário e que já existia quando ela encerrou.
 
 - Chave: `id_votacao`, `id_objeto`
-- Linhas: 89.796 no desenvolvimento e 30.583 na prova
+- Linhas: 90.176 no desenvolvimento e 30.676 na prova
 - Lado do lacre decidido por `data`
 
 | Coluna | Tipo | Uso | Origem | Descrição | Vazios |
@@ -404,7 +405,7 @@ Um objeto que a fonte lista como possível para uma votação nominal do Plenár
 Uma votação nominal do Plenário: a identificação do objeto só com informação pública antes de ela abrir.
 
 - Chave: `id_votacao`
-- Linhas: 2.544 no desenvolvimento e 603 na prova
+- Linhas: 2.560 no desenvolvimento e 605 na prova
 - Lado do lacre decidido por `data`
 
 | Coluna | Tipo | Uso | Origem | Descrição | Vazios |
@@ -416,22 +417,22 @@ Uma votação nominal do Plenário: a identificação do objeto só com informa�
 | `classe_do_objeto` | texto | entrada | regra sobre registros prévios e objetos possíveis | Classe do objeto. Vocabulário fechado, em `lab.objetos.CLASSES`. | 0,0% |
 | `grupo_do_objeto` | texto | entrada | derivado de classe_do_objeto | texto_base, emenda, destaque, requerimento, outro ou nao_identificado. | 0,0% |
 | `subtipo` | texto | entrada | regra sobre o texto | Espécie do requerimento ou da emenda, quando o texto a diz; vazio nos demais casos. | 0,0% |
-| `id_objeto` | inteiro | entrada | ligação com objetos_possiveis | Objeto votado, quando a ligação tem um só candidato já apresentado. | 60,4% |
-| `tipo_objeto` | texto | entrada | objetos_possiveis.tipo_objeto | Sigla do objeto ligado. | 60,4% |
-| `numero_objeto` | inteiro | entrada | regra sobre o texto | Número da emenda citado no registro de abertura. | 81,2% |
-| `id_destaque` | inteiro | entrada | ligação com objetos_possiveis | Destaque (DTQ) que levou o objeto a voto, quando ligado. | 86,9% |
-| `numero_destaque` | inteiro | entrada | regra sobre o texto | Número do destaque citado no registro de abertura. | 59,1% |
+| `id_objeto` | inteiro | entrada | ligação com objetos_possiveis | Objeto votado, quando a ligação tem um só candidato já apresentado. | 60,5% |
+| `tipo_objeto` | texto | entrada | objetos_possiveis.tipo_objeto | Sigla do objeto ligado. | 60,5% |
+| `numero_objeto` | inteiro | entrada | regra sobre o texto | Número da emenda citado no registro de abertura. | 81,3% |
+| `id_destaque` | inteiro | entrada | ligação com objetos_possiveis | Destaque (DTQ) que levou o objeto a voto, quando ligado. | 86,8% |
+| `numero_destaque` | inteiro | entrada | regra sobre o texto | Número do destaque citado no registro de abertura. | 59,2% |
 | `metodo` | texto | entrada | derivado | Regra que decidiu. Lista em `lab.objetos.CONFIANCA_DO_METODO`. | 0,0% |
 | `confianca` | texto | entrada | derivado de metodo | alta, media, baixa ou nenhuma, pela natureza da evidência. | 0,0% |
 | `n_candidatos` | inteiro | auditoria | derivado | Quantos objetos possíveis casaram com o tipo e o número citados. | 0,0% |
-| `texto_da_evidencia` | texto | auditoria | registros_previos.texto | Registro de abertura usado, para conferência. | 37,7% |
+| `texto_da_evidencia` | texto | auditoria | registros_previos.texto | Registro de abertura usado, para conferência. | 38,0% |
 
 ## `objeto_auditado`
 
 Uma votação nominal do Plenário: a identificação do objeto com tudo, inclusive o texto oficial do resultado.
 
 - Chave: `id_votacao`
-- Linhas: 2.544 no desenvolvimento e 603 na prova
+- Linhas: 2.560 no desenvolvimento e 605 na prova
 - Lado do lacre decidido por `data`
 
 | Coluna | Tipo | Uso | Origem | Descrição | Vazios |
@@ -442,8 +443,8 @@ Uma votação nominal do Plenário: a identificação do objeto com tudo, inclus
 | `classe_do_objeto` | texto | resultado | regra sobre resultados.descricao e o registro de abertura | Classe do objeto. Vocabulário fechado, em `lab.objetos.CLASSES`. | 0,0% |
 | `grupo_do_objeto` | texto | resultado | derivado de classe_do_objeto | texto_base, emenda, destaque, requerimento, outro ou nao_identificado. | 0,0% |
 | `subtipo` | texto | resultado | regra sobre os textos | Espécie do requerimento ou da emenda, quando algum texto a diz. | 0,0% |
-| `id_objeto` | inteiro | resultado | ligação com objetos_possiveis | Objeto votado, quando a ligação tem um só candidato. | 60,8% |
-| `tipo_objeto` | texto | resultado | objetos_possiveis.tipo_objeto | Sigla do objeto ligado. | 60,8% |
+| `id_objeto` | inteiro | resultado | ligação com objetos_possiveis | Objeto votado, quando a ligação tem um só candidato. | 60,9% |
+| `tipo_objeto` | texto | resultado | objetos_possiveis.tipo_objeto | Sigla do objeto ligado. | 60,9% |
 | `numero_objeto` | inteiro | resultado | regra sobre os textos | Número da emenda citado. | 79,8% |
 | `id_destaque` | inteiro | resultado | ligação com objetos_possiveis | Destaque (DTQ) que levou o objeto a voto, quando ligado. | 86,0% |
 | `numero_destaque` | inteiro | resultado | regra sobre os textos | Número do destaque citado. | 57,3% |
@@ -579,6 +580,7 @@ Uma votação nominal do Plenário: a identificação do objeto com tudo, inclus
 | `proposicoesTemas-2024.csv` | 2.848.009 | `ee6b01acb9eb7a51` |
 | `proposicoesTemas-2025.csv` | 4.988.265 | `9535f43ad788ddbf` |
 | `proposicoesTemas-2026.csv` | 3.556.656 | `2b506a6d4c73d302` |
+| `segunda-fonte.jsonl` | 55.679.791 | `1916e9401e8ca665` |
 | `votacoes-2019.csv` | 5.822.654 | `659660548739e973` |
 | `votacoes-2020.csv` | 1.251.121 | `400fcca14e325a60` |
 | `votacoes-2021.csv` | 6.439.306 | `e8930cbb24e789ff` |

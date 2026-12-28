@@ -8,7 +8,7 @@ Antes de qualquer trabalho, leia nesta ordem:
 
 ## Onde o projeto está
 
-Etapa de base em correção depois da primeira revisão independente (`docs/revisoes/`). A parada 1 do protocolo foi acionada e resolvida no mesmo dia: o responsável elevou o limite de 1% para 3% (decisões D-026 e D-027). Falta integrar as três lacunas das Fases 0 e 1 e passar por nova revisão antes de medir regra simples.
+Etapa de base em correção depois da primeira revisão independente (`docs/revisoes/`). As três lacunas das Fases 0 e 1 e a segunda fonte de votos estão integradas. Falta a segunda revisão independente antes de medir regra simples. Decisões em aberto do responsável: D-036 (prefixo do id) e D-040 (limite da parada 1).
 
 ## O que não pode acontecer
 
@@ -45,6 +45,7 @@ make capturar
 | `lab/referencia/bancadas.csv`  | Quais partidos cada bloco ou federação cobre, com a fonte          |
 | `lab/tempo.py`                 | Horizontes, corte e a visão "até o corte"                          |
 | `lab/legislativo.py`           | Proposições, autores, temas, órgãos e frentes                      |
+| `lab/segunda_fonte.py`         | Páginas de votação do portal: corrige votos, orientações e horários |
 | `lab/objetos.py`               | Objeto de cada votação: o identificado antes do voto e o auditado  |
 | `lab/registro.py`              | Livro de capturas: quando o sistema viu cada dado; modo estrito    |
 | `lab/incremental.py`           | Captura do dia, baixando só o que precisa                          |

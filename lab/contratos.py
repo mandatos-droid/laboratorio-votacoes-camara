@@ -140,6 +140,7 @@ VOTOS = Tabela(
         C("partido", "texto", "entrada", "regra sobre partido_bruto", "Sigla padronizada do partido no momento do voto."),
         C("uf", "texto", "entrada", "votacoesVotos.deputado_siglaUf", "Unidade da federação do deputado."),
         C("legislatura", "inteiro", "entrada", "votacoesVotos.deputado_idLegislatura", "Legislatura do mandato."),
+        C("fonte", "texto", "auditoria", "derivado", "'dados abertos' ou 'segunda fonte' (páginas do site da Câmara)."),
     ),
 )
 

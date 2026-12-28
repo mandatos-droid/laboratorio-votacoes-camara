@@ -332,6 +332,7 @@ def capturar(
     pasta_bruta: Path = Path("dados/bruto"),
     pasta_manifestos: Path = Path("manifestos"),
     pasta_registro: Path = Path("registro"),
+    segunda: Callable[[Path], dict] | None = None,
     **fonte,
 ) -> dict:
     """Coleta, manifesto e registro de uma captura. Pode ser repetida sem efeito.
@@ -347,6 +348,16 @@ def capturar(
             raise RuntimeError(f"a captura {captura} já tem manifesto, mas {len(diferentes)} arquivo(s) locais faltam ou diferem dele: {', '.join(diferentes[:5])}")
     else:
         conteudo = coletar(captura, ids_de_deputados, pasta_bruta, pasta_manifestos, **fonte)
+    # Segunda fonte de votos (páginas do site da Câmara): depende dos arquivos já baixados,
+    # porque é deles que sai a lista de sessões. Entra no manifesto como mais um arquivo.
+    from . import segunda_fonte
+
+    if segunda_fonte.ARQUIVO not in conteudo["arquivos"]:
+        bruto = Path(pasta_bruta) / captura
+        coletar_segunda = segunda or (lambda pasta: segunda_fonte.coletar(pasta, segunda_fonte.eventos_a_coletar(pasta, incluir_prova=True)))
+        conteudo["arquivos"][segunda_fonte.ARQUIVO] = coletar_segunda(bruto)
+        conteudo["arquivos"] = dict(sorted(conteudo["arquivos"].items()))
+        manifesto.write_text(json.dumps(conteudo, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     desenvolvimento, prova = lacre.tabelas_para_auditoria_estrutural(Path(pasta_bruta) / captura)
     instante, _ = registro.instante_da_captura(conteudo)
     return registro.registrar(captura, instante, desenvolvimento, prova, pasta_registro)
