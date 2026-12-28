@@ -2,7 +2,7 @@
 
 **Pergunta:** usando só o que era público antes de cada votação nominal do Plenário, dá para prever como cada deputado vota melhor do que regras simples?
 
-**Estado:** protocolo aprovado e etapa de base em correção depois da primeira revisão independente. **A parada 1 do protocolo foi acionada:** a fonte publica votações nominais sem os votos individuais. Ainda não há regra simples medida, modelo nem resultado de previsão.
+**Estado:** protocolo aprovado e etapa de base em correção depois da primeira revisão independente. A fonte publica algumas votações nominais sem os votos individuais; por isso o limite de divergência do protocolo foi elevado de 1% para 3% depois da medição, o que fica declarado. Ainda não há regra simples medida, modelo nem resultado de previsão.
 
 ```mermaid
 flowchart LR
@@ -43,7 +43,7 @@ A Câmara regenera os arquivos todos os dias. Os números abaixo valem para a ca
 
 | Pergunta                                          | Resposta                                                                                 |
 | ------------------------------------------------- | ---------------------------------------------------------------------------------------- |
-| Os votos individuais batem com o placar oficial?  | Não dentro do limite. Diferem em 0,90% das votações da base; contando 16 votações nominais que a fonte entrega sem voto individual, 1,52%. O limite é 1% |
+| Os votos individuais batem com o placar oficial?  | Em 98,5% das votações. Diferem em 0,90% das que estão na base; contando 16 nominais que a fonte entrega sem voto individual, 1,52%. O limite era 1% e foi elevado para 3% depois da medição |
 | Dá para saber quem estava em exercício?           | Sim. De 511 a 513 deputados por votação; 99,998% dos votos vêm de quem a reconstrução prevê |
 | Dá para ordenar as votações dentro do dia?        | Sim. Cada voto tem horário. 83% das votações não são a primeira do dia                   |
 | Dá para saber a hora da orientação das bancadas?  | Não. A fonte não informa                                                                 |

@@ -533,7 +533,7 @@
    ],
    "maior_diferenca_em_votos": 322,
    "nao_elegiveis": 19,
-   "parada": true,
+   "parada": false,
    "pct_que_diverge": 0.904,
    "pct_que_diverge_contando_perdidas": 1.523,
    "sem_voto_individual": {

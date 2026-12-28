@@ -88,7 +88,7 @@ def base(captura: str) -> dict:
 
     rec = medidas["desenvolvimento"]["reconciliacao"], medidas["prova"]["reconciliacao"]
     print(f"pronto: {medidas['desenvolvimento']['votacoes']} votações no desenvolvimento, {medidas['prova']['votacoes']} na prova")
-    print(f"diferem do placar oficial: {rec[0]['pct_que_diverge_contando_perdidas']}% no desenvolvimento e {rec[1]['pct_que_diverge_contando_perdidas']}% na prova (limite: 1%)")
+    print(f"diferem do placar oficial: {rec[0]['pct_que_diverge_contando_perdidas']}% no desenvolvimento e {rec[1]['pct_que_diverge_contando_perdidas']}% na prova (limite: {100 * qualidade.MAXIMO_DE_VOTACOES_SEM_RECONCILIAR:g}%)")
     if rec[0]["parada"] or rec[1]["parada"]:
         print("PARADA 1 do protocolo: a base não reconcilia com a fonte dentro do limite. Ver docs/base.md.")
         raise SystemExit(3)

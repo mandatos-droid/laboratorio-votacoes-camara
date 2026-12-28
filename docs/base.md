@@ -8,7 +8,7 @@ Captura de **2026-12-28**. Fonte: arquivos e API de Dados Abertos da Câmara dos
 
 | Pergunta | Resposta | Evidência |
 | --- | --- | --- |
-| A base reconcilia com a fonte (parada 1 do protocolo) | **Não: parada acionada** | Diferem do placar oficial 1,52% das votações no desenvolvimento e 0,82% na prova, contando as que a fonte entrega sem voto individual. O limite é 1%. |
+| A base reconcilia com a fonte (parada 1 do protocolo) | **Sim** | Diferem do placar oficial 1,52% das votações no desenvolvimento e 0,82% na prova, contando as que a fonte entrega sem voto individual. O limite é 3%. |
 | Dá para reconstruir quem estava em exercício | **Sim** | De 511 a 513 deputados por votação; 99,998% dos votos vêm de quem a reconstrução dá como em exercício. |
 | O alvo de participação entra | **Sim** | Condição fixada antes de medir: pelo menos 99% dos votos dentro do universo e de 505 a 513 deputados em pelo menos 95% das votações. |
 | Chaves únicas | **Sim** | Nenhuma votação, voto ou orientação duplicada. |
@@ -70,7 +70,9 @@ O texto oficial traz placar, mas nem os arquivos nem a API trazem os votos. Elas
 | Só as votações da base: contagem diferente do placar oficial | 23 de 2.544 = 0,90% | 2 de 603 = 0,33% |
 | Contando também as perdidas (leitura literal da regra) | **1,52%** | **0,82%** |
 
-O limite do protocolo é 1%. A leitura literal é a que vale para o veredito acima: uma votação com placar oficial e zero voto individual também é uma votação em que a contagem difere do placar.
+O limite do protocolo é 3%. Ele era 1% e foi elevado pelo responsável pelo projeto depois de a medida do desenvolvimento dar 1,52% (decisão D-027). É uma mudança feita depois de ver o número, e por isso fica declarada aqui.
+
+A leitura literal é a que vale para o veredito acima: uma votação com placar oficial e zero voto individual também é uma votação em que a contagem difere do placar.
 
 ## Horários
 

@@ -19,8 +19,10 @@ from . import tempo
 MINIMO_DE_VOTOS_DENTRO_DO_UNIVERSO = 0.99
 UNIVERSO_ESPERADO = (505, 513)
 MINIMO_DE_VOTACOES_COM_UNIVERSO_ESPERADO = 0.95
-# Regra de parada 1 do protocolo.
-MAXIMO_DE_VOTACOES_SEM_RECONCILIAR = 0.01
+# Regra de parada 1 do protocolo. O limite era 1% e foi elevado para 3% pelo
+# responsável em 28/12/2026, depois de a medida dar 1,52% (decisão D-027).
+MAXIMO_DE_VOTACOES_SEM_RECONCILIAR = 0.03
+LIMITE_ORIGINAL = 0.01
 
 
 def _pct(parte: float, todo: float) -> float:

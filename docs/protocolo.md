@@ -1,6 +1,6 @@
 # Protocolo do experimento
 
-**Versão 1.1 — 28/12/2026.** A versão 1.0 foi aprovada no Portão 1. A 1.1 incorpora as correções da revisão independente da base; nenhuma delas afrouxa um critério. A partir daqui, mudança no protocolo é registrada na seção 11 e em `docs/decisoes.md`, com data e motivo. Nenhuma mudança é feita depois de aberta a prova.
+**Versão 1.2 — 28/12/2026.** A versão 1.0 foi aprovada no Portão 1. A 1.1 incorporou as correções da revisão independente da base. A 1.2 eleva de 1% para 3% o limite da parada 1, por decisão do responsável, depois de a medida dar 1,52%. É a única mudança que afrouxa um critério, e é de qualidade da base, não de sucesso da previsão. A partir daqui, mudança no protocolo é registrada na seção 11 e em `docs/decisoes.md`, com data e motivo. Nenhuma mudança é feita depois de aberta a prova.
 
 ## 1. Pergunta
 
@@ -108,7 +108,10 @@ O modo estrito (só o que o sistema já tinha capturado) é impossível para o p
 
 **Parada:**
 
-1. A base não reconcilia com a fonte: a contagem de votos difere do placar oficial em mais de 1% das votações. **Acionada em 28/12/2026.** Entre as votações da base, a diferença é de 0,90% no desenvolvimento e 0,33% na prova. Mas a fonte publica 16 votações nominais de 2019–2024 (e 3 de 2025–2026) com placar e sem nenhum voto individual; contando com elas, 1,52% e 0,83%. A decisão sobre como seguir é do responsável pelo projeto e fica registrada em `docs/decisoes.md`.
+1. A base não reconcilia com a fonte: a contagem de votos difere do placar oficial em mais de **3%** das votações, contando as que a fonte publica com placar e sem nenhum voto individual.
+   - Medido: 1,52% no desenvolvimento e 0,82% na prova. Só entre as votações da base: 0,90% e 0,33%.
+   - O limite original era 1%. Com ele a parada foi acionada em 28/12/2026, por causa de 16 votações nominais de 2019–2024 que a fonte entrega sem os votos. O responsável elevou o limite para 3% no mesmo dia (decisão D-027).
+   - **Ressalva:** o limite foi mudado depois de ver o número. As votações perdidas não entram na avaliação; se a falta delas não for ao acaso, o resultado vale para as votações que a fonte publica por inteiro, e é assim que será descrito.
 2. Dois ciclos seguidos de modelagem sem ganho no desenvolvimento: o trabalho segue para a prova com o que existe.
 3. Vazamento descoberto depois de aberta a prova: o resultado é publicado como contaminado.
 
@@ -151,3 +154,4 @@ O modo estrito (só o que o sistema já tinha capturado) é impossível para o p
 | 1.1    | 28/12/2026 | Linha própria vazia não herda orientação do bloco (seção 6)                                               | Revisão da base, achado 8       |
 | 1.1    | 28/12/2026 | Lacre mais rígido; prova fora do disco; teste de datas (seções 5 e 9)                                     | Revisão da base, achados 4 a 7  |
 | 1.1    | 28/12/2026 | Parada 1 acionada: a medida passa a contar votações que a fonte entrega sem voto individual (seção 8)     | Revisão da base, achado 1       |
+| 1.2    | 28/12/2026 | Limite da parada 1 elevado de 1% para 3%, depois de a medida dar 1,52% (seção 8)                          | Decisão do responsável, D-027   |

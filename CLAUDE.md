@@ -8,7 +8,7 @@ Antes de qualquer trabalho, leia nesta ordem:
 
 ## Onde o projeto está
 
-Etapa de base em correção depois da primeira revisão independente (`docs/revisoes/`). **A parada 1 do protocolo foi acionada** (decisão D-026): nenhuma regra simples e nenhum modelo são medidos até o responsável decidir.
+Etapa de base em correção depois da primeira revisão independente (`docs/revisoes/`). A parada 1 do protocolo foi acionada e resolvida no mesmo dia: o responsável elevou o limite de 1% para 3% (decisões D-026 e D-027). Falta integrar as três lacunas das Fases 0 e 1 e passar por nova revisão antes de medir regra simples.
 
 ## O que não pode acontecer
 

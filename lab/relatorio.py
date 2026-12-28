@@ -27,7 +27,7 @@ def relatorio_da_base(medidas: dict) -> str:
     partes.append(f"Captura de **{medidas['captura']}**. Fonte: arquivos e API de Dados Abertos da Câmara dos Deputados.")
     partes += ["", "## Veredito", ""]
     veredito = [
-        ["A base reconcilia com a fonte (parada 1 do protocolo)", "**Sim**" if not (rd["parada"] or rp["parada"]) else "**Não: parada acionada**", f"Diferem do placar oficial {_n(rd['pct_que_diverge_contando_perdidas'], 2)}% das votações no desenvolvimento e {_n(rp['pct_que_diverge_contando_perdidas'], 2)}% na prova, contando as que a fonte entrega sem voto individual. O limite é 1%."],
+        ["A base reconcilia com a fonte (parada 1 do protocolo)", "**Sim**" if not (rd["parada"] or rp["parada"]) else "**Não: parada acionada**", f"Diferem do placar oficial {_n(rd['pct_que_diverge_contando_perdidas'], 2)}% das votações no desenvolvimento e {_n(rp['pct_que_diverge_contando_perdidas'], 2)}% na prova, contando as que a fonte entrega sem voto individual. O limite é {_n(100 * qualidade.MAXIMO_DE_VOTACOES_SEM_RECONCILIAR)}%."],
         ["Dá para reconstruir quem estava em exercício", "**Sim**" if d["universo"]["passa"] and p["universo"]["passa"] else "**Não**", f"De {d['universo']['minimo']} a {d['universo']['maximo']} deputados por votação; {_n(d['universo']['pct_votos_dentro_do_universo'], 3)}% dos votos vêm de quem a reconstrução dá como em exercício."],
         ["O alvo de participação entra", "**Sim**" if d["universo"]["passa"] and p["universo"]["passa"] else "**Não**", f"Condição fixada antes de medir: pelo menos {_n(100 * qualidade.MINIMO_DE_VOTOS_DENTRO_DO_UNIVERSO)}% dos votos dentro do universo e de {qualidade.UNIVERSO_ESPERADO[0]} a {qualidade.UNIVERSO_ESPERADO[1]} deputados em pelo menos {_n(100 * qualidade.MINIMO_DE_VOTACOES_COM_UNIVERSO_ESPERADO)}% das votações."],
         ["Chaves únicas", "**Sim**" if sum(d["chaves_duplicadas"].values()) + sum(p["chaves_duplicadas"].values()) == 0 else "**Não**", "Nenhuma votação, voto ou orientação duplicada."],
@@ -71,7 +71,9 @@ def relatorio_da_base(medidas: dict) -> str:
         ["Contando também as perdidas (leitura literal da regra)", f"**{_n(rd['pct_que_diverge_contando_perdidas'], 2)}%**", f"**{_n(rp['pct_que_diverge_contando_perdidas'], 2)}%**"],
     ]))
     partes.append("")
-    partes.append("O limite do protocolo é 1%. A leitura literal é a que vale para o veredito acima: uma votação com placar oficial e zero voto individual também é uma votação em que a contagem difere do placar.")
+    partes.append(f"O limite do protocolo é {_n(100 * qualidade.MAXIMO_DE_VOTACOES_SEM_RECONCILIAR)}%. Ele era {_n(100 * qualidade.LIMITE_ORIGINAL)}% e foi elevado pelo responsável pelo projeto depois de a medida do desenvolvimento dar {_n(rd['pct_que_diverge_contando_perdidas'], 2)}% (decisão D-027). É uma mudança feita depois de ver o número, e por isso fica declarada aqui.")
+    partes.append("")
+    partes.append("A leitura literal é a que vale para o veredito acima: uma votação com placar oficial e zero voto individual também é uma votação em que a contagem difere do placar.")
 
     partes += ["", "## Horários", ""]
     hd, hp = d["horarios"], p["horarios"]
