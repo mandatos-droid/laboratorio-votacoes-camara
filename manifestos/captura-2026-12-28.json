@@ -1,0 +1,301 @@
+{
+ "captura": "2026-12-28",
+ "fonte": "Dados Abertos da Câmara dos Deputados",
+ "arquivos": {
+  "deputados-historico.jsonl": {
+   "bytes": 5323045,
+   "sha256": "c80ba475d3bf577d8f4349c23e3efe68a133f84f34afbe470e662fe99d0bf168",
+   "deputados": 931
+  },
+  "deputados.csv": {
+   "url": "https://dadosabertos.camara.leg.br/arquivos/deputados/csv/deputados.csv",
+   "bytes": 1374034,
+   "sha256": "d5a08d8d280662da7c260020c8f8edf70eab52aa1f17725eed07fd2268dfb15f"
+  },
+  "eventos-2019.csv": {
+   "url": "https://dadosabertos.camara.leg.br/arquivos/eventos/csv/eventos-2019.csv",
+   "bytes": 2542514,
+   "sha256": "379c02af62edf2d7e1a4965dae187a8b5a5a3843ab75b8fcf185644adcc940fc"
+  },
+  "eventos-2020.csv": {
+   "url": "https://dadosabertos.camara.leg.br/arquivos/eventos/csv/eventos-2020.csv",
+   "bytes": 493131,
+   "sha256": "e7bc08405aacdb203d55d8366e6131c2cf07f18da7544601c48e57c2ce812067"
+  },
+  "eventos-2021.csv": {
+   "url": "https://dadosabertos.camara.leg.br/arquivos/eventos/csv/eventos-2021.csv",
+   "bytes": 2687689,
+   "sha256": "5a7ebf19aa272f709e5b9772b76c5e74a1db8c9b5d5ecc59adde0986269eb23d"
+  },
+  "eventos-2022.csv": {
+   "url": "https://dadosabertos.camara.leg.br/arquivos/eventos/csv/eventos-2022.csv",
+   "bytes": 1147791,
+   "sha256": "05970a68e303b6977c4ff1bea21c606c0b3b8101ff6cf9465837b3b4745d3b3f"
+  },
+  "eventos-2023.csv": {
+   "url": "https://dadosabertos.camara.leg.br/arquivos/eventos/csv/eventos-2023.csv",
+   "bytes": 2405691,
+   "sha256": "d8a6d993d6cd3accb4e336f2e70f8afd04a344c33e0cc7c34942e028c6b08475"
+  },
+  "eventos-2024.csv": {
+   "url": "https://dadosabertos.camara.leg.br/arquivos/eventos/csv/eventos-2024.csv",
+   "bytes": 1713751,
+   "sha256": "141acdbefeed932aa980fe2fe86309048557d2f0b050105b0ebe9c9222d66b79"
+  },
+  "eventos-2025.csv": {
+   "url": "https://dadosabertos.camara.leg.br/arquivos/eventos/csv/eventos-2025.csv",
+   "bytes": 2444502,
+   "sha256": "1ce8124bbe12a6980b7713699e255335b014bb39d7ba7ec44043a38439ea206f"
+  },
+  "eventos-2026.csv": {
+   "url": "https://dadosabertos.camara.leg.br/arquivos/eventos/csv/eventos-2026.csv",
+   "bytes": 1461383,
+   "sha256": "325d4e47c52c59daf44ec7d779244d182c2480c0e1d2b8c32a3405f18ab8ea7a"
+  },
+  "eventosPresencaDeputados-2019.csv": {
+   "url": "https://dadosabertos.camara.leg.br/arquivos/eventosPresencaDeputados/csv/eventosPresencaDeputados-2019.csv",
+   "bytes": 23990744,
+   "sha256": "11387debaa5d308ea4a9feb4a7dfc17159c129e70c61b256e21bdbe82a63da1e"
+  },
+  "eventosPresencaDeputados-2020.csv": {
+   "url": "https://dadosabertos.camara.leg.br/arquivos/eventosPresencaDeputados/csv/eventosPresencaDeputados-2020.csv",
+   "bytes": 10812116,
+   "sha256": "f05f54aadf9192c6b42f7398238c69b431e67425812b99a8e9e50e671dd420a4"
+  },
+  "eventosPresencaDeputados-2021.csv": {
+   "url": "https://dadosabertos.camara.leg.br/arquivos/eventosPresencaDeputados/csv/eventosPresencaDeputados-2021.csv",
+   "bytes": 23091164,
+   "sha256": "761dc71935aafd90771c3e86aaab09a1c109e71aeba80845e085febcd66ba7c2"
+  },
+  "eventosPresencaDeputados-2022.csv": {
+   "url": "https://dadosabertos.camara.leg.br/arquivos/eventosPresencaDeputados/csv/eventosPresencaDeputados-2022.csv",
+   "bytes": 11947556,
+   "sha256": "141c8f827ff3257bb74fc1b17cf8d29f2ae30c0cbfbc2d2dd2a346075b204a5e"
+  },
+  "eventosPresencaDeputados-2023.csv": {
+   "url": "https://dadosabertos.camara.leg.br/arquivos/eventosPresencaDeputados/csv/eventosPresencaDeputados-2023.csv",
+   "bytes": 17009276,
+   "sha256": "e34647d8d037918c4e373ab96eb5cc6acda8609103edca623a0ebe7989295b22"
+  },
+  "eventosPresencaDeputados-2024.csv": {
+   "url": "https://dadosabertos.camara.leg.br/arquivos/eventosPresencaDeputados/csv/eventosPresencaDeputados-2024.csv",
+   "bytes": 12255422,
+   "sha256": "0841345ad784c4f85bec46c5506ba3adcbca76c7b7aab5d71f34a3fe0526d24e"
+  },
+  "eventosPresencaDeputados-2025.csv": {
+   "url": "https://dadosabertos.camara.leg.br/arquivos/eventosPresencaDeputados/csv/eventosPresencaDeputados-2025.csv",
+   "bytes": 17358368,
+   "sha256": "5847a372ea5b6fd69a7be234b3a1225b7be2ce77c15e008292dee1578225f609"
+  },
+  "eventosPresencaDeputados-2026.csv": {
+   "url": "https://dadosabertos.camara.leg.br/arquivos/eventosPresencaDeputados/csv/eventosPresencaDeputados-2026.csv",
+   "bytes": 12988838,
+   "sha256": "c2ee8f93098a1f4a4a4ca766364fed91339b98bdc8b82b843c80b127a63aa6a6"
+  },
+  "legislaturas.csv": {
+   "url": "https://dadosabertos.camara.leg.br/arquivos/legislaturas/csv/legislaturas.csv",
+   "bytes": 5843,
+   "sha256": "3a48fe1cc2d666796083e48f96b529c045dc13a78d734859fd2b322d6fe49b95"
+  },
+  "votacoes-2019.csv": {
+   "url": "https://dadosabertos.camara.leg.br/arquivos/votacoes/csv/votacoes-2019.csv",
+   "bytes": 5822654,
+   "sha256": "659660548739e97350d0ccb6baa87112d0723c3a7177d3265f06696eafcc65b2"
+  },
+  "votacoes-2020.csv": {
+   "url": "https://dadosabertos.camara.leg.br/arquivos/votacoes/csv/votacoes-2020.csv",
+   "bytes": 1251121,
+   "sha256": "400fcca14e325a6051eb3d916993b11261eb395dd1419f6ae26f74f4bcc27508"
+  },
+  "votacoes-2021.csv": {
+   "url": "https://dadosabertos.camara.leg.br/arquivos/votacoes/csv/votacoes-2021.csv",
+   "bytes": 6439306,
+   "sha256": "e8930cbb24e789ff9cd07057a05c79ba8d035c2a592ea2e1881ecd52841c3a8b"
+  },
+  "votacoes-2022.csv": {
+   "url": "https://dadosabertos.camara.leg.br/arquivos/votacoes/csv/votacoes-2022.csv",
+   "bytes": 3658359,
+   "sha256": "7133cd485e3dee85088682cf87dc11637bd6cddda08c4ac9359d5f9c99ddb913"
+  },
+  "votacoes-2023.csv": {
+   "url": "https://dadosabertos.camara.leg.br/arquivos/votacoes/csv/votacoes-2023.csv",
+   "bytes": 6705050,
+   "sha256": "ffccffb6014957554e8eb2d47ecacfac7279cf55111526fb1a1211b5d6c354be"
+  },
+  "votacoes-2024.csv": {
+   "url": "https://dadosabertos.camara.leg.br/arquivos/votacoes/csv/votacoes-2024.csv",
+   "bytes": 6270874,
+   "sha256": "5479d4b89a9396ef2ae2217f223413aafbb8da7b583ea02614cff26643746cfc"
+  },
+  "votacoes-2025.csv": {
+   "url": "https://dadosabertos.camara.leg.br/arquivos/votacoes/csv/votacoes-2025.csv",
+   "bytes": 8764563,
+   "sha256": "3b77fbc787abe07864aceb8c493fc33ac79b99ce7ad0d6a95475c67890966276"
+  },
+  "votacoes-2026.csv": {
+   "url": "https://dadosabertos.camara.leg.br/arquivos/votacoes/csv/votacoes-2026.csv",
+   "bytes": 6983690,
+   "sha256": "ad3e0e2b15698a8b3fd92f4109896bdd6f270fb0beef5649db12707d5728bbfa"
+  },
+  "votacoesObjetos-2019.csv": {
+   "url": "https://dadosabertos.camara.leg.br/arquivos/votacoesObjetos/csv/votacoesObjetos-2019.csv",
+   "bytes": 22240255,
+   "sha256": "b08bb885bb02dd9429b34da35e46f542f7ba786b6b90d63d6a27bb023385bf61"
+  },
+  "votacoesObjetos-2020.csv": {
+   "url": "https://dadosabertos.camara.leg.br/arquivos/votacoesObjetos/csv/votacoesObjetos-2020.csv",
+   "bytes": 15004411,
+   "sha256": "18e1482eaaf251b96b48396cad206965f60a1984155f5d5a00dd1be07f6e7426"
+  },
+  "votacoesObjetos-2021.csv": {
+   "url": "https://dadosabertos.camara.leg.br/arquivos/votacoesObjetos/csv/votacoesObjetos-2021.csv",
+   "bytes": 30344503,
+   "sha256": "05f45bebe1c97d715eb04e8407ea8533912293d741d0d5f1cc8122de8812d60c"
+  },
+  "votacoesObjetos-2022.csv": {
+   "url": "https://dadosabertos.camara.leg.br/arquivos/votacoesObjetos/csv/votacoesObjetos-2022.csv",
+   "bytes": 15205107,
+   "sha256": "e59ae640bbd360453b14928ec5f4514fe61910c9e9c62ce7d586ca8361b15057"
+  },
+  "votacoesObjetos-2023.csv": {
+   "url": "https://dadosabertos.camara.leg.br/arquivos/votacoesObjetos/csv/votacoesObjetos-2023.csv",
+   "bytes": 26351396,
+   "sha256": "13157cc2ddad9752ac616322e79d401767cf67819d2398dd2b98dfdae9fb74db"
+  },
+  "votacoesObjetos-2024.csv": {
+   "url": "https://dadosabertos.camara.leg.br/arquivos/votacoesObjetos/csv/votacoesObjetos-2024.csv",
+   "bytes": 27249864,
+   "sha256": "1eb6b2205b5e4d1e726f089f118566aac5e19921636919d1111342e1a9e790ba"
+  },
+  "votacoesObjetos-2025.csv": {
+   "url": "https://dadosabertos.camara.leg.br/arquivos/votacoesObjetos/csv/votacoesObjetos-2025.csv",
+   "bytes": 45198029,
+   "sha256": "563cf8432cbe90be4645ba203b1e99dbea2832be329649ff70d94aaa580ab752"
+  },
+  "votacoesObjetos-2026.csv": {
+   "url": "https://dadosabertos.camara.leg.br/arquivos/votacoesObjetos/csv/votacoesObjetos-2026.csv",
+   "bytes": 25684429,
+   "sha256": "57bbe8a04c49bc8329ea3c6dc57f4cb695289a940d30cfa81590be88b82fc662"
+  },
+  "votacoesOrientacoes-2019.csv": {
+   "url": "https://dadosabertos.camara.leg.br/arquivos/votacoesOrientacoes/csv/votacoesOrientacoes-2019.csv",
+   "bytes": 1701827,
+   "sha256": "c6f12a0b2f3d6c178442eb936546bfe77703746dcca1aaac2629464168f33818"
+  },
+  "votacoesOrientacoes-2020.csv": {
+   "url": "https://dadosabertos.camara.leg.br/arquivos/votacoesOrientacoes/csv/votacoesOrientacoes-2020.csv",
+   "bytes": 2203269,
+   "sha256": "0201c381fa322008b6d676a838b538acb921df487b8edb5729abd9ce317d825d"
+  },
+  "votacoesOrientacoes-2021.csv": {
+   "url": "https://dadosabertos.camara.leg.br/arquivos/votacoesOrientacoes/csv/votacoesOrientacoes-2021.csv",
+   "bytes": 5484729,
+   "sha256": "4360e6a782f89dc156c989fe2a35efde517bc9546b6db626bdee66ab8a959e1e"
+  },
+  "votacoesOrientacoes-2022.csv": {
+   "url": "https://dadosabertos.camara.leg.br/arquivos/votacoesOrientacoes/csv/votacoesOrientacoes-2022.csv",
+   "bytes": 3395543,
+   "sha256": "1007825e8ccc4be83baed7ac47b45d0092a3e2df5e3149225ad469aa316481bb"
+  },
+  "votacoesOrientacoes-2023.csv": {
+   "url": "https://dadosabertos.camara.leg.br/arquivos/votacoesOrientacoes/csv/votacoesOrientacoes-2023.csv",
+   "bytes": 1052068,
+   "sha256": "62c50b2b10e3e8d8ad58d9efbf78fce9466c92a687e76600562dc3d9e826b359"
+  },
+  "votacoesOrientacoes-2024.csv": {
+   "url": "https://dadosabertos.camara.leg.br/arquivos/votacoesOrientacoes/csv/votacoesOrientacoes-2024.csv",
+   "bytes": 1023616,
+   "sha256": "1c73c8d5bc726b44ce40223c1f03bea71cf0aa1343c01ffe6c906bed0fcf1d77"
+  },
+  "votacoesOrientacoes-2025.csv": {
+   "url": "https://dadosabertos.camara.leg.br/arquivos/votacoesOrientacoes/csv/votacoesOrientacoes-2025.csv",
+   "bytes": 1095383,
+   "sha256": "ea3af53af24968aa3fade62dcf40749d713b62faf85822447945f6f86281fa57"
+  },
+  "votacoesOrientacoes-2026.csv": {
+   "url": "https://dadosabertos.camara.leg.br/arquivos/votacoesOrientacoes/csv/votacoesOrientacoes-2026.csv",
+   "bytes": 640002,
+   "sha256": "8aefe6863b32ec959ee41e1a30f28e46a96d5305bb757ca370efb78375c22b2d"
+  },
+  "votacoesProposicoes-2019.csv": {
+   "url": "https://dadosabertos.camara.leg.br/arquivos/votacoesProposicoes/csv/votacoesProposicoes-2019.csv",
+   "bytes": 3195936,
+   "sha256": "b03e441118ceed4f5754dce315dbe13edc4a575e8d2a3c57735eac04ce333c41"
+  },
+  "votacoesProposicoes-2020.csv": {
+   "url": "https://dadosabertos.camara.leg.br/arquivos/votacoesProposicoes/csv/votacoesProposicoes-2020.csv",
+   "bytes": 1109263,
+   "sha256": "c3d7210513ab633e9ce63145a5e3c1d29767aba79024b0206aca30d531827958"
+  },
+  "votacoesProposicoes-2021.csv": {
+   "url": "https://dadosabertos.camara.leg.br/arquivos/votacoesProposicoes/csv/votacoesProposicoes-2021.csv",
+   "bytes": 4560062,
+   "sha256": "0e3a7de5d16eb9d6aa3817159f4fa4d64435124269003e6f1c2f94ac59b831c4"
+  },
+  "votacoesProposicoes-2022.csv": {
+   "url": "https://dadosabertos.camara.leg.br/arquivos/votacoesProposicoes/csv/votacoesProposicoes-2022.csv",
+   "bytes": 2563559,
+   "sha256": "6846ab3237389c0db9f1aab3c73f5b3a5795e64e2d0587cfafa5944c2b43dddc"
+  },
+  "votacoesProposicoes-2023.csv": {
+   "url": "https://dadosabertos.camara.leg.br/arquivos/votacoesProposicoes/csv/votacoesProposicoes-2023.csv",
+   "bytes": 4733837,
+   "sha256": "826fbe8283865f96f09e0ee303f768d2c2b369d19d65f6f380d4511f78205c75"
+  },
+  "votacoesProposicoes-2024.csv": {
+   "url": "https://dadosabertos.camara.leg.br/arquivos/votacoesProposicoes/csv/votacoesProposicoes-2024.csv",
+   "bytes": 3875216,
+   "sha256": "324571f4d03ad39085d492913c35ef0cb6378f16ba35b7e5b4818b0fa58b2692"
+  },
+  "votacoesProposicoes-2025.csv": {
+   "url": "https://dadosabertos.camara.leg.br/arquivos/votacoesProposicoes/csv/votacoesProposicoes-2025.csv",
+   "bytes": 5005992,
+   "sha256": "3d35e764cc62f4bb68edd34bde508b84452a16ded96d5aa171f6fba3fdc1635d"
+  },
+  "votacoesProposicoes-2026.csv": {
+   "url": "https://dadosabertos.camara.leg.br/arquivos/votacoesProposicoes/csv/votacoesProposicoes-2026.csv",
+   "bytes": 4357308,
+   "sha256": "638ab2b77224102d9cb76dff88fd7dbf8ae4784472ba1cd5cfe5da670c5ad8ed"
+  },
+  "votacoesVotos-2019.csv": {
+   "url": "https://dadosabertos.camara.leg.br/arquivos/votacoesVotos/csv/votacoesVotos-2019.csv",
+   "bytes": 40315179,
+   "sha256": "a9ccbafb326d9478b2e06e2b810590743db31e205ead6374b9d71f0eaff674f8"
+  },
+  "votacoesVotos-2020.csv": {
+   "url": "https://dadosabertos.camara.leg.br/arquivos/votacoesVotos/csv/votacoesVotos-2020.csv",
+   "bytes": 53142330,
+   "sha256": "774e6d93431b26665e55e546732b8adea230b90dfa57fcba27af3e487d98352f"
+  },
+  "votacoesVotos-2021.csv": {
+   "url": "https://dadosabertos.camara.leg.br/arquivos/votacoesVotos/csv/votacoesVotos-2021.csv",
+   "bytes": 107223020,
+   "sha256": "a6a4bb6b52a693e80816bedbe4b6f56439e73ab9e094e88b53e4e90d60499c86"
+  },
+  "votacoesVotos-2022.csv": {
+   "url": "https://dadosabertos.camara.leg.br/arquivos/votacoesVotos/csv/votacoesVotos-2022.csv",
+   "bytes": 65607779,
+   "sha256": "1ac7899df26aa5f41ea5cd89ecdf0f8aa4a2453333d9cc3667f90794fb1486eb"
+  },
+  "votacoesVotos-2023.csv": {
+   "url": "https://dadosabertos.camara.leg.br/arquivos/votacoesVotos/csv/votacoesVotos-2023.csv",
+   "bytes": 42793597,
+   "sha256": "1a8573a51bb7edaeb8c2970babe4f3afc3f64ea101aa068a904e0cce90f08cb6"
+  },
+  "votacoesVotos-2024.csv": {
+   "url": "https://dadosabertos.camara.leg.br/arquivos/votacoesVotos/csv/votacoesVotos-2024.csv",
+   "bytes": 38680746,
+   "sha256": "8636ad0b9a94757ef34129ef1c05cfe7586a9e58cb80ebc4b0992a1c09b410ec"
+  },
+  "votacoesVotos-2025.csv": {
+   "url": "https://dadosabertos.camara.leg.br/arquivos/votacoesVotos/csv/votacoesVotos-2025.csv",
+   "bytes": 58233239,
+   "sha256": "3947bbacff2efc91f0d11b0796a6c6b61cca0783bb7688401c97aaec888789cb"
+  },
+  "votacoesVotos-2026.csv": {
+   "url": "https://dadosabertos.camara.leg.br/arquivos/votacoesVotos/csv/votacoesVotos-2026.csv",
+   "bytes": 24790616,
+   "sha256": "d9e335af6c2e230548e433b6bc44577a057754154e3c97e5288e42eb2ff8764c"
+  }
+ }
+}

@@ -1,0 +1,155 @@
+"""Escreve os documentos gerados da base: relatório de qualidade e dicionário de dados."""
+from __future__ import annotations
+
+from pathlib import Path
+
+from . import contratos, qualidade
+
+AVISO = "<!-- Gerado por `python -m lab base`. Não edite à mão: mude o código e rode de novo. -->"
+
+
+def _n(valor: float | int, casas: int = 0) -> str:
+    """Número no formato brasileiro."""
+    texto = f"{valor:,.{casas}f}"
+    return texto.replace(",", "X").replace(".", ",").replace("X", ".")
+
+
+def _tabela(cabecalho: list[str], linhas: list[list[str]]) -> str:
+    saida = ["| " + " | ".join(cabecalho) + " |", "|" + "|".join(" --- " for _ in cabecalho) + "|"]
+    saida += ["| " + " | ".join(str(c) for c in linha) + " |" for linha in linhas]
+    return "\n".join(saida)
+
+
+def relatorio_da_base(medidas: dict) -> str:
+    d, p, c = medidas["desenvolvimento"], medidas["prova"], medidas["comportamento"]
+    rd, rp = d["reconciliacao"], p["reconciliacao"]
+    partes = [AVISO, "", "# Relatório da base", ""]
+    partes.append(f"Captura de **{medidas['captura']}**. Fonte: arquivos e API de Dados Abertos da Câmara dos Deputados.")
+    if medidas.get("arquivos_que_mudaram_na_fonte"):
+        partes.append("")
+        partes.append(f"> **Atenção:** {len(medidas['arquivos_que_mudaram_na_fonte'])} arquivo(s) baixados agora diferem do manifesto desta captura. Os números abaixo podem não coincidir com os publicados. Arquivos: {', '.join(medidas['arquivos_que_mudaram_na_fonte'][:12])}.")
+    partes += ["", "## Veredito", ""]
+    veredito = [
+        ["A base reconcilia com a fonte (parada 1 do protocolo)", "**Sim**" if not (rd["parada"] or rp["parada"]) else "**Não: parada**", f"Diferem do placar oficial {_n(rd['pct_que_diverge'], 2)}% das votações no desenvolvimento e {_n(rp['pct_que_diverge'], 2)}% na prova. O limite é 1%."],
+        ["Dá para reconstruir quem estava em exercício", "**Sim**" if d["universo"]["passa"] and p["universo"]["passa"] else "**Não**", f"De {d['universo']['minimo']} a {d['universo']['maximo']} deputados por votação; {_n(d['universo']['pct_votos_dentro_do_universo'], 3)}% dos votos vêm de quem a reconstrução dá como em exercício."],
+        ["O alvo de participação entra", "**Sim**" if d["universo"]["passa"] and p["universo"]["passa"] else "**Não**", f"Condição fixada antes de medir: pelo menos {_n(100 * qualidade.MINIMO_DE_VOTOS_DENTRO_DO_UNIVERSO)}% dos votos dentro do universo e de {qualidade.UNIVERSO_ESPERADO[0]} a {qualidade.UNIVERSO_ESPERADO[1]} deputados em pelo menos {_n(100 * qualidade.MINIMO_DE_VOTACOES_COM_UNIVERSO_ESPERADO)}% das votações."],
+        ["Chaves únicas", "**Sim**" if sum(d["chaves_duplicadas"].values()) + sum(p["chaves_duplicadas"].values()) == 0 else "**Não**", "Nenhuma votação, voto ou orientação duplicada."],
+    ]
+    partes.append(_tabela(["Pergunta", "Resposta", "Evidência"], veredito))
+
+    partes += ["", "## Tamanho", ""]
+    linhas = [
+        ["Votações nominais do Plenário", _n(d["votacoes"]), _n(p["votacoes"])],
+        ["Dias com votação", _n(d["dias"]), _n(p["dias"])],
+        ["Sessões", _n(d["sessoes"]), _n(p["sessoes"])],
+        ["Linhas de voto", _n(d["votos"]), _n(p["votos"])],
+        ["Deputados com voto", _n(d["deputados"]), _n(p["deputados"])],
+        ["Período", f"{d['periodo'][0]} a {d['periodo'][1]}", f"{p['periodo'][0]} a {p['periodo'][1]}"],
+    ]
+    partes.append(_tabela(["Medida", "Desenvolvimento (2019–2024)", "Prova lacrada (2025–2026)"], linhas))
+    partes += ["", _tabela(["Ano", "Votações", "Dias"], [[str(a), _n(v["votacoes"]), _n(v["dias"])] for a, v in sorted({**d["por_ano"], **p["por_ano"]}.items())])]
+
+    partes += ["", "## Reconciliação com o placar oficial", ""]
+    partes.append("O arquivo de votações traz um placar, mas ele pode ser calculado a partir dos próprios votos. A conferência independente é o placar que a Câmara escreve no texto do resultado (\"Sim: 340; não: 92\").")
+    partes.append("")
+    situacoes = ["confere", "diferença pequena", "diferença grande", "sem placar no texto", "sem voto aberto"]
+    partes.append(_tabela(["Situação", "Desenvolvimento", "Prova"], [[s, _n(rd["situacao"].get(s, 0)), _n(rp["situacao"].get(s, 0))] for s in situacoes]))
+    partes.append("")
+    partes.append(f"- Diferença pequena é de até 5 votos, somando Sim e Não. Em geral é voto verbal computado no texto e ausente do registro eletrônico.")
+    partes.append(f"- Diferença grande e votação sem voto aberto saem da avaliação e do histórico: {_n(rd['nao_elegiveis'])} no desenvolvimento e {_n(rp['nao_elegiveis'])} na prova. A regra é a mesma dos dois lados e não olha para quem ganhou.")
+    partes.append(f"- O desenvolvimento ficou em {_n(rd['pct_que_diverge'], 2)}%, perto do limite de 1%. Vale acompanhar.")
+
+    partes += ["", "## Horários", ""]
+    hd, hp = d["horarios"], p["horarios"]
+    linhas = [
+        ["Votações que não são a primeira do dia", f"{_n(hd['nao_sao_a_primeira_do_dia'])} ({_n(100 * hd['nao_sao_a_primeira_do_dia'] / d['votacoes'], 1)}%)", f"{_n(hp['nao_sao_a_primeira_do_dia'])} ({_n(100 * hp['nao_sao_a_primeira_do_dia'] / p['votacoes'], 1)}%)"],
+        ["Votações por dia, mediana", _n(hd["votacoes_por_dia_mediana"], 1), _n(hp["votacoes_por_dia_mediana"], 1)],
+        ["Abrem antes de a anterior do dia encerrar", _n(hd["abrem_antes_de_a_anterior_encerrar"]), _n(hp["abrem_antes_de_a_anterior_encerrar"])],
+        ["Encerram depois da meia-noite", _n(hd["encerram_no_dia_seguinte"]), _n(hp["encerram_no_dia_seguinte"])],
+        ["Votos com horário posterior ao registro do resultado", _n(hd["votos_depois_do_registro"]), _n(hp["votos_depois_do_registro"])],
+        ["Abertura depois do encerramento (seria erro)", _n(hd["abertura_depois_do_encerramento"]), _n(hp["abertura_depois_do_encerramento"])],
+    ]
+    partes.append(_tabela(["Medida", "Desenvolvimento", "Prova"], linhas))
+    partes.append("")
+    partes.append("Consequências: uma votação só conta como encerrada no maior entre o registro do resultado e o último voto; e uma votação do mesmo dia só entra no horizonte H2 se encerrou antes de a seguinte abrir.")
+
+    partes += ["", "## O que se sabe do objeto antes da votação", ""]
+    linhas = []
+    for tipo, rotulo in (("abertura", "Registro de abertura da votação"), ("apresentacao", "Última apresentação na proposição")):
+        a, b = d["registros_previos"][tipo], p["registros_previos"][tipo]
+        linhas.append([rotulo, f"{_n(a['pct'], 1)}%", f"{_n(a['pct_publicos_antes_da_abertura'], 1)}%", f"{_n(100 * a['publicos_antes_do_dia'] / d['votacoes'], 1)}%", f"{_n(b['pct_publicos_antes_da_abertura'], 1)}%"])
+    partes.append(_tabela(["Registro", "Existe (desenv.)", "Público antes da abertura (desenv.)", "Público na véspera (desenv.)", "Público antes da abertura (prova)"], linhas))
+    partes.append("")
+    partes.append(f"A proposição afetada e o seu tipo existem para quase todas as votações (faltam em {d['sem_proposicao']} no desenvolvimento e {p['sem_proposicao']} na prova). O texto que descreve o que está sendo votado é bem mais raro, sobretudo na véspera.")
+
+    partes += ["", "## Orientação das bancadas", "", "![De onde vem a orientação que vale para cada voto](base-cobertura-da-orientacao.png)", ""]
+    od, op = d["orientacoes"], p["orientacoes"]
+    partes.append(_tabela(["Medida", "Desenvolvimento", "Prova"], [
+        ["Votações com alguma orientação", f"{_n(od['votacoes_com_alguma'])} de {_n(d['votacoes'])}", f"{_n(op['votacoes_com_alguma'])} de {_n(p['votacoes'])}"],
+        ["Votações com orientação do Governo", _n(od["com_orientacao_do_governo"]), _n(op["com_orientacao_do_governo"])],
+        ["Linhas de bancada sem orientação preenchida", f"{_n(od['linhas_sem_valor'])} de {_n(od['linhas'])}", f"{_n(op['linhas_sem_valor'])} de {_n(op['linhas'])}"],
+        ["Bancadas que a tabela de referência não conhece", _n(len(od["bancadas_desconhecidas"])), _n(len(op["bancadas_desconhecidas"]))],
+    ]))
+    partes.append("")
+    partes.append("- A fonte trunca o nome dos blocos. A composição dos truncados veio de documento oficial e está em `lab/referencia/bancadas.csv`, com o endereço de cada fonte.")
+    partes.append("- Precedência: linha do próprio partido, depois federação, depois bloco.")
+    partes.append("- Na prova, a tabela de bancadas não pôde ser conferida contra os votos, porque o período está lacrado. É um risco declarado do horizonte H3.")
+
+    partes += ["", "## Deputados em exercício e partido", ""]
+    partes.append(_tabela(["Medida", "Desenvolvimento", "Prova"], [
+        ["Deputados em exercício por votação", f"{d['universo']['minimo']} a {d['universo']['maximo']}", f"{p['universo']['minimo']} a {p['universo']['maximo']}"],
+        ["Votos de quem a reconstrução não dá como em exercício", f"{_n(d['universo']['votos_fora_do_universo'])} de {_n(d['votos'])}", f"{_n(p['universo']['votos_fora_do_universo'])} de {_n(p['votos'])}"],
+        ["Partido na linha do voto igual ao último partido do histórico", f"{_n(d['partido_voto_igual_ao_historico_pct'], 2)}%", f"{_n(p['partido_voto_igual_ao_historico_pct'], 2)}%"],
+    ]))
+
+    partes += ["", "## Só no desenvolvimento: comportamento", "", "Daqui em diante os números olham para o sentido do voto. Por isso existem só para 2019–2024.", "", "![O que acontece com as 513 cadeiras](base-composicao-dos-votos.png)", ""]
+    comp = c["composicao_sobre_o_universo_pct"]["todos"]
+    partes.append(f"- Sem registro de voto: {_n(comp['Sem registro'], 1)}% das cadeiras em exercício. Abstenção: {_n(comp['Abstenção'], 2)}%. Obstrução: {_n(comp['Obstrução'], 1)}%.")
+    partes.append(f"- Votações disputadas (de 40% a 60% de Sim): {_n(c['pct_votacoes_disputadas'], 1)}%.")
+    partes += ["", "![Quem segue a orientação, conforme a origem dela](base-concordancia-com-orientacao.png)", ""]
+    via = c["concordancia_com_orientacao_pct"]["por_via"]
+    partes.append(_tabela(["Origem da orientação", "Votos", "Iguais à orientação"], [[k, _n(v["votos"]), f"{_n(v['pct'], 1)}%"] for k, v in sorted(via.items())]))
+    partes.append("")
+    partes.append("A orientação de bloco é seguida bem menos que a do próprio partido ou da federação. Partidos que estão no nome do bloco (UNIÃO, PP) têm concordância tão baixa quanto os que entraram por documento, o que indica disciplina menor, e não erro de mapeamento.")
+
+    r = c["redacao_depende_do_desfecho"]
+    partes += ["", "### O texto do resultado muda com o desfecho", ""]
+    partes.append(f"Entre {r['requerimentos_de_urgencia_identificados_antes']} requerimentos de urgência identificados por registro anterior à votação, a descrição oficial cita \"urgência\" em {_n(r['aprovados_cuja_descricao_cita_urgencia_pct'], 0)}% dos {r['aprovados']} aprovados e em {_n(r['rejeitados_cuja_descricao_cita_urgencia_pct'], 0)}% dos {r['rejeitados']} rejeitados. Quem lê o tipo da votação nesse texto aprende o resultado junto. Por isso `classe_pela_descricao` é tratada como resultado e não como entrada (decisão D-012).")
+
+    partes += ["", "## O que foi visto da prova lacrada nesta etapa", ""]
+    partes.append("Só estrutura: nomes de colunas, contagens de linhas, votações e dias por ano, chaves, reconciliação de placar, horários, cobertura de campos, nomes das bancadas, origem da orientação e tamanho do universo em exercício. Nenhuma taxa de Sim, nenhuma concordância com orientação, nenhuma regra simples e nenhum modelo foram calculados em 2025–2026.")
+    return "\n".join(partes) + "\n"
+
+
+def dicionario(medidas: dict) -> str:
+    d, p = medidas["desenvolvimento"], medidas["prova"]
+    partes = [AVISO, "", "# Dicionário de dados", ""]
+    partes.append(f"Tabelas canônicas da captura de **{medidas['captura']}**. A definição vive em `lab/contratos.py`; este documento é gerado a partir dela e das tabelas gravadas.")
+    partes += ["", "## Como ler", ""]
+    partes.append(_tabela(["Uso", "Significado"], [
+        ["chave", "Identifica a linha ou liga tabelas."],
+        ["premissa", "Dado pela condição da previsão: a votação acontece e o objeto é conhecido. Vale em todos os horizontes."],
+        ["entrada", "Pode virar variável, se a linha já era pública no corte."],
+        ["alvo", "O que se quer prever."],
+        ["resultado", "Desfecho de uma votação. Só fica visível depois que ela encerra; nunca entra na previsão dela mesma."],
+        ["auditoria", "Serve para conferir a base. Não entra em modelo."],
+    ]))
+    partes += ["", "## Quando cada informação se torna pública", ""]
+    partes.append(_tabela(["Tabela", "Grão", "Pública a partir de"], [[f"`{t.nome}`", t.grao, t.publico_em] for t in contratos.TABELAS]))
+    partes += ["", "Os horários da fonte estão em hora de Brasília, sem fuso. O acesso é sempre por corte: uma linha existe para a previsão só se `publico_em` for estritamente anterior ao instante de corte.", ""]
+    partes.append("```mermaid\nflowchart LR\n  A[\"0h do dia da sessão<br/><b>corte H1</b>\"] --> B[\"votações anteriores<br/>do mesmo dia encerram\"] --> C[\"primeiro voto<br/><b>corte H2 e H3</b>\"] --> D[\"último voto e registro<br/>do resultado<br/><b>encerrada_em</b>\"]\n  O[\"orientação das bancadas<br/>sem horário na fonte\"] -. só em H3 .-> C\n```")
+    for t in contratos.TABELAS:
+        partes += ["", f"## `{t.nome}`", "", t.grao, ""]
+        partes.append(f"- Chave: {', '.join(f'`{c}`' for c in t.chave)}")
+        partes.append(f"- Linhas: {_n(d['linhas_por_tabela'][t.nome])} no desenvolvimento e {_n(p['linhas_por_tabela'][t.nome])} na prova")
+        partes.append(f"- Lado do lacre decidido por `{t.lado_do_lacre}`")
+        partes.append("")
+        vazios = d["vazios_por_coluna_pct"][t.nome]
+        partes.append(_tabela(["Coluna", "Tipo", "Uso", "Origem", "Descrição", "Vazios"], [[f"`{c.nome}`", c.tipo, c.uso, c.origem.replace("|", "\\|"), c.descricao, f"{_n(vazios[c.nome], 1)}%"] for c in t.colunas]))
+    partes += ["", "## Arquivos de origem", ""]
+    partes.append(_tabela(["Arquivo", "Bytes", "SHA-256 (início)"], [[f"`{nome}`", _n(meta["bytes"]), f"`{meta['sha256'][:16]}`"] for nome, meta in sorted(medidas["arquivos"].items())]))
+    partes += ["", "## O que ficou fora desta versão", ""]
+    partes.append("- Votações de comissões e votações simbólicas do Plenário (sem voto individual).")
+    partes.append("- `votacoesObjetos`: em média 38 objetos possíveis por votação, sem indicação de qual foi votado. Está no bruto, não no canônico.")
+    partes.append("- Texto, autores e temas das proposições; frentes e comissões; notícias e redes sociais.")
+    return "\n".join(partes) + "\n"

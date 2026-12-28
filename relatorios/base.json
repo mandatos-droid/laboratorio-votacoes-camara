@@ -1,0 +1,986 @@
+{
+ "arquivos": {
+  "deputados-historico.jsonl": {
+   "bytes": 5323045,
+   "sha256": "c80ba475d3bf577d8f4349c23e3efe68a133f84f34afbe470e662fe99d0bf168"
+  },
+  "deputados.csv": {
+   "bytes": 1374034,
+   "sha256": "d5a08d8d280662da7c260020c8f8edf70eab52aa1f17725eed07fd2268dfb15f"
+  },
+  "eventos-2019.csv": {
+   "bytes": 2542514,
+   "sha256": "379c02af62edf2d7e1a4965dae187a8b5a5a3843ab75b8fcf185644adcc940fc"
+  },
+  "eventos-2020.csv": {
+   "bytes": 493131,
+   "sha256": "e7bc08405aacdb203d55d8366e6131c2cf07f18da7544601c48e57c2ce812067"
+  },
+  "eventos-2021.csv": {
+   "bytes": 2687689,
+   "sha256": "5a7ebf19aa272f709e5b9772b76c5e74a1db8c9b5d5ecc59adde0986269eb23d"
+  },
+  "eventos-2022.csv": {
+   "bytes": 1147791,
+   "sha256": "05970a68e303b6977c4ff1bea21c606c0b3b8101ff6cf9465837b3b4745d3b3f"
+  },
+  "eventos-2023.csv": {
+   "bytes": 2405691,
+   "sha256": "d8a6d993d6cd3accb4e336f2e70f8afd04a344c33e0cc7c34942e028c6b08475"
+  },
+  "eventos-2024.csv": {
+   "bytes": 1713751,
+   "sha256": "141acdbefeed932aa980fe2fe86309048557d2f0b050105b0ebe9c9222d66b79"
+  },
+  "eventos-2025.csv": {
+   "bytes": 2444502,
+   "sha256": "1ce8124bbe12a6980b7713699e255335b014bb39d7ba7ec44043a38439ea206f"
+  },
+  "eventos-2026.csv": {
+   "bytes": 1461383,
+   "sha256": "325d4e47c52c59daf44ec7d779244d182c2480c0e1d2b8c32a3405f18ab8ea7a"
+  },
+  "eventosPresencaDeputados-2019.csv": {
+   "bytes": 23990744,
+   "sha256": "11387debaa5d308ea4a9feb4a7dfc17159c129e70c61b256e21bdbe82a63da1e"
+  },
+  "eventosPresencaDeputados-2020.csv": {
+   "bytes": 10812116,
+   "sha256": "f05f54aadf9192c6b42f7398238c69b431e67425812b99a8e9e50e671dd420a4"
+  },
+  "eventosPresencaDeputados-2021.csv": {
+   "bytes": 23091164,
+   "sha256": "761dc71935aafd90771c3e86aaab09a1c109e71aeba80845e085febcd66ba7c2"
+  },
+  "eventosPresencaDeputados-2022.csv": {
+   "bytes": 11947556,
+   "sha256": "141c8f827ff3257bb74fc1b17cf8d29f2ae30c0cbfbc2d2dd2a346075b204a5e"
+  },
+  "eventosPresencaDeputados-2023.csv": {
+   "bytes": 17009276,
+   "sha256": "e34647d8d037918c4e373ab96eb5cc6acda8609103edca623a0ebe7989295b22"
+  },
+  "eventosPresencaDeputados-2024.csv": {
+   "bytes": 12255422,
+   "sha256": "0841345ad784c4f85bec46c5506ba3adcbca76c7b7aab5d71f34a3fe0526d24e"
+  },
+  "eventosPresencaDeputados-2025.csv": {
+   "bytes": 17358368,
+   "sha256": "5847a372ea5b6fd69a7be234b3a1225b7be2ce77c15e008292dee1578225f609"
+  },
+  "eventosPresencaDeputados-2026.csv": {
+   "bytes": 12988838,
+   "sha256": "c2ee8f93098a1f4a4a4ca766364fed91339b98bdc8b82b843c80b127a63aa6a6"
+  },
+  "legislaturas.csv": {
+   "bytes": 5843,
+   "sha256": "3a48fe1cc2d666796083e48f96b529c045dc13a78d734859fd2b322d6fe49b95"
+  },
+  "votacoes-2019.csv": {
+   "bytes": 5822654,
+   "sha256": "659660548739e97350d0ccb6baa87112d0723c3a7177d3265f06696eafcc65b2"
+  },
+  "votacoes-2020.csv": {
+   "bytes": 1251121,
+   "sha256": "400fcca14e325a6051eb3d916993b11261eb395dd1419f6ae26f74f4bcc27508"
+  },
+  "votacoes-2021.csv": {
+   "bytes": 6439306,
+   "sha256": "e8930cbb24e789ff9cd07057a05c79ba8d035c2a592ea2e1881ecd52841c3a8b"
+  },
+  "votacoes-2022.csv": {
+   "bytes": 3658359,
+   "sha256": "7133cd485e3dee85088682cf87dc11637bd6cddda08c4ac9359d5f9c99ddb913"
+  },
+  "votacoes-2023.csv": {
+   "bytes": 6705050,
+   "sha256": "ffccffb6014957554e8eb2d47ecacfac7279cf55111526fb1a1211b5d6c354be"
+  },
+  "votacoes-2024.csv": {
+   "bytes": 6270874,
+   "sha256": "5479d4b89a9396ef2ae2217f223413aafbb8da7b583ea02614cff26643746cfc"
+  },
+  "votacoes-2025.csv": {
+   "bytes": 8764563,
+   "sha256": "3b77fbc787abe07864aceb8c493fc33ac79b99ce7ad0d6a95475c67890966276"
+  },
+  "votacoes-2026.csv": {
+   "bytes": 6983690,
+   "sha256": "ad3e0e2b15698a8b3fd92f4109896bdd6f270fb0beef5649db12707d5728bbfa"
+  },
+  "votacoesObjetos-2019.csv": {
+   "bytes": 22240255,
+   "sha256": "b08bb885bb02dd9429b34da35e46f542f7ba786b6b90d63d6a27bb023385bf61"
+  },
+  "votacoesObjetos-2020.csv": {
+   "bytes": 15004411,
+   "sha256": "18e1482eaaf251b96b48396cad206965f60a1984155f5d5a00dd1be07f6e7426"
+  },
+  "votacoesObjetos-2021.csv": {
+   "bytes": 30344503,
+   "sha256": "05f45bebe1c97d715eb04e8407ea8533912293d741d0d5f1cc8122de8812d60c"
+  },
+  "votacoesObjetos-2022.csv": {
+   "bytes": 15205107,
+   "sha256": "e59ae640bbd360453b14928ec5f4514fe61910c9e9c62ce7d586ca8361b15057"
+  },
+  "votacoesObjetos-2023.csv": {
+   "bytes": 26351396,
+   "sha256": "13157cc2ddad9752ac616322e79d401767cf67819d2398dd2b98dfdae9fb74db"
+  },
+  "votacoesObjetos-2024.csv": {
+   "bytes": 27249864,
+   "sha256": "1eb6b2205b5e4d1e726f089f118566aac5e19921636919d1111342e1a9e790ba"
+  },
+  "votacoesObjetos-2025.csv": {
+   "bytes": 45198029,
+   "sha256": "563cf8432cbe90be4645ba203b1e99dbea2832be329649ff70d94aaa580ab752"
+  },
+  "votacoesObjetos-2026.csv": {
+   "bytes": 25684429,
+   "sha256": "57bbe8a04c49bc8329ea3c6dc57f4cb695289a940d30cfa81590be88b82fc662"
+  },
+  "votacoesOrientacoes-2019.csv": {
+   "bytes": 1701827,
+   "sha256": "c6f12a0b2f3d6c178442eb936546bfe77703746dcca1aaac2629464168f33818"
+  },
+  "votacoesOrientacoes-2020.csv": {
+   "bytes": 2203269,
+   "sha256": "0201c381fa322008b6d676a838b538acb921df487b8edb5729abd9ce317d825d"
+  },
+  "votacoesOrientacoes-2021.csv": {
+   "bytes": 5484729,
+   "sha256": "4360e6a782f89dc156c989fe2a35efde517bc9546b6db626bdee66ab8a959e1e"
+  },
+  "votacoesOrientacoes-2022.csv": {
+   "bytes": 3395543,
+   "sha256": "1007825e8ccc4be83baed7ac47b45d0092a3e2df5e3149225ad469aa316481bb"
+  },
+  "votacoesOrientacoes-2023.csv": {
+   "bytes": 1052068,
+   "sha256": "62c50b2b10e3e8d8ad58d9efbf78fce9466c92a687e76600562dc3d9e826b359"
+  },
+  "votacoesOrientacoes-2024.csv": {
+   "bytes": 1023616,
+   "sha256": "1c73c8d5bc726b44ce40223c1f03bea71cf0aa1343c01ffe6c906bed0fcf1d77"
+  },
+  "votacoesOrientacoes-2025.csv": {
+   "bytes": 1095383,
+   "sha256": "ea3af53af24968aa3fade62dcf40749d713b62faf85822447945f6f86281fa57"
+  },
+  "votacoesOrientacoes-2026.csv": {
+   "bytes": 640002,
+   "sha256": "8aefe6863b32ec959ee41e1a30f28e46a96d5305bb757ca370efb78375c22b2d"
+  },
+  "votacoesProposicoes-2019.csv": {
+   "bytes": 3195936,
+   "sha256": "b03e441118ceed4f5754dce315dbe13edc4a575e8d2a3c57735eac04ce333c41"
+  },
+  "votacoesProposicoes-2020.csv": {
+   "bytes": 1109263,
+   "sha256": "c3d7210513ab633e9ce63145a5e3c1d29767aba79024b0206aca30d531827958"
+  },
+  "votacoesProposicoes-2021.csv": {
+   "bytes": 4560062,
+   "sha256": "0e3a7de5d16eb9d6aa3817159f4fa4d64435124269003e6f1c2f94ac59b831c4"
+  },
+  "votacoesProposicoes-2022.csv": {
+   "bytes": 2563559,
+   "sha256": "6846ab3237389c0db9f1aab3c73f5b3a5795e64e2d0587cfafa5944c2b43dddc"
+  },
+  "votacoesProposicoes-2023.csv": {
+   "bytes": 4733837,
+   "sha256": "826fbe8283865f96f09e0ee303f768d2c2b369d19d65f6f380d4511f78205c75"
+  },
+  "votacoesProposicoes-2024.csv": {
+   "bytes": 3875216,
+   "sha256": "324571f4d03ad39085d492913c35ef0cb6378f16ba35b7e5b4818b0fa58b2692"
+  },
+  "votacoesProposicoes-2025.csv": {
+   "bytes": 5005992,
+   "sha256": "3d35e764cc62f4bb68edd34bde508b84452a16ded96d5aa171f6fba3fdc1635d"
+  },
+  "votacoesProposicoes-2026.csv": {
+   "bytes": 4357308,
+   "sha256": "638ab2b77224102d9cb76dff88fd7dbf8ae4784472ba1cd5cfe5da670c5ad8ed"
+  },
+  "votacoesVotos-2019.csv": {
+   "bytes": 40315179,
+   "sha256": "a9ccbafb326d9478b2e06e2b810590743db31e205ead6374b9d71f0eaff674f8"
+  },
+  "votacoesVotos-2020.csv": {
+   "bytes": 53142330,
+   "sha256": "774e6d93431b26665e55e546732b8adea230b90dfa57fcba27af3e487d98352f"
+  },
+  "votacoesVotos-2021.csv": {
+   "bytes": 107223020,
+   "sha256": "a6a4bb6b52a693e80816bedbe4b6f56439e73ab9e094e88b53e4e90d60499c86"
+  },
+  "votacoesVotos-2022.csv": {
+   "bytes": 65607779,
+   "sha256": "1ac7899df26aa5f41ea5cd89ecdf0f8aa4a2453333d9cc3667f90794fb1486eb"
+  },
+  "votacoesVotos-2023.csv": {
+   "bytes": 42793597,
+   "sha256": "1a8573a51bb7edaeb8c2970babe4f3afc3f64ea101aa068a904e0cce90f08cb6"
+  },
+  "votacoesVotos-2024.csv": {
+   "bytes": 38680746,
+   "sha256": "8636ad0b9a94757ef34129ef1c05cfe7586a9e58cb80ebc4b0992a1c09b410ec"
+  },
+  "votacoesVotos-2025.csv": {
+   "bytes": 58233239,
+   "sha256": "3947bbacff2efc91f0d11b0796a6c6b61cca0783bb7688401c97aaec888789cb"
+  },
+  "votacoesVotos-2026.csv": {
+   "bytes": 24790616,
+   "sha256": "d9e335af6c2e230548e433b6bc44577a057754154e3c97e5288e42eb2ff8764c"
+  }
+ },
+ "arquivos_que_mudaram_na_fonte": [],
+ "captura": "2026-12-28",
+ "comportamento": {
+  "classe_pela_descricao": {
+   "destaque": {
+    "aprovadas": 95,
+    "sem_resultado": 554,
+    "votacoes": 711
+   },
+   "emenda": {
+    "aprovadas": 186,
+    "sem_resultado": 0,
+    "votacoes": 626
+   },
+   "parecer ou recurso": {
+    "aprovadas": 7,
+    "sem_resultado": 0,
+    "votacoes": 26
+   },
+   "requerimento": {
+    "aprovadas": 357,
+    "sem_resultado": 0,
+    "votacoes": 925
+   },
+   "texto principal": {
+    "aprovadas": 249,
+    "sem_resultado": 0,
+    "votacoes": 256
+   }
+  },
+  "composicao_sobre_o_universo_pct": {
+   "2019": {
+    "Abstenção": 0.229,
+    "Artigo 17": 0.198,
+    "Não": 35.026,
+    "Obstrução": 4.928,
+    "Sem registro": 25.742,
+    "Sim": 33.877
+   },
+   "2020": {
+    "Abstenção": 0.135,
+    "Artigo 17": 0.127,
+    "Não": 39.483,
+    "Obstrução": 0.273,
+    "Sem registro": 20.728,
+    "Sim": 39.255
+   },
+   "2021": {
+    "Abstenção": 0.182,
+    "Artigo 17": 0.181,
+    "Não": 36.271,
+    "Obstrução": 0.774,
+    "Sem registro": 18.466,
+    "Sim": 44.037
+   },
+   "2022": {
+    "Abstenção": 0.115,
+    "Artigo 17": 0.183,
+    "Não": 31.117,
+    "Obstrução": 0.82,
+    "Sem registro": 25.062,
+    "Sim": 42.705
+   },
+   "2023": {
+    "Abstenção": 0.227,
+    "Artigo 17": 0.18,
+    "Não": 30.386,
+    "Obstrução": 2.094,
+    "Sem registro": 19.906,
+    "Sim": 47.212
+   },
+   "2024": {
+    "Abstenção": 0.2,
+    "Artigo 17": 0.183,
+    "Não": 30.939,
+    "Obstrução": 1.171,
+    "Sem registro": 21.108,
+    "Sim": 46.4
+   },
+   "todos": {
+    "Abstenção": 0.174,
+    "Artigo 17": 0.175,
+    "Não": 34.319,
+    "Obstrução": 1.42,
+    "Sem registro": 21.488,
+    "Sim": 42.399
+   }
+  },
+  "concordancia_com_orientacao_pct": {
+   "por_ano": {
+    "2019": {
+     "pct": 94.785,
+     "votos": 99220
+    },
+    "2020": {
+     "pct": 93.995,
+     "votos": 145667
+    },
+    "2021": {
+     "pct": 93.34,
+     "votos": 289877
+    },
+    "2022": {
+     "pct": 94.562,
+     "votos": 176875
+    },
+    "2023": {
+     "pct": 90.503,
+     "votos": 104417
+    },
+    "2024": {
+     "pct": 90.288,
+     "votos": 96614
+    }
+   },
+   "por_ano_e_via": {
+    "2019": {
+     "bloco_pelo_nome": 95.047,
+     "bloco_por_documento": 93.231,
+     "direta": 94.92
+    },
+    "2020": {
+     "bloco_pelo_nome": 98.728,
+     "direta": 93.958
+    },
+    "2021": {
+     "direta": 93.34
+    },
+    "2022": {
+     "bloco_pelo_nome": 91.909,
+     "direta": 94.574
+    },
+    "2023": {
+     "bloco_pelo_nome": 91.057,
+     "bloco_por_documento": 84.767,
+     "direta": 90.641,
+     "federacao": 98.567
+    },
+    "2024": {
+     "bloco_pelo_nome": 90.36,
+     "bloco_por_documento": 83.817,
+     "direta": 91.586,
+     "federacao": 98.461
+    }
+   },
+   "por_via": {
+    "bloco_pelo_nome": {
+     "pct": 91.871,
+     "votos": 68825
+    },
+    "bloco_por_documento": {
+     "pct": 85.405,
+     "votos": 75019
+    },
+    "direta": {
+     "pct": 93.801,
+     "votos": 725214
+    },
+    "federacao": {
+     "pct": 98.516,
+     "votos": 43612
+    }
+   }
+  },
+  "pct_sim_entre_sim_e_nao": {
+   "2019": 49.166,
+   "2020": 49.855,
+   "2021": 54.835,
+   "2022": 57.848,
+   "2023": 60.842,
+   "2024": 59.996
+  },
+  "pct_votacoes_disputadas": 6.017,
+  "pct_votos_sim_nao_com_orientacao_sim_nao": {
+   "2019": 88.84,
+   "2020": 91.823,
+   "2021": 93.258,
+   "2022": 92.143,
+   "2023": 87.457,
+   "2024": 89.221
+  },
+  "redacao_depende_do_desfecho": {
+   "aprovados": 29,
+   "aprovados_cuja_descricao_cita_urgencia_pct": 86.207,
+   "rejeitados": 12,
+   "rejeitados_cuja_descricao_cita_urgencia_pct": 16.667,
+   "requerimentos_de_urgencia_identificados_antes": 41
+  },
+  "votos_sim_ou_nao": 1000792
+ },
+ "desenvolvimento": {
+  "aprovacao_vazia": 554,
+  "chaves_duplicadas": {
+   "orientacoes": 0,
+   "votacoes": 0,
+   "votos": 0
+  },
+  "deputados": 874,
+  "dias": 426,
+  "horarios": {
+   "abertura_antes_do_dia_da_sessao": 0,
+   "abertura_depois_do_encerramento": 0,
+   "abrem_antes_de_a_anterior_encerrar": 63,
+   "encerram_no_dia_seguinte": 65,
+   "nao_sao_a_primeira_do_dia": 2118,
+   "votacoes_por_dia_mediana": 4.5,
+   "votacoes_por_dia_p90": 13.0,
+   "votos_depois_do_registro": 764
+  },
+  "linhas_por_tabela": {
+   "eventos_de_mandato": 5213,
+   "orientacao_por_partido": 58859,
+   "orientacoes": 56078,
+   "presencas": 240621,
+   "registros_previos": 3540,
+   "resultados": 2544,
+   "sessoes": 501,
+   "votacoes": 2544,
+   "votos": 1024229
+  },
+  "orientacoes": {
+   "bancadas_desconhecidas": {},
+   "com_orientacao_do_governo": 2141,
+   "linhas": 56078,
+   "linhas_sem_valor": 5023,
+   "por_tipo": {
+    "bloco": 1591,
+    "federacao": 1158,
+    "governo": 2416,
+    "maioria": 2084,
+    "minoria": 2381,
+    "oposicao": 2122,
+    "partido": 44326
+   },
+   "valores_fora_do_dominio": 0,
+   "votacoes_com_alguma": 2542
+  },
+  "partido_voto_igual_ao_historico_pct": 99.985,
+  "periodo": [
+   "2019-02-12",
+   "2024-12-19"
+  ],
+  "por_ano": {
+   "2019": {
+    "dias": 60,
+    "votacoes": 316
+   },
+   "2020": {
+    "dias": 66,
+    "votacoes": 393
+   },
+   "2021": {
+    "dias": 104,
+    "votacoes": 755
+   },
+   "2022": {
+    "dias": 73,
+    "votacoes": 507
+   },
+   "2023": {
+    "dias": 64,
+    "votacoes": 300
+   },
+   "2024": {
+    "dias": 59,
+    "votacoes": 273
+   }
+  },
+  "reconciliacao": {
+   "com_placar_no_arquivo": 2544,
+   "com_placar_no_texto": 2489,
+   "divergem_do_arquivo": 1,
+   "divergem_do_texto": 23,
+   "ids": [
+    "2189858-42",
+    "2210523-38",
+    "2165194-100",
+    "2242282-7",
+    "2249946-53",
+    "2236213-50",
+    "2244773-6",
+    "2241662-98",
+    "2256130-40",
+    "2253471-47",
+    "2242888-105",
+    "2274204-97",
+    "2270789-103",
+    "2271124-70",
+    "2279744-57",
+    "2312515-18",
+    "15460-201",
+    "2313781-74",
+    "2313735-59",
+    "2313735-62"
+   ],
+   "maior_diferenca_em_votos": 322,
+   "nao_elegiveis": 14,
+   "parada": false,
+   "pct_que_diverge": 0.904,
+   "situacao": {
+    "confere": 2466,
+    "diferença grande": 13,
+    "diferença pequena": 9,
+    "sem placar no texto": 55,
+    "sem voto aberto": 1
+   },
+   "votacoes_que_divergem": 23
+  },
+  "registros_previos": {
+   "abertura": {
+    "pct": 68.986,
+    "pct_publicos_antes_da_abertura": 62.382,
+    "publicos_antes_da_abertura": 1587,
+    "publicos_antes_do_dia": 12,
+    "votacoes_com_registro": 1755
+   },
+   "apresentacao": {
+    "pct": 70.165,
+    "pct_publicos_antes_da_abertura": 65.645,
+    "publicos_antes_da_abertura": 1670,
+    "publicos_antes_do_dia": 534,
+    "votacoes_com_registro": 1785
+   }
+  },
+  "sem_proposicao": 3,
+  "sessoes": 501,
+  "tipos_de_proposicao": {
+   "(sem)": 3,
+   "CMC": 4,
+   "MPV": 673,
+   "MSC": 5,
+   "PDC": 6,
+   "PDL": 29,
+   "PEC": 366,
+   "PL": 985,
+   "PLP": 312,
+   "PRC": 9,
+   "REC": 8,
+   "REQ": 144
+  },
+  "universo": {
+   "maximo": 513,
+   "mediana": 513.0,
+   "minimo": 511,
+   "passa": true,
+   "pct_votacoes_no_intervalo_esperado": 100.0,
+   "pct_votos_dentro_do_universo": 99.9979,
+   "votos_fora_do_universo": 22
+  },
+  "vazios_por_coluna_pct": {
+   "eventos_de_mandato": {
+    "condicao": 24.247,
+    "descricao": 0.0,
+    "id_deputado": 0.0,
+    "legislatura": 0.0,
+    "partido": 0.0,
+    "publico_em": 0.0,
+    "quando": 0.0,
+    "sequencia": 0.0,
+    "situacao": 24.228,
+    "uf": 0.0
+   },
+   "orientacao_por_partido": {
+    "bancada_bruta": 11.869,
+    "data": 0.0,
+    "id_votacao": 0.0,
+    "orientacao": 11.869,
+    "partido": 0.0,
+    "publico_em": 0.0,
+    "via": 0.0
+   },
+   "orientacoes": {
+    "bancada_bruta": 0.0,
+    "data": 0.0,
+    "id_votacao": 0.0,
+    "orientacao": 8.957,
+    "orientacao_bruta": 8.957,
+    "publico_em": 0.0,
+    "tipo_bancada": 0.0
+   },
+   "presencas": {
+    "id_deputado": 0.0,
+    "id_evento": 0.0,
+    "publico_em": 0.0
+   },
+   "registros_previos": {
+    "data": 0.0,
+    "id_proposicao": 51.949,
+    "id_votacao": 0.0,
+    "publico_em": 0.0,
+    "texto": 0.0,
+    "tipo": 0.0
+   },
+   "resultados": {
+    "aprovacao": 21.777,
+    "classe_pela_descricao": 0.0,
+    "data": 0.0,
+    "descricao": 0.0,
+    "elegivel": 0.0,
+    "id_votacao": 0.0,
+    "n_abstencao": 0.0,
+    "n_artigo17": 0.0,
+    "n_nao": 0.0,
+    "n_obstrucao": 0.0,
+    "n_sem_valor": 0.0,
+    "n_sim": 0.0,
+    "nao_na_descricao": 2.162,
+    "nao_oficial": 0.0,
+    "outros_oficial": 0.0,
+    "publico_em": 0.0,
+    "reconciliacao": 0.0,
+    "registrada_em": 0.0,
+    "sim_na_descricao": 2.162,
+    "sim_oficial": 0.0,
+    "total_na_descricao": 2.987,
+    "ultimo_voto_em": 0.0
+   },
+   "sessoes": {
+    "fim": 0.0,
+    "id_evento": 0.0,
+    "inicio": 0.0,
+    "publico_em": 0.0,
+    "tipo": 0.0
+   },
+   "votacoes": {
+    "aberta_em": 0.0,
+    "ano": 0.0,
+    "data": 0.0,
+    "id_evento": 0.0,
+    "id_proposicao": 0.118,
+    "id_votacao": 0.0,
+    "n_proposicoes": 0.0,
+    "ordem_no_dia": 0.0,
+    "tipo_proposicao": 0.118
+   },
+   "votos": {
+    "data": 0.0,
+    "escolha": 2.288,
+    "id_deputado": 0.0,
+    "id_votacao": 0.0,
+    "legislatura": 0.0,
+    "partido": 0.0,
+    "partido_bruto": 0.0,
+    "publico_em": 0.0,
+    "uf": 0.0,
+    "votado_em": 0.0,
+    "voto": 0.0,
+    "voto_bruto": 0.034
+   }
+  },
+  "via_da_orientacao_por_ano_pct": {
+   "2019": {
+    "bloco_pelo_nome": 13.607,
+    "bloco_por_documento": 10.167,
+    "direta": 72.935,
+    "federacao": 0.0,
+    "nenhuma": 3.291
+   },
+   "2020": {
+    "bloco_pelo_nome": 0.722,
+    "bloco_por_documento": 0.0,
+    "direta": 93.075,
+    "federacao": 0.0,
+    "nenhuma": 6.203
+   },
+   "2021": {
+    "bloco_pelo_nome": 0.0,
+    "bloco_por_documento": 0.0,
+    "direta": 94.788,
+    "federacao": 0.0,
+    "nenhuma": 5.212
+   },
+   "2022": {
+    "bloco_pelo_nome": 0.43,
+    "bloco_por_documento": 0.0,
+    "direta": 92.766,
+    "federacao": 0.0,
+    "nenhuma": 6.804
+   },
+   "2023": {
+    "bloco_pelo_nome": 26.725,
+    "bloco_por_documento": 32.004,
+    "direta": 20.544,
+    "federacao": 18.967,
+    "nenhuma": 1.761
+   },
+   "2024": {
+    "bloco_pelo_nome": 25.14,
+    "bloco_por_documento": 29.205,
+    "direta": 21.531,
+    "federacao": 19.097,
+    "nenhuma": 5.027
+   }
+  },
+  "votacoes": 2544,
+  "votos": 1024229,
+  "votos_com_valor_vazio": 348,
+  "votos_sem_historico_do_deputado": 0,
+  "votos_sem_votacao": 0
+ },
+ "prova": {
+  "aprovacao_vazia": 113,
+  "chaves_duplicadas": {
+   "orientacoes": 0,
+   "votacoes": 0,
+   "votos": 0
+  },
+  "deputados": 590,
+  "dias": 133,
+  "horarios": {
+   "abertura_antes_do_dia_da_sessao": 0,
+   "abertura_depois_do_encerramento": 0,
+   "abrem_antes_de_a_anterior_encerrar": 9,
+   "encerram_no_dia_seguinte": 39,
+   "nao_sao_a_primeira_do_dia": 470,
+   "votacoes_por_dia_mediana": 3.0,
+   "votacoes_por_dia_p90": 9.799999999999997,
+   "votos_depois_do_registro": 0
+  },
+  "linhas_por_tabela": {
+   "eventos_de_mandato": 931,
+   "orientacao_por_partido": 12100,
+   "orientacoes": 6546,
+   "presencas": 65126,
+   "registros_previos": 723,
+   "resultados": 603,
+   "sessoes": 134,
+   "votacoes": 603,
+   "votos": 244321
+  },
+  "orientacoes": {
+   "bancadas_desconhecidas": {},
+   "com_orientacao_do_governo": 467,
+   "linhas": 6546,
+   "linhas_sem_valor": 1969,
+   "por_tipo": {
+    "bloco": 1012,
+    "federacao": 978,
+    "governo": 602,
+    "maioria": 602,
+    "minoria": 602,
+    "oposicao": 602,
+    "partido": 2148
+   },
+   "valores_fora_do_dominio": 0,
+   "votacoes_com_alguma": 602
+  },
+  "partido_voto_igual_ao_historico_pct": 99.957,
+  "periodo": [
+   "2025-02-11",
+   "2026-12-21"
+  ],
+  "por_ano": {
+   "2025": {
+    "dias": 77,
+    "votacoes": 429
+   },
+   "2026": {
+    "dias": 56,
+    "votacoes": 174
+   }
+  },
+  "reconciliacao": {
+   "com_placar_no_arquivo": 603,
+   "com_placar_no_texto": 592,
+   "divergem_do_arquivo": 2,
+   "divergem_do_texto": 2,
+   "ids": [
+    "2576389-4",
+    "2645346-18"
+   ],
+   "maior_diferenca_em_votos": 404,
+   "nao_elegiveis": 2,
+   "parada": false,
+   "pct_que_diverge": 0.332,
+   "situacao": {
+    "confere": 590,
+    "sem placar no texto": 11,
+    "sem voto aberto": 2
+   },
+   "votacoes_que_divergem": 2
+  },
+  "registros_previos": {
+   "abertura": {
+    "pct": 56.219,
+    "pct_publicos_antes_da_abertura": 49.917,
+    "publicos_antes_da_abertura": 301,
+    "publicos_antes_do_dia": 0,
+    "votacoes_com_registro": 339
+   },
+   "apresentacao": {
+    "pct": 63.682,
+    "pct_publicos_antes_da_abertura": 60.862,
+    "publicos_antes_da_abertura": 367,
+    "publicos_antes_do_dia": 96,
+    "votacoes_com_registro": 384
+   }
+  },
+  "sem_proposicao": 1,
+  "sessoes": 134,
+  "tipos_de_proposicao": {
+   "(sem)": 1,
+   "MPV": 30,
+   "MSC": 4,
+   "PDL": 33,
+   "PEC": 56,
+   "PL": 344,
+   "PLP": 92,
+   "PRC": 8,
+   "REC": 4,
+   "REP": 3,
+   "REQ": 26,
+   "SAP": 2
+  },
+  "universo": {
+   "maximo": 513,
+   "mediana": 513.0,
+   "minimo": 510,
+   "passa": true,
+   "pct_votacoes_no_intervalo_esperado": 100.0,
+   "pct_votos_dentro_do_universo": 99.9869,
+   "votos_fora_do_universo": 32
+  },
+  "vazios_por_coluna_pct": {
+   "eventos_de_mandato": {
+    "condicao": 0.0,
+    "descricao": 0.0,
+    "id_deputado": 0.0,
+    "legislatura": 0.0,
+    "partido": 0.0,
+    "publico_em": 0.0,
+    "quando": 0.0,
+    "sequencia": 0.0,
+    "situacao": 0.0,
+    "uf": 0.0
+   },
+   "orientacao_por_partido": {
+    "bancada_bruta": 48.074,
+    "data": 0.0,
+    "id_votacao": 0.0,
+    "orientacao": 48.074,
+    "partido": 0.0,
+    "publico_em": 0.0,
+    "via": 0.0
+   },
+   "orientacoes": {
+    "bancada_bruta": 0.0,
+    "data": 0.0,
+    "id_votacao": 0.0,
+    "orientacao": 30.079,
+    "orientacao_bruta": 30.079,
+    "publico_em": 0.0,
+    "tipo_bancada": 0.0
+   },
+   "presencas": {
+    "id_deputado": 0.0,
+    "id_evento": 0.0,
+    "publico_em": 0.0
+   },
+   "registros_previos": {
+    "data": 0.0,
+    "id_proposicao": 47.856,
+    "id_votacao": 0.0,
+    "publico_em": 0.0,
+    "texto": 0.0,
+    "tipo": 0.0
+   },
+   "resultados": {
+    "aprovacao": 18.74,
+    "classe_pela_descricao": 0.0,
+    "data": 0.0,
+    "descricao": 0.0,
+    "elegivel": 0.0,
+    "id_votacao": 0.0,
+    "n_abstencao": 0.0,
+    "n_artigo17": 0.0,
+    "n_nao": 0.0,
+    "n_obstrucao": 0.0,
+    "n_sem_valor": 0.0,
+    "n_sim": 0.0,
+    "nao_na_descricao": 1.824,
+    "nao_oficial": 0.0,
+    "outros_oficial": 0.0,
+    "publico_em": 0.0,
+    "reconciliacao": 0.0,
+    "registrada_em": 0.0,
+    "sim_na_descricao": 1.824,
+    "sim_oficial": 0.0,
+    "total_na_descricao": 1.824,
+    "ultimo_voto_em": 0.0
+   },
+   "sessoes": {
+    "fim": 0.0,
+    "id_evento": 0.0,
+    "inicio": 0.0,
+    "publico_em": 0.0,
+    "tipo": 0.0
+   },
+   "votacoes": {
+    "aberta_em": 0.0,
+    "ano": 0.0,
+    "data": 0.0,
+    "id_evento": 0.0,
+    "id_proposicao": 0.166,
+    "id_votacao": 0.0,
+    "n_proposicoes": 0.0,
+    "ordem_no_dia": 0.0,
+    "tipo_proposicao": 0.166
+   },
+   "votos": {
+    "data": 0.0,
+    "escolha": 1.011,
+    "id_deputado": 0.0,
+    "id_votacao": 0.0,
+    "legislatura": 0.0,
+    "partido": 0.0,
+    "partido_bruto": 0.0,
+    "publico_em": 0.0,
+    "uf": 0.0,
+    "votado_em": 0.0,
+    "voto": 0.0,
+    "voto_bruto": 0.363
+   }
+  },
+  "via_da_orientacao_por_ano_pct": {
+   "2025": {
+    "bloco_pelo_nome": 2.206,
+    "bloco_por_documento": 19.319,
+    "direta": 7.526,
+    "federacao": 10.254,
+    "nenhuma": 60.695
+   },
+   "2026": {
+    "bloco_pelo_nome": 0.0,
+    "bloco_por_documento": 47.271,
+    "direta": 21.323,
+    "federacao": 19.582,
+    "nenhuma": 11.824
+   }
+  },
+  "votacoes": 603,
+  "votos": 244321,
+  "votos_com_valor_vazio": 887,
+  "votos_sem_historico_do_deputado": 0,
+  "votos_sem_votacao": 0
+ }
+}

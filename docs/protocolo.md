@@ -1,6 +1,6 @@
 # Protocolo do experimento
 
-**Versão 0.1 — rascunho. Nada de modelagem começa antes de este protocolo ser aprovado.**
+**Versão 1.0 — aprovada em 28/12/2026 (Portão 1).** A partir daqui, mudança no protocolo é registrada na seção 11 e em `docs/decisoes.md`, com data e motivo. Nenhuma mudança é feita depois de aberta a prova.
 
 ## 1. Pergunta
 
@@ -17,21 +17,26 @@ A previsão é condicional: a votação acontece e o seu objeto é conhecido. Pr
 | **Placar**       | Soma das previsões individuais, com incerteza                      | Derivado                       |
 
 - Abstenção e "Artigo 17" somam 0,4% dos registros. Ficam preservados no dado bruto e entram em "sem voto" no alvo de participação.
-- O alvo de participação só entra se for possível reconstruir quem estava em exercício em cada data. Se não for, ele sai do primeiro produto e isso é declarado.
+- O alvo de participação entra. A condição era reconstruir quem estava em exercício em cada data, e ela foi cumprida: de 511 a 513 deputados por votação e 99,998% dos votos dentro do universo reconstruído ([relatório da base](base.md)).
 - Aprovação ou rejeição só é calculada quando a regra de decisão da votação estiver identificada.
+- **Votação elegível:** tem voto aberto e os votos individuais não diferem do placar escrito no texto oficial em mais de 5 votos. As demais (14 de 2.544 no desenvolvimento e 2 de 603 na prova) saem da avaliação e do histórico. A regra é a mesma nos dois lados do lacre e não olha para quem ganhou.
 
 ## 3. Horizontes
 
 Cada resultado é reportado por horizonte. Eles nunca são misturados.
 
-| Horizonte               | O que pode entrar                                        |
-| ----------------------- | -------------------------------------------------------- |
-| **H1 — Véspera**        | Tudo que foi registrado até o fim do dia anterior        |
-| **H2 — Abertura**       | H1 mais as votações já encerradas no mesmo dia           |
-| **H3 — Com orientação** | H2 mais a orientação das bancadas para a própria votação |
+| Horizonte               | Instante de corte                    | O que pode entrar                                        |
+| ----------------------- | ------------------------------------ | -------------------------------------------------------- |
+| **H1 — Véspera**        | 0h do dia da sessão                  | Tudo que ficou público antes desse instante              |
+| **H2 — Abertura**       | Primeiro voto registrado na votação  | H1 mais o que ficou público no dia, antes do primeiro voto |
+| **H3 — Com orientação** | O mesmo de H2                        | H2 mais a orientação das bancadas para a própria votação |
 
+- Uma linha só existe para a previsão se a sua data pública for **estritamente anterior** ao corte. A data pública de cada tabela está no [dicionário de dados](dicionario-de-dados.md).
+- Uma votação conta como encerrada no maior entre o registro oficial do resultado e o último voto. Só depois disso os votos e o resultado dela ficam públicos. Em H2, uma votação do mesmo dia só entra se encerrou antes de a seguinte abrir.
 - H3 é uma aproximação: a fonte não informa a hora em que cada orientação foi dada.
-- O tipo e o objeto da votação são dados de entrada em todos os horizontes. Eles são extraídos por regra, sem os termos de resultado. A descrição oficial traz o resultado ("Aprovado... Sim: 340") e é campo proibido.
+- **O que a premissa dá em todos os horizontes:** o dia da sessão, a proposição afetada e o tipo dela (PL, MPV, PEC...). Mais nada.
+- **Campos de resultado:** aprovação, placar, descrição oficial e tudo que é derivado deles. Nunca entram na previsão da própria votação. Isso inclui a classe do objeto lida da descrição: a redação desse texto muda conforme o desfecho (decisão D-012).
+- Os textos de abertura da votação e de última apresentação na proposição entram com o horário do próprio registro, como qualquer outra linha.
 - Os cortes de 7 dias, 72 horas e 24 horas do documento-base ficam para quando houver notícias e declarações. Só com dados oficiais eles quase não diferem de H1.
 
 ## 4. Reconstrução do passado
@@ -48,47 +53,68 @@ O modo estrito (só o que o sistema já tinha capturado) é impossível para o p
 | Desenvolvimento, rodada 2 | 2019–2022 | 2023–2024     |
 | **Prova lacrada**         | 2019–2024 | **2025–2026** |
 
+- A divisão é pelo dia da sessão. Votações do mesmo dia ficam do mesmo lado.
 - Dentro de cada teste, as variáveis são recalculadas a cada votação, só com o passado. A cadência de reajuste dos parâmetros é escolhida no desenvolvimento e congelada.
-- A prova é aberta uma única vez, com o método congelado em commit.
-- Já visto do período lacrado, na sondagem: contagens, taxa de Sim e acerto das regras de orientação por ano. Nenhum modelo foi ajustado nele.
+- A prova é aberta uma única vez, com o método congelado em commit. O código só carrega a prova se existir `docs/abertura-da-prova.md` com esse commit.
+- **Já visto do período lacrado:**
+  - Na sondagem inicial: contagens, taxa de Sim e acerto das regras de orientação por ano. Esses números saíram do README.
+  - Na etapa de base: só estrutura. Nomes de colunas, contagens, chaves, reconciliação de placar, horários, cobertura de campos, nomes das bancadas, origem da orientação e tamanho do universo em exercício.
+  - Nenhuma regra simples e nenhum modelo foram ajustados ou medidos nele.
 
 ## 6. Regras simples a vencer
 
-| Regra                                                        | Horizonte |
-| ------------------------------------------------------------ | --------- |
-| Taxa de Sim do período anterior                              | H1        |
-| Histórico do deputado                                        | H1        |
-| Histórico do partido por tipo de votação                     | H1        |
-| Alinhamento do deputado nas votações anteriores do mesmo dia | H2        |
-| Seguir a orientação do Governo                               | H3        |
-| Seguir a orientação do partido, bloco ou federação           | H3        |
+| Nº  | Regra                                                        | Horizonte |
+| --- | ------------------------------------------------------------ | --------- |
+| 1   | Taxa de Sim do período anterior                              | H1        |
+| 2   | Histórico do deputado                                        | H1        |
+| 3   | Histórico do partido por tipo de proposição                  | H1        |
+| 4   | Alinhamento do deputado nas votações anteriores do mesmo dia | H2        |
+| 5   | Seguir a orientação do Governo                               | H3        |
+| 6   | Seguir a orientação do partido, federação ou bloco           | H3        |
+
+- **Toda regra emite probabilidade, e não resposta seca.** Cada regra separa os votos em grupos (por exemplo: "a orientação que vale para o partido é Sim"). A probabilidade de Sim de um grupo é a frequência de Sim desse grupo no treino, somando 1 Sim e 1 Não para evitar 0 e 1. Não há outro parâmetro. Assim um modelo não vence só por ser calibrado.
+- Quando o sinal da regra não existe para um voto (o partido não orientou, o deputado não tem histórico), vale a regra de número imediatamente menor.
+- A tabela que diz quais partidos cada bloco ou federação cobre faz parte da base. Regras e modelos usam a mesma.
+- A regra 3 usa o tipo da proposição afetada, que é premissa. Não usa a descrição do resultado.
 
 ## 7. Medidas
 
 - **Principal:** log loss.
 - **Apoio:** Brier, curva e erro de calibração, acurácia.
-- **Recortes:** ano, partido, tipo de votação, votações disputadas (40% a 60% de Sim) e votos que divergem da orientação.
+- **Erro de calibração:** média, em 10 faixas com a mesma quantidade de votos, da distância entre a probabilidade prevista e a frequência observada.
+- **Recortes, todos definidos pelo que se sabe antes do voto:** ano, partido, tipo de proposição, origem da orientação (partido, federação, bloco, nenhuma).
+- **Recortes descritivos, definidos pelo resultado:** votações disputadas (40% a 60% de Sim). Servem para entender o erro e não entram no critério de sucesso.
+- **Divergência como evento (H3):** entre os votos Sim ou Não que têm orientação Sim ou Não, o evento é "votou diferente da orientação". Ele é avaliado sobre todos esses votos, com log loss e Brier da probabilidade de divergir. Não se mede acerto só dentro dos votos que divergiram: esse grupo é definido pelo próprio resultado.
 - **Placar:** erro absoluto no número de Sim e cobertura do intervalo.
 - **Incerteza:** intervalo de 95% por reamostragem de dias de votação.
 
 ## 8. Sucesso e parada
 
-**Sucesso, por horizonte:** na prova lacrada, o modelo congelado tem log loss menor que a melhor regra simples do mesmo horizonte, com intervalo de 95% que exclui zero, sem piorar a calibração.
+**Comparação, por horizonte:** na prova lacrada, o modelo congelado contra a melhor regra simples do mesmo horizonte. A melhor regra é a de menor log loss na própria prova, o que favorece as regras.
 
-Se isso não acontecer, o resultado negativo é publicado.
+| Veredito                     | Condição                                                                                                  |
+| ---------------------------- | --------------------------------------------------------------------------------------------------------- |
+| **Vence com relevância**     | O intervalo de 95% da diferença de log loss exclui zero, a redução é de pelo menos 5% e a calibração não piora |
+| **Vence sem relevância**     | O intervalo exclui zero, mas a redução é menor que 5%, ou a calibração piora                               |
+| **Não vence**                | O intervalo inclui zero ou favorece a regra                                                               |
+
+- "A calibração não piora": o erro de calibração do modelo é no máximo o da melhor regra mais 0,01.
+- São três horizontes e três comparações, sem correção para comparações múltiplas. O relatório mostra as três.
+- Qualquer que seja o veredito, é ele que se publica.
 
 **Parada:**
 
-1. A base não reconcilia com a fonte: a contagem de votos difere do placar oficial em mais de 1% das votações.
+1. A base não reconcilia com a fonte: a contagem de votos difere do placar oficial em mais de 1% das votações. Medido na etapa de base: 0,90% no desenvolvimento e 0,33% na prova. Não parou, mas o desenvolvimento ficou perto do limite.
 2. Dois ciclos seguidos de modelagem sem ganho no desenvolvimento: o trabalho segue para a prova com o que existe.
 3. Vazamento descoberto depois de aberta a prova: o resultado é publicado como contaminado.
 
 ## 9. Vazamento
 
-- Toda consulta de variável exige a data de corte.
-- Campos proibidos como entrada: resultado, placar, descrição oficial e qualquer registro posterior ao corte.
-- Testes automáticos inserem um registro futuro e confirmam que ele não altera nenhuma variável.
+- Código de variável, de regra e de modelo recebe uma visão "até o corte". Não recebe as tabelas inteiras.
+- Campos de resultado nunca entram na previsão da própria votação.
+- **Teste por envenenamento:** para cada variável, o teste adultera tudo que só ficou público do corte em diante (inverte votos e orientações, troca partidos, apaga presenças) e confere que o valor da variável não muda. O teste também é aplicado a uma função que trapaceia, para provar que ele pega.
 - Votações do mesmo dia nunca ficam em lados opostos de um corte de treino e teste.
+- O período lacrado fica em pasta separada. Um teste confere que nenhum módulo além da auditoria estrutural lê essa pasta.
 - Modelo de linguagem não prevê nem pontua votação passada.
 
 ## 10. Diferenças em relação ao documento-base
@@ -96,8 +122,21 @@ Se isso não acontecer, o resultado negativo é publicado.
 | Documento-base                                    | Este protocolo                           | Motivo                                                                           |
 | ------------------------------------------------- | ---------------------------------------- | -------------------------------------------------------------------------------- |
 | Modo estrito como padrão                          | Modo reconstruído                        | Não há captura anterior a 28/12/2026                                             |
-| Cortes de 7 dias, 72h e 24h                       | H1, H2 e H3                              | 82% das votações não são a primeira do dia; a orientação não tem horário         |
-| Classes Sim, Não, Abstenção, Obstrução e Ausência | Voto e participação em modelos separados | Abstenção é 0,2%; sem registro é cerca de 20% e depende do universo em exercício |
+| Cortes de 7 dias, 72h e 24h                       | H1, H2 e H3                              | 83% das votações não são a primeira do dia; a orientação não tem horário         |
+| Classes Sim, Não, Abstenção, Obstrução e Ausência | Voto e participação em modelos separados | Abstenção é 0,2%; sem registro é cerca de 21% e depende do universo em exercício |
 | Orientação como bloco de variáveis (E4)           | Só em H3                                 | Ela não existe antes da votação                                                  |
 | PostgreSQL, API e interface no primeiro ciclo     | Arquivos, linha de comando e relatório   | Qualquer pessoa reproduz sem conta nem servidor                                  |
 | Sem meta de desempenho                            | Critério relativo às regras simples      | Sem critério prévio, qualquer número vira sucesso                                |
+| Características da votação como variável          | Só a proposição afetada e o tipo dela    | A descrição oficial é escrita depois do voto e muda com o desfecho               |
+
+## 11. Mudanças desde o rascunho
+
+| Versão | Data       | Mudança                                                                                                   | Origem                          |
+| ------ | ---------- | --------------------------------------------------------------------------------------------------------- | ------------------------------- |
+| 1.0    | 28/12/2026 | Regras simples passam a emitir probabilidade calibrada no treino (seção 6)                                | Ajuste aprovado no Portão 1     |
+| 1.0    | 28/12/2026 | Limite numérico para calibração e ganho mínimo de 5% (seção 8). Os dois números foram propostos pelo coordenador | Ajuste aprovado no Portão 1     |
+| 1.0    | 28/12/2026 | "Votos que divergem" deixa de ser recorte e vira evento avaliado sobre todos os votos com orientação (seção 7) | Ajuste aprovado no Portão 1     |
+| 1.0    | 28/12/2026 | Tabela de blocos e federações faz parte da base (seção 6)                                                 | Ajuste aprovado no Portão 1     |
+| 1.0    | 28/12/2026 | Cortes definidos por instante; encerramento definido; premissa reduzida a dia, proposição e tipo (seção 3) | Etapa de base, decisões D-009 a D-012 |
+| 1.0    | 28/12/2026 | Votação elegível (seção 2)                                                                                | Etapa de base, decisão D-013    |
+| 1.0    | 28/12/2026 | Participação confirmada como alvo secundário (seção 2)                                                    | Portão 1 e etapa de base, D-014 |

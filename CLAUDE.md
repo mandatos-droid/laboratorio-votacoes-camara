@@ -1,0 +1,48 @@
+# Laboratório de votações da Câmara
+
+Antes de qualquer trabalho, leia nesta ordem:
+
+1. [docs/regras.md](docs/regras.md) — como o projeto trabalha. Vale para toda sessão e todo agente.
+2. [docs/protocolo.md](docs/protocolo.md) — o que é previsto, horizontes, períodos, medidas e critério de sucesso.
+3. [docs/decisoes.md](docs/decisoes.md) — registro numerado das decisões.
+
+## Onde o projeto está
+
+Etapa de base concluída. Próxima etapa: medir as regras simples no desenvolvimento. Nenhum modelo antes disso.
+
+## O que não pode acontecer
+
+- Ler `dados/canonico/*/prova/` fora de `lab.qualidade.estrutural`. A prova só abre com `docs/abertura-da-prova.md`.
+- Calcular variável, regra ou modelo a partir das tabelas inteiras. O acesso é por `lab.tempo.Base.visao(id_votacao, horizonte)`.
+- Usar `resultados.descricao` ou `classe_pela_descricao` para prever a própria votação.
+- Commit de material de contexto (`contexto/`) ou de dados (`dados/`). O repositório é público.
+- Publicar número que não saia de código versionado.
+
+## Comandos
+
+```bash
+make base
+```
+
+```bash
+make testes
+```
+
+`make base` baixa os arquivos públicos, monta as tabelas, mede a qualidade, gera `docs/base.md`, `docs/dicionario-de-dados.md` e os gráficos, e roda os testes.
+
+## Mapa do código
+
+| Arquivo                        | Papel                                                              |
+| ------------------------------ | ------------------------------------------------------------------ |
+| `lab/fontes.py`                | Catálogo dos arquivos e da API                                     |
+| `lab/coleta.py`                | Download, arquivo bruto imutável, manifesto com hash               |
+| `lab/contratos.py`             | Contrato de cada tabela: grão, chave, data pública, uso por coluna |
+| `lab/canonico.py`              | Monta as tabelas canônicas e separa desenvolvimento e prova        |
+| `lab/referencia/bancadas.csv`  | Quais partidos cada bloco ou federação cobre, com a fonte          |
+| `lab/tempo.py`                 | Horizontes, corte e a visão "até o corte"                          |
+| `lab/lacre.py`                 | Acesso à prova lacrada                                             |
+| `lab/vazamento.py`             | Teste de vazamento por envenenamento do futuro                     |
+| `lab/qualidade.py`             | Medidas estruturais (dois lados) e de comportamento (só desenvolvimento) |
+| `lab/relatorio.py`, `lab/graficos.py` | Documentos e gráficos gerados                               |
+
+Código, documentos e mensagens de commit em português.

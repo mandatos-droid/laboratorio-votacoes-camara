@@ -1,0 +1,27 @@
+bancada;tipo;partidos;origem;fonte
+GOV.;governo;;nome;
+Governo;governo;;nome;
+Maioria;maioria;;nome;
+Minoria;minoria;;nome;
+Oposição;oposicao;;nome;
+Fdr PT-PCdoB-PV;federacao;PT|PCDOB|PV;nome;
+Fdr PSOL-REDE;federacao;PSOL|REDE;nome;
+Fdr PSDB-CIDADANIA;federacao;PSDB|CIDADANIA;nome;
+Bl MdbPsdRepPodePsc;bloco;MDB|PSD|REPUBLICANOS|PODE|PSC;nome;
+Bl MdbPsdRepPode;bloco;MDB|PSD|REPUBLICANOS|PODE;nome;
+PpMdbPtb;bloco;PP|MDB|PTB;nome;
+PscPtb;bloco;PSC|PTB;nome;
+NovoCidPv;bloco;NOVO|CIDADANIA|PV;nome;
+PpPrPsd;bloco;PP|PR|PSD;nome;
+PdtAvante;bloco;PDT|AVANTE;nome;
+Bl UniPpFdrPsdbCid...;bloco;UNIAO|PP|PSDB|CIDADANIA|PDT|PSB|AVANTE|SOLIDARIEDADE|PATRIOTA|PRD;documento;https://www.camara.leg.br/noticias/952375-novo-bloco-parlamentar-reune-nove-partidos-e-173-deputados-na-camara/
+PslPpPsd...;bloco;PSL|PP|PSD|MDB|PR|PRB|DEM|PSDB|PTB|PSC|PMN;documento;https://www2.camara.leg.br/camaranoticias/noticias/POLITICA/570896-TRES-BLOCOS-PARLAMENTARES-SAO-FORMALIZADOS-NA-CAMARA-DOS-DEPUTADOS.html
+PdtSdPode...;bloco;PDT|PODE|SOLIDARIEDADE|PCDOB|PATRIOTA|PPS|PROS|AVANTE|PV|DC;documento;https://www2.camara.leg.br/camaranoticias/noticias/POLITICA/570896-TRES-BLOCOS-PARLAMENTARES-SAO-FORMALIZADOS-NA-CAMARA-DOS-DEPUTADOS.html
+PdtPodePros...;bloco;PDT|PODE|SOLIDARIEDADE|PCDOB|PATRIOTA|PPS|PROS|AVANTE|PV|DC;documento;https://www2.camara.leg.br/camaranoticias/noticias/POLITICA/570896-TRES-BLOCOS-PARLAMENTARES-SAO-FORMALIZADOS-NA-CAMARA-DOS-DEPUTADOS.html
+PdtPros...;bloco;;sem fonte;
+Bloco Parlamentar;bloco;;sem fonte;
+Bl AvanSolidPrd...;bloco;AVANTE|SOLIDARIEDADE|PRD;documento;https://dadosabertos.camara.leg.br/api/v2/blocos/590
+Bl UniPpPsd...;bloco;UNIAO|PP|PSD|REPUBLICANOS|MDB|PSDB|CIDADANIA|PODE;documento;https://dadosabertos.camara.leg.br/api/v2/blocos/589
+Bl PlFdrPtUniPp...;bloco;PL|PT|PCDOB|PV|UNIAO|PP|REPUBLICANOS|PSD|MDB|PDT|PSDB|CIDADANIA|PSB|PODE|AVANTE|SOLIDARIEDADE|PRD;documento;https://www.camara.leg.br/noticias/1129399-bloco-com-17-partidos-e-494-deputados-e-formado-para-disputar-presidencia-da-camara
+Bl PlFdrPTUniPp...;bloco;PL|PT|PCDOB|PV|UNIAO|PP|REPUBLICANOS|PSD|MDB|PDT|PSDB|CIDADANIA|PSB|PODE|AVANTE|SOLIDARIEDADE|PRD;documento;https://www.camara.leg.br/noticias/1129399-bloco-com-17-partidos-e-494-deputados-e-formado-para-disputar-presidencia-da-camara
+Bl PlUniPpPsd...;bloco;PL|UNIAO|PP|PSD;nome parcial;
