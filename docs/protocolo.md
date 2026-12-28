@@ -88,6 +88,24 @@ O modo estrito (só o que o sistema já tinha capturado) é impossível para o p
 - Precedência da orientação: linha do próprio partido, depois federação, depois bloco. Partido com linha própria vazia não orientou; não herda do bloco.
 - A regra 3 usa o tipo da proposição afetada, que é premissa. Não usa a descrição do resultado.
 
+### 6.1 Grupos de cada regra (proposta, ainda não aprovada)
+
+A tabela acima diz o nome de cada regra, mas não como ela separa os votos em grupos. Sem isso a regra não tem como ser medida. A definição abaixo foi escrita **antes de qualquer medida** das regras 2, 3 e 4 e espera a aprovação do responsável. As regras 1, 5 e 6 seguem diretamente do texto já aprovado.
+
+| Nº | Grupo de cada deputado | Quando não há sinal |
+| --- | --- | --- |
+| 1 | Um grupo só, com todos | Nunca |
+| 2 | Faixa da taxa de Sim do deputado nos votos Sim ou Não que ele deu em votações já encerradas | Menos de 20 votos anteriores |
+| 3 | Faixa da taxa de Sim do partido atual do deputado, nas votações já encerradas sobre proposição do mesmo tipo | Menos de 20 votos do partido nesse tipo, ou votação sem tipo |
+| 4 | O que o deputado fez na última votação do mesmo dia já encerrada: Sim, Não, outro registro ou sem voto | Nenhuma votação do mesmo dia encerrou antes desta abrir |
+| 5 | A orientação do Governo para a votação: Sim ou Não | O Governo não orientou, ou orientou outra coisa |
+| 6 | A orientação que vale para o partido do deputado, pela precedência partido, federação, bloco: Sim ou Não | Nenhuma orientação vale, ou ela não é Sim nem Não |
+
+- **Faixas:** dez faixas de dez pontos percentuais (0 a 10%, 10 a 20%, e assim por diante).
+- **Os números 10 e 20 são fixos.** Foram escolhidos por convenção, antes de qualquer medida, e não são ajustados.
+- **Regra 4:** o protocolo diz "alinhamento nas votações anteriores do mesmo dia". Em H2 a orientação da própria votação não é conhecida, e por isso alinhamento a uma orientação não dá direção para o voto. A leitura adotada é a continuidade do próprio deputado no dia.
+- Em toda regra, "votação já encerrada" é o que a visão do horizonte entrega.
+
 ## 7. Medidas
 
 - **Principal:** log loss.
