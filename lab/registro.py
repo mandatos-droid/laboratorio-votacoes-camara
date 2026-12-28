@@ -67,6 +67,9 @@ UNIDADES: dict[str, tuple[str, ...]] = {
     "eventos_de_mandato": ("id_deputado", "quando"),
     "sessoes": ("id_evento",),
     "presencas": ("id_evento",),
+    "objetos_possiveis": ("id_votacao",),
+    "objeto_previo": ("id_votacao",),
+    "objeto_auditado": ("id_votacao",),
     # Tabelas legislativas. As de proposição têm centenas de milhares de linhas: a unidade
     # é o bloco de 100 ids vizinhos (ids crescem com o tempo, então um bloco se completa
     # em menos de um dia de apresentações). Custo: uma proposição nova adia em até uma
@@ -117,7 +120,7 @@ _SUBPASTA = {"desenvolvimento": "", "prova": "prova"}
 
 # O que define as tabelas canônicas. Se algo aqui muda entre duas capturas, a
 # impressão de uma unidade pode mudar sem que a fonte tenha mudado.
-_CODIGO_DA_BASE = ("canonico.py", "contratos.py", "fontes.py", "legislativo.py", "referencia/bancadas.csv")
+_CODIGO_DA_BASE = ("canonico.py", "contratos.py", "fontes.py", "legislativo.py", "objetos.py", "referencia/bancadas.csv")
 
 
 class ErroDeRegistro(Exception):

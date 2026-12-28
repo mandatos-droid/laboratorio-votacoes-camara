@@ -39,6 +39,7 @@ Cada resultado é reportado por horizonte. Eles nunca são misturados.
 - A visão não entrega colunas de auditoria (por exemplo, a hora em que a sessão terminou).
 - **Campos de resultado:** aprovação, placar, descrição oficial e tudo que é derivado deles. Nunca entram na previsão da própria votação. Isso inclui a classe do objeto lida da descrição: a redação desse texto muda conforme o desfecho (decisão D-012).
 - Os textos de abertura da votação e de última apresentação na proposição entram para a própria votação quando o registro é anterior ao corte. Como histórico de outras votações, só depois de elas encerrarem: antes disso, a ligação entre o registro e a votação revelaria a pauta futura.
+- **Objeto da votação:** a base identifica, por regra e só com registros anteriores ao voto, se a votação é sobre texto-base, emenda, destaque ou requerimento. Essa identificação entra como qualquer outra linha: só quando toda a evidência usada é anterior ao corte. Na prática existe em 97% das votações em H2 e em 5% em H1. A identificação que usa a descrição do resultado serve de régua e nunca entra.
 - Os cortes de 7 dias, 72 horas e 24 horas do documento-base ficam para quando houver notícias e declarações. Só com dados oficiais eles quase não diferem de H1.
 
 ## 4. Reconstrução do passado
@@ -155,4 +156,5 @@ O modo estrito (só o que o sistema já tinha capturado) é impossível para o p
 | 1.1    | 28/12/2026 | Linha própria vazia não herda orientação do bloco (seção 6)                                               | Revisão da base, achado 8       |
 | 1.1    | 28/12/2026 | Lacre mais rígido; prova fora do disco; teste de datas (seções 5 e 9)                                     | Revisão da base, achados 4 a 7  |
 | 1.1    | 28/12/2026 | Parada 1 acionada: a medida passa a contar votações que a fonte entrega sem voto individual (seção 8)     | Revisão da base, achado 1       |
+| 1.2    | 28/12/2026 | Objeto da votação identificado só com registros anteriores ao voto passa a existir como entrada (seção 3) | Lacuna 1 do roteiro, D-035      |
 | 1.2    | 28/12/2026 | Limite da parada 1 elevado de 1% para 3%, depois de a medida dar 1,52% (seção 8)                          | Decisão do responsável, D-027   |

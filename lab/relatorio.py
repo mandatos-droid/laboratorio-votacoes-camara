@@ -98,6 +98,22 @@ def relatorio_da_base(medidas: dict) -> str:
     partes.append("")
     partes.append(f"A proposição afetada e o seu tipo existem para quase todas as votações (faltam em {d['sem_proposicao']} no desenvolvimento e {p['sem_proposicao']} na prova). O texto que descreve o que está sendo votado é bem mais raro, sobretudo na véspera.")
 
+    eo, ep, co = d["objeto"], p["objeto"], c["objeto"]
+    partes += ["", "## Qual objeto está sendo votado", ""]
+    partes.append("A fonte não diz se a votação é sobre o texto-base, uma emenda, um destaque ou um requerimento. A base identifica isso por regra, usando só registros oficiais anteriores ao voto (`objeto_previo`). Uma segunda identificação, que usa também a descrição do resultado (`objeto_auditado`), serve de régua e nunca de entrada.")
+    partes.append("")
+    partes.append(_tabela(["Medida", "Desenvolvimento", "Prova"], [
+        ["Objeto identificado na abertura (H2)", f"{_n(100 * eo['cobertura_na_abertura'], 1)}%", f"{_n(100 * ep['cobertura_na_abertura'], 1)}%"],
+        ["Objeto identificado na véspera (H1)", f"{_n(100 * eo['cobertura_na_vespera'], 1)}%", f"{_n(100 * ep['cobertura_na_vespera'], 1)}%"],
+        ["Identificação de confiança alta", f"{_n(100 * eo['por_confianca'].get('alta', 0) / eo['votacoes'], 0)}%", f"{_n(100 * ep['por_confianca'].get('alta', 0) / ep['votacoes'], 0)}%"],
+        ["Identificação de confiança baixa", f"{_n(100 * eo['por_confianca'].get('baixa', 0) / eo['votacoes'], 0)}%", f"{_n(100 * ep['por_confianca'].get('baixa', 0) / ep['votacoes'], 0)}%"],
+    ]))
+    partes.append("")
+    partes.append(f"- No desenvolvimento, a identificação prévia cai na mesma família da auditada (texto-base, emenda, destaque, requerimento) em {_n(100 * co['geral']['acerto_de_grupo'], 1)}% das votações identificadas, e na mesma classe em {_n(100 * co['geral']['acerto_de_classe_verificavel'], 1)}%.")
+    partes.append(f"- Por confiança: alta, {_n(100 * co['por_confianca']['alta']['acerto_de_grupo'], 1)}% na família; média, {_n(100 * co['por_confianca']['media']['acerto_de_grupo'], 1)}%; baixa, {_n(100 * co['por_confianca']['baixa']['acerto_de_grupo'], 1)}%.")
+    partes.append("- Fraquezas: na véspera quase nada é identificável; requerimentos de andamento são reconhecidos pela falta de registro, sem a espécie; a régua também é regra e ainda não foi conferida por gente. Há uma amostra de 150 votações em `docs/curadoria/objetos-amostra.csv` para essa conferência.")
+    partes.append("- Na prova a composição é pior: menos votações têm registro de abertura antes do voto.")
+
     partes += ["", "## Orientação das bancadas", "", "![De onde vem a orientação que vale para cada voto](base-cobertura-da-orientacao.png)", ""]
     od, op = d["orientacoes"], p["orientacoes"]
     partes.append(_tabela(["Medida", "Desenvolvimento", "Prova"], [
@@ -137,7 +153,7 @@ def relatorio_da_base(medidas: dict) -> str:
     partes.append(f"Um indício, que não é prova: entre {r['requerimentos_de_urgencia_identificados_antes']} votações cuja proposição tinha um requerimento de urgência como último registro anterior, a descrição cita \"urgência\" em {_n(r['aprovados_cuja_descricao_cita_urgencia_pct'], 0)}% das {r['aprovados']} aprovadas e em {_n(r['rejeitados_cuja_descricao_cita_urgencia_pct'], 0)}% das {r['rejeitados']} rejeitadas. A revisão independente mostrou que parte das rejeitadas vota outro requerimento da mesma proposição, de modo que a comparação mistura objetos.")
 
     partes += ["", "## O que foi visto da prova lacrada nesta etapa", ""]
-    partes.append("Só estrutura: nomes de colunas, contagens de linhas, votações e dias por ano, chaves, reconciliação de placar, horários, cobertura de campos, nomes das bancadas, origem da orientação, tamanho do universo em exercício e quantas votações têm placar no texto e nenhum voto individual. Nenhuma taxa de Sim, nenhuma concordância com orientação, nenhuma regra simples e nenhum modelo foram calculados em 2025–2026.")
+    partes.append("Só estrutura: nomes de colunas, contagens de linhas, votações e dias por ano, chaves, reconciliação de placar, horários, cobertura de campos, nomes das bancadas, origem da orientação, tamanho do universo em exercício, quantas votações têm o objeto identificado antes do voto (por método e confiança) e quantas votações têm placar no texto e nenhum voto individual. Nenhuma taxa de Sim, nenhuma concordância com orientação, nenhuma regra simples e nenhum modelo foram calculados em 2025–2026.")
     return "\n".join(partes) + "\n"
 
 

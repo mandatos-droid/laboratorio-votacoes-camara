@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from . import canonico, coleta, contratos, fontes, graficos, incremental, lacre, legislativo, qualidade, registro, relatorio
+from . import canonico, coleta, contratos, fontes, graficos, incremental, lacre, legislativo, objetos, qualidade, registro, relatorio
 
 DADOS = Path("dados")
 MANIFESTOS = Path("manifestos")
@@ -100,6 +100,11 @@ def base(captura: str) -> dict:
         "prova": qualidade.estrutural(prova, todos_os_eventos, sem_voto[da_prova]),
         "comportamento": qualidade.comportamento(desenvolvimento),
     }
+    # Objeto da votação: estrutura nos dois lados; acerto contra o auditado só no desenvolvimento.
+    medidas["desenvolvimento"]["objeto"] = objetos.estrutura(desenvolvimento["objeto_previo"], desenvolvimento["votacoes"])
+    medidas["prova"]["objeto"] = objetos.estrutura(prova["objeto_previo"], prova["votacoes"])
+    do_objeto = objetos.medidas(desenvolvimento, desenvolvimento)
+    medidas["comportamento"]["objeto"] = {"geral": do_objeto["geral"], "por_confianca": do_objeto["por_confianca"]}
     del prova
     medidas = json.loads(json.dumps(medidas, ensure_ascii=False))  # chaves viram texto: o que se grava é o que se usa
     RELATORIOS.mkdir(exist_ok=True)

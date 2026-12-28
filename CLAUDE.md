@@ -45,6 +45,7 @@ make capturar
 | `lab/referencia/bancadas.csv`  | Quais partidos cada bloco ou federação cobre, com a fonte          |
 | `lab/tempo.py`                 | Horizontes, corte e a visão "até o corte"                          |
 | `lab/legislativo.py`           | Proposições, autores, temas, órgãos e frentes                      |
+| `lab/objetos.py`               | Objeto de cada votação: o identificado antes do voto e o auditado  |
 | `lab/registro.py`              | Livro de capturas: quando o sistema viu cada dado; modo estrito    |
 | `lab/incremental.py`           | Captura do dia, baixando só o que precisa                          |
 | `lab/lacre.py`                 | Acesso à prova lacrada                                             |

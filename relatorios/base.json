@@ -816,6 +816,65 @@
     }
    }
   },
+  "objeto": {
+   "geral": {
+    "acerto_de_classe_verificavel": 0.8959,
+    "acerto_de_grupo": 0.9377,
+    "classe_igual": 2211,
+    "classe_nao_verificavel": 2,
+    "classe_outra_especie": 103,
+    "grupo_diferente": 154,
+    "identificadas": 2470,
+    "mesmo_grupo": 2316,
+    "votacoes": 2544
+   },
+   "por_confianca": {
+    "alta": {
+     "acerto_de_classe_verificavel": 0.9945,
+     "acerto_de_grupo": 0.9953,
+     "classe_igual": 1273,
+     "classe_nao_verificavel": 0,
+     "classe_outra_especie": 1,
+     "grupo_diferente": 6,
+     "identificadas": 1280,
+     "mesmo_grupo": 1274,
+     "votacoes": 1280
+    },
+    "baixa": {
+     "acerto_de_classe_verificavel": 0.7774,
+     "acerto_de_grupo": 0.8362,
+     "classe_igual": 625,
+     "classe_nao_verificavel": 2,
+     "classe_outra_especie": 47,
+     "grupo_diferente": 132,
+     "identificadas": 806,
+     "mesmo_grupo": 674,
+     "votacoes": 806
+    },
+    "media": {
+     "acerto_de_classe_verificavel": 0.8151,
+     "acerto_de_grupo": 0.9583,
+     "classe_igual": 313,
+     "classe_nao_verificavel": 0,
+     "classe_outra_especie": 55,
+     "grupo_diferente": 16,
+     "identificadas": 384,
+     "mesmo_grupo": 368,
+     "votacoes": 384
+    },
+    "nenhuma": {
+     "acerto_de_classe_verificavel": null,
+     "acerto_de_grupo": null,
+     "classe_igual": 0,
+     "classe_nao_verificavel": 0,
+     "classe_outra_especie": 0,
+     "grupo_diferente": 0,
+     "identificadas": 0,
+     "mesmo_grupo": 0,
+     "votacoes": 74
+    }
+   }
+  },
   "pct_sim_entre_sim_e_nao": {
    "2019": 49.166,
    "2020": 49.855,
@@ -867,6 +926,9 @@
    "frentes": 634,
    "membros_de_frente": 122164,
    "membros_de_orgao": 40634,
+   "objeto_auditado": 2544,
+   "objeto_previo": 2544,
+   "objetos_possiveis": 89796,
    "orgaos": 2335,
    "orientacao_por_partido": 56740,
    "orientacoes": 56078,
@@ -878,6 +940,80 @@
    "temas_de_proposicao": 106737,
    "votacoes": 2544,
    "votos": 1024229
+  },
+  "objeto": {
+   "cobertura_na_abertura": 0.9709,
+   "cobertura_na_vespera": 0.0507,
+   "com_objeto_ligado": 1008,
+   "identificadas_na_abertura": 2470,
+   "identificadas_na_vespera": 129,
+   "por_ano": {
+    "2019": {
+     "cobertura_na_abertura": 0.9778,
+     "votacoes": 316
+    },
+    "2020": {
+     "cobertura_na_abertura": 0.9975,
+     "votacoes": 393
+    },
+    "2021": {
+     "cobertura_na_abertura": 0.9616,
+     "votacoes": 755
+    },
+    "2022": {
+     "cobertura_na_abertura": 0.9389,
+     "votacoes": 507
+    },
+    "2023": {
+     "cobertura_na_abertura": 0.9967,
+     "votacoes": 300
+    },
+    "2024": {
+     "cobertura_na_abertura": 0.9817,
+     "votacoes": 273
+    }
+   },
+   "por_classe": {
+    "destaque_de_emenda": 467,
+    "destaque_de_preferencia": 40,
+    "destaque_de_texto": 534,
+    "emenda": 57,
+    "nao_identificado": 74,
+    "outro": 1,
+    "parecer": 53,
+    "recurso": 2,
+    "redacao_final": 3,
+    "requerimento_de_urgencia": 329,
+    "requerimento_nao_especificado": 6,
+    "requerimento_procedimental": 679,
+    "substitutivo": 139,
+    "texto_principal": 160
+   },
+   "por_classe_na_vespera": {
+    "requerimento_de_urgencia": 117,
+    "requerimento_nao_especificado": 6,
+    "requerimento_procedimental": 6
+   },
+   "por_confianca": {
+    "alta": 1280,
+    "baixa": 806,
+    "media": 384,
+    "nenhuma": 74
+   },
+   "por_metodo": {
+    "abertura_continuacao": 57,
+    "abertura_de_fase_antiga": 149,
+    "abertura_de_fase_recente": 203,
+    "abertura_do_item": 1139,
+    "abertura_ja_usada": 38,
+    "proposicao_afetada": 141,
+    "proposicao_afetada_sem_especie": 3,
+    "sem_abertura": 541,
+    "sem_abertura_com_urgencia_antiga": 75,
+    "sem_abertura_com_urgencia_recente": 124,
+    "sem_abertura_em_fase_de_votacao": 74
+   },
+   "votacoes": 2544
   },
   "orientacoes": {
    "bancadas_desconhecidas": {},
@@ -1091,6 +1227,55 @@
     "publico_em": 0.0,
     "sigla_orgao": 0.0
    },
+   "objeto_auditado": {
+    "classe_do_objeto": 0.0,
+    "confianca": 0.0,
+    "conflito_com_a_abertura": 0.0,
+    "data": 0.0,
+    "grupo_do_objeto": 0.0,
+    "id_destaque": 86.006,
+    "id_objeto": 60.77,
+    "id_votacao": 0.0,
+    "metodo": 0.0,
+    "n_candidatos": 0.0,
+    "numero_destaque": 57.311,
+    "numero_objeto": 79.756,
+    "publico_em": 0.0,
+    "subtipo": 0.0,
+    "tipo_objeto": 60.77
+   },
+   "objeto_previo": {
+    "classe_do_objeto": 0.0,
+    "confianca": 0.0,
+    "data": 0.0,
+    "evidencia_em": 0.0,
+    "grupo_do_objeto": 0.0,
+    "id_destaque": 86.91,
+    "id_objeto": 60.377,
+    "id_votacao": 0.0,
+    "metodo": 0.0,
+    "n_candidatos": 0.0,
+    "numero_destaque": 59.119,
+    "numero_objeto": 81.211,
+    "publico_em": 0.0,
+    "subtipo": 0.0,
+    "texto_da_evidencia": 37.657,
+    "tipo_objeto": 60.377
+   },
+   "objetos_possiveis": {
+    "ano": 86.674,
+    "apresentado_em": 3.08,
+    "conhecido_em": 0.0,
+    "data": 0.0,
+    "especie": 3.08,
+    "id_objeto": 0.0,
+    "id_votacao": 0.0,
+    "numero": 0.019,
+    "origem_da_data": 0.0,
+    "publico_em": 0.0,
+    "tipo_objeto": 0.0,
+    "titulo": 0.0
+   },
    "orgaos": {
     "casa": 0.343,
     "criado_em": 0.6,
@@ -1296,6 +1481,9 @@
    "frentes": 38,
    "membros_de_frente": 18718,
    "membros_de_orgao": 12173,
+   "objeto_auditado": 603,
+   "objeto_previo": 603,
+   "objetos_possiveis": 30583,
    "orgaos": 1572,
    "orientacao_por_partido": 11773,
    "orientacoes": 6546,
@@ -1307,6 +1495,59 @@
    "temas_de_proposicao": 71348,
    "votacoes": 603,
    "votos": 244321
+  },
+  "objeto": {
+   "cobertura_na_abertura": 0.9735,
+   "cobertura_na_vespera": 0.0365,
+   "com_objeto_ligado": 298,
+   "identificadas_na_abertura": 587,
+   "identificadas_na_vespera": 22,
+   "por_ano": {
+    "2025": {
+     "cobertura_na_abertura": 0.9814,
+     "votacoes": 429
+    },
+    "2026": {
+     "cobertura_na_abertura": 0.954,
+     "votacoes": 174
+    }
+   },
+   "por_classe": {
+    "destaque_de_emenda": 32,
+    "destaque_de_preferencia": 12,
+    "destaque_de_texto": 107,
+    "emenda": 11,
+    "nao_identificado": 16,
+    "parecer": 4,
+    "recurso": 1,
+    "redacao_final": 3,
+    "requerimento_de_urgencia": 88,
+    "requerimento_procedimental": 210,
+    "substitutivo": 58,
+    "texto_principal": 61
+   },
+   "por_classe_na_vespera": {
+    "requerimento_de_urgencia": 22
+   },
+   "por_confianca": {
+    "alta": 192,
+    "baixa": 246,
+    "media": 149,
+    "nenhuma": 16
+   },
+   "por_metodo": {
+    "abertura_continuacao": 9,
+    "abertura_de_fase_antiga": 27,
+    "abertura_de_fase_recente": 96,
+    "abertura_do_item": 166,
+    "abertura_ja_usada": 3,
+    "proposicao_afetada": 26,
+    "sem_abertura": 197,
+    "sem_abertura_com_urgencia_antiga": 19,
+    "sem_abertura_com_urgencia_recente": 44,
+    "sem_abertura_em_fase_de_votacao": 16
+   },
+   "votacoes": 603
   },
   "orientacoes": {
    "bancadas_desconhecidas": {},
@@ -1469,6 +1710,55 @@
     "partido_na_captura": 9.028,
     "publico_em": 0.0,
     "sigla_orgao": 0.0
+   },
+   "objeto_auditado": {
+    "classe_do_objeto": 0.0,
+    "confianca": 0.0,
+    "conflito_com_a_abertura": 0.0,
+    "data": 0.0,
+    "grupo_do_objeto": 0.0,
+    "id_destaque": 73.632,
+    "id_objeto": 49.917,
+    "id_votacao": 0.0,
+    "metodo": 0.0,
+    "n_candidatos": 0.0,
+    "numero_destaque": 73.632,
+    "numero_objeto": 93.201,
+    "publico_em": 0.0,
+    "subtipo": 0.0,
+    "tipo_objeto": 49.917
+   },
+   "objeto_previo": {
+    "classe_do_objeto": 0.0,
+    "confianca": 0.0,
+    "data": 0.0,
+    "evidencia_em": 0.0,
+    "grupo_do_objeto": 0.0,
+    "id_destaque": 74.959,
+    "id_objeto": 50.58,
+    "id_votacao": 0.0,
+    "metodo": 0.0,
+    "n_candidatos": 0.0,
+    "numero_destaque": 74.959,
+    "numero_objeto": 93.532,
+    "publico_em": 0.0,
+    "subtipo": 0.0,
+    "texto_da_evidencia": 50.083,
+    "tipo_objeto": 50.58
+   },
+   "objetos_possiveis": {
+    "ano": 94.059,
+    "apresentado_em": 1.324,
+    "conhecido_em": 0.0,
+    "data": 0.0,
+    "especie": 1.324,
+    "id_objeto": 0.0,
+    "id_votacao": 0.0,
+    "numero": 0.0,
+    "origem_da_data": 0.0,
+    "publico_em": 0.0,
+    "tipo_objeto": 0.0,
+    "titulo": 0.0
    },
    "orgaos": {
     "casa": 0.127,

@@ -96,6 +96,22 @@ Consequências: uma votação só conta como encerrada no maior entre o registro
 
 A proposição afetada e o seu tipo existem para quase todas as votações (faltam em 3 no desenvolvimento e 1 na prova). O texto que descreve o que está sendo votado é bem mais raro, sobretudo na véspera.
 
+## Qual objeto está sendo votado
+
+A fonte não diz se a votação é sobre o texto-base, uma emenda, um destaque ou um requerimento. A base identifica isso por regra, usando só registros oficiais anteriores ao voto (`objeto_previo`). Uma segunda identificação, que usa também a descrição do resultado (`objeto_auditado`), serve de régua e nunca de entrada.
+
+| Medida | Desenvolvimento | Prova |
+| --- | --- | --- |
+| Objeto identificado na abertura (H2) | 97,1% | 97,4% |
+| Objeto identificado na véspera (H1) | 5,1% | 3,6% |
+| Identificação de confiança alta | 50% | 32% |
+| Identificação de confiança baixa | 32% | 41% |
+
+- No desenvolvimento, a identificação prévia cai na mesma família da auditada (texto-base, emenda, destaque, requerimento) em 93,8% das votações identificadas, e na mesma classe em 89,6%.
+- Por confiança: alta, 99,5% na família; média, 95,8%; baixa, 83,6%.
+- Fraquezas: na véspera quase nada é identificável; requerimentos de andamento são reconhecidos pela falta de registro, sem a espécie; a régua também é regra e ainda não foi conferida por gente. Há uma amostra de 150 votações em `docs/curadoria/objetos-amostra.csv` para essa conferência.
+- Na prova a composição é pior: menos votações têm registro de abertura antes do voto.
+
 ## Orientação das bancadas
 
 ![De onde vem a orientação que vale para cada voto](base-cobertura-da-orientacao.png)
@@ -149,4 +165,4 @@ Um indício, que não é prova: entre 41 votações cuja proposição tinha um r
 
 ## O que foi visto da prova lacrada nesta etapa
 
-Só estrutura: nomes de colunas, contagens de linhas, votações e dias por ano, chaves, reconciliação de placar, horários, cobertura de campos, nomes das bancadas, origem da orientação, tamanho do universo em exercício e quantas votações têm placar no texto e nenhum voto individual. Nenhuma taxa de Sim, nenhuma concordância com orientação, nenhuma regra simples e nenhum modelo foram calculados em 2025–2026.
+Só estrutura: nomes de colunas, contagens de linhas, votações e dias por ano, chaves, reconciliação de placar, horários, cobertura de campos, nomes das bancadas, origem da orientação, tamanho do universo em exercício, quantas votações têm o objeto identificado antes do voto (por método e confiança) e quantas votações têm placar no texto e nenhum voto individual. Nenhuma taxa de Sim, nenhuma concordância com orientação, nenhuma regra simples e nenhum modelo foram calculados em 2025–2026.

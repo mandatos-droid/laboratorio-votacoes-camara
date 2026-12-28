@@ -22,6 +22,11 @@ from . import contratos
 
 HORIZONTES = ("H1", "H2", "H3")
 
+# Tabelas de que a visão entrega, à parte, linhas da PRÓPRIA votação: a orientação (só
+# em H3) e o que já estava registrado sobre ela antes do corte. A coluna ao lado é o
+# relógio que decide se a linha da própria votação já existia.
+PROPRIAS = {"orientacoes": None, "orientacao_por_partido": None, "registros_previos": "registrado_em", "objeto_previo": "evidencia_em", "objetos_possiveis": "conhecido_em"}
+
 # O que a visão diz sobre a própria votação, por horizonte (protocolo, seção 3).
 # Em H1 só a premissa: dia, proposição afetada e tipo dela. O que só se conhece
 # quando a votação abre (sessão, horário, posição no dia) entra em H2 e H3.
@@ -117,6 +122,19 @@ class Visao:
         da_votacao = self._base.da_votacao("registros_previos", self.alvo["id_votacao"])
         return da_votacao[da_votacao["registrado_em"] < self.instante]
 
+    def objeto_previo_da_votacao(self) -> pd.DataFrame:
+        """O objeto da própria votação, identificado só com registros anteriores ao corte.
+
+        Vem vazio quando a evidência usada na identificação não é toda anterior ao corte.
+        """
+        da_votacao = self._base.da_votacao("objeto_previo", self.alvo["id_votacao"])
+        return da_votacao[da_votacao["evidencia_em"] < self.instante]
+
+    def objetos_possiveis_da_votacao(self) -> pd.DataFrame:
+        """Objetos possíveis da própria votação que já existiam antes do corte."""
+        da_votacao = self._base.da_votacao("objetos_possiveis", self.alvo["id_votacao"])
+        return da_votacao[da_votacao["conhecido_em"] < self.instante]
+
     def em_exercicio(self) -> np.ndarray:
         """Deputados em exercício no corte, segundo os eventos já públicos."""
         return em_exercicio_em(intervalos_de_exercicio(self.tabela("eventos_de_mandato")), self.instante)
@@ -142,7 +160,7 @@ class Base:
             tabela = tabelas[nome]
             if tabela["publico_em"].isna().any():
                 raise ValueError(f"{nome}: há linha sem publico_em")
-            if nome in ("orientacoes", "orientacao_por_partido", "registros_previos"):
+            if nome in PROPRIAS:
                 self._proprias[nome] = tabela[colunas_visiveis(nome)].sort_values("publico_em", kind="stable").reset_index(drop=True)
             if "id_votacao" in tabela.columns and fora:
                 tabela = tabela[~tabela["id_votacao"].isin(fora)]

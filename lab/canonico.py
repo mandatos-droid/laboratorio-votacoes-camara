@@ -464,6 +464,11 @@ def construir(pasta_bruta: Path, incluir_prova: bool = False) -> dict[str, pd.Da
     from . import legislativo
 
     saida.update(legislativo.construir(pasta_bruta, saida, incluir_prova))
+    # Objeto da votação: os possíveis, o identificado só com registros anteriores ao voto
+    # (entrada) e o identificado com a descrição do resultado (auditoria).
+    from . import objetos
+
+    saida.update(objetos.construir(pasta_bruta, saida, incluir_prova))
     return saida
 
 

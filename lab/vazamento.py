@@ -53,9 +53,10 @@ def envenenar(tabelas: dict[str, pd.DataFrame], instante: pd.Timestamp, preserva
         futuro = np.array(t["publico_em"] >= instante, dtype=bool)
         if nome in ("orientacoes", "orientacao_por_partido") and preservar_orientacao_de is not None:
             futuro &= np.array(t["id_votacao"] != preservar_orientacao_de, dtype=bool)
-        if nome == "registros_previos" and alvo is not None:
-            # os registros da própria votação lançados antes do corte são entrada legítima
-            futuro &= ~np.array((t["id_votacao"] == alvo) & (t["registrado_em"] < instante), dtype=bool)
+        relogio = tempo.PROPRIAS.get(nome)
+        if relogio is not None and alvo is not None:
+            # o que já estava registrado sobre a própria votação antes do corte é entrada legítima
+            futuro &= ~np.array((t["id_votacao"] == alvo) & (t[relogio] < instante), dtype=bool)
         if futuro.any():
             intocaveis = set(contrato.chave) | {"publico_em", "data", "elegivel"}
             for coluna in t.columns:

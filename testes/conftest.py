@@ -96,8 +96,9 @@ def _legislativo_minimo(pasta: Path) -> None:
     tl._csv(pasta / "proposicoesAutores-2025.csv", [tl._autor(200, 1, 1)])
     tl._csv(pasta / "proposicoesTemas-2024.csv", [tl._tema(100, 40)])
     tl._csv(pasta / "proposicoesTemas-2025.csv", [tl._tema(200, 40)])
-    tl._csv(pasta / "votacoesObjetos-2024.csv", [{"idVotacao": "100-1", "proposicao_id": "100"}, {"idVotacao": "100-2", "proposicao_id": "50"}])
-    tl._csv(pasta / "votacoesObjetos-2025.csv", [{"idVotacao": "100-9", "proposicao_id": "200"}])
+    objeto = lambda v, p, tipo, ano: {"idVotacao": v, "proposicao_id": p, "proposicao_siglaTipo": tipo, "proposicao_numero": "1", "proposicao_ano": ano, "proposicao_titulo": f"{tipo} 1/{ano}"}
+    tl._csv(pasta / "votacoesObjetos-2024.csv", [objeto("100-1", "100", "PL", "2024"), objeto("100-2", "50", "REQ", "2024")])
+    tl._csv(pasta / "votacoesObjetos-2025.csv", [objeto("100-9", "200", "MPV", "2025")])
     tl._csv(pasta / "orgaos.csv", [tl._orgao(1, "CCJC", "2011-03-02T00:00:00", "2023-03-01T00:00:00")])
     tl._csv(pasta / "orgaosDeputados-L56.csv", [tl._membro(1, "CCJC", 1, "2021-03-10", "2023-01-31")])
     tl._csv(pasta / "orgaosDeputados-L57.csv", [tl._membro(1, "CCJC", 1, "2023-03-10"), tl._membro(1, "CCJC", 3, "2023-03-10", "2024-06-01")])
