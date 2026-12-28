@@ -23,6 +23,7 @@ MINIMO_DE_VOTACOES_COM_UNIVERSO_ESPERADO = 0.95
 # responsável em 28/12/2026, depois de a medida dar 1,52% (decisão D-027).
 MAXIMO_DE_VOTACOES_SEM_RECONCILIAR = 0.03
 LIMITE_ORIGINAL = 0.01
+MEDIDA_QUE_ACIONOU_A_PARADA = 1.52  # % no desenvolvimento, antes da segunda fonte
 
 
 def _pct(parte: float, todo: float) -> float:

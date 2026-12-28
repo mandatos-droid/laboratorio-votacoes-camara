@@ -241,6 +241,10 @@ TABELAS = (
 POR_NOME = {t.nome: t for t in TABELAS}
 NUCLEO = tuple(t.nome for t in TABELAS)
 
+# Tabelas que existem só para medir a base. A visão "até o corte" não as entrega,
+# nem como histórico.
+SO_REGUA = ("objeto_auditado",)
+
 
 def registrar(novas: tuple[Tabela, ...]) -> None:
     """Acrescenta contratos de outros módulos da base (proposições, órgãos, frentes...).

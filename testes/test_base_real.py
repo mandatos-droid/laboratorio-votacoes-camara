@@ -82,7 +82,7 @@ def test_visao_real_nunca_entrega_linha_do_corte_em_diante(real):
     for id_votacao in real["votacoes"].sample(40, random_state=7)["id_votacao"]:
         for horizonte in tempo.HORIZONTES:
             visao = base.visao(id_votacao, horizonte)
-            for nome in contratos.COM_DATA_PUBLICA:
+            for nome in tempo.tabelas_da_visao():
                 tabela = visao.tabela(nome)
                 assert tabela.empty or tabela["publico_em"].max() < visao.instante, (id_votacao, horizonte, nome)
             assert id_votacao not in set(visao.tabela("votos")["id_votacao"].tail(2000))
@@ -114,8 +114,8 @@ def test_so_os_modulos_da_base_leem_arquivo_bruto_ou_a_prova():
     qualquer módulo que não seja de construção da base e use um dos nomes que
     dão acesso a arquivo bruto ou ao período lacrado.
     """
-    for arquivo in sorted(Path("lab").rglob("*.py")):
-        if arquivo.name in lacre.MODULOS_DA_BASE:
+    for arquivo in sorted(Path(".").rglob("*.py")):
+        if {".venv", "testes", "dados"} & set(arquivo.parts) or (arquivo.parts[0] == "lab" and arquivo.name in lacre.MODULOS_DA_BASE):
             continue
         arvore = ast.parse(arquivo.read_text(encoding="utf-8"))
         usados = {n.attr for n in ast.walk(arvore) if isinstance(n, ast.Attribute)} | {n.id for n in ast.walk(arvore) if isinstance(n, ast.Name)} | {k.arg for n in ast.walk(arvore) if isinstance(n, ast.Call) for k in n.keywords}

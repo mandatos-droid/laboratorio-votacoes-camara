@@ -39,6 +39,11 @@ def colunas_do_alvo(horizonte: str) -> list[str]:
     return [c.nome for c in contratos.VOTACOES.colunas if c.uso in _USOS_DO_ALVO[horizonte]]
 
 
+def tabelas_da_visao() -> list[str]:
+    """Tabelas que a visão entrega como histórico: todas as que têm data pública, menos as de régua, mais o catálogo."""
+    return ["votacoes", *(n for n in contratos.COM_DATA_PUBLICA if n not in contratos.SO_REGUA)]
+
+
 def colunas_visiveis(nome: str) -> list[str]:
     """Colunas que a visão entrega: todas, menos as de auditoria."""
     return [c.nome for c in contratos.POR_NOME[nome].colunas if c.uso != "auditoria"]
@@ -116,13 +121,22 @@ class Visao:
             raise ErroDeHorizonte("a orientação da própria votação só entra no horizonte H3")
         return self._base.da_votacao("orientacao_por_partido", self.alvo["id_votacao"]).drop(columns="publico_em")
 
+    def _depois_da_vespera(self) -> bool:
+        """As entregas sobre a própria votação só existem de H2 em diante.
+
+        Na véspera elas viriam vazias ou não conforme o que aconteceu no próprio
+        dia (a fonte guarda só o ÚLTIMO registro anterior ao voto), e isso é
+        informação do dia. Em H1 vale o protocolo: dia, proposição e tipo, mais nada.
+        """
+        return self.horizonte != "H1"
+
     def registros_previos_da_votacao(self) -> pd.DataFrame:
         """Registros oficiais da própria votação lançados antes do corte (abertura, última apresentação).
 
-        Vale em todos os horizontes: em H1 só aparecem os lançados antes do dia.
+        Só de H2 em diante; em H1 vem vazio.
         """
         da_votacao = self._base.da_votacao("registros_previos", self.alvo["id_votacao"])
-        return da_votacao[da_votacao["registrado_em"] < self.instante].drop(columns="publico_em")
+        return da_votacao[(da_votacao["registrado_em"] < self.instante) & self._depois_da_vespera()].drop(columns="publico_em")
 
     def objeto_previo_da_votacao(self) -> pd.DataFrame:
         """O objeto da própria votação, identificado só com registros anteriores ao corte.
@@ -130,12 +144,12 @@ class Visao:
         Vem vazio quando a evidência usada na identificação não é toda anterior ao corte.
         """
         da_votacao = self._base.da_votacao("objeto_previo", self.alvo["id_votacao"])
-        return da_votacao[da_votacao["evidencia_em"] < self.instante].drop(columns="publico_em")
+        return da_votacao[(da_votacao["evidencia_em"] < self.instante) & self._depois_da_vespera()].drop(columns="publico_em")
 
     def objetos_possiveis_da_votacao(self) -> pd.DataFrame:
         """Objetos possíveis da própria votação que já existiam antes do corte."""
         da_votacao = self._base.da_votacao("objetos_possiveis", self.alvo["id_votacao"])
-        return da_votacao[da_votacao["conhecido_em"] < self.instante].drop(columns="publico_em")
+        return da_votacao[(da_votacao["conhecido_em"] < self.instante) & self._depois_da_vespera()].drop(columns="publico_em")
 
     def em_exercicio(self) -> np.ndarray:
         """Deputados em exercício no corte, segundo os eventos já públicos."""
@@ -145,9 +159,13 @@ class Visao:
 class Base:
     """Tabelas canônicas ordenadas por `publico_em`, com acesso só por corte.
 
-    Duas coisas saem na construção, para que nenhuma regra ou modelo precise
-    lembrar delas: as colunas de auditoria e tudo que pertence a votação não
-    elegível (protocolo, seção 2).
+    Três coisas saem na construção, para que nenhuma regra ou modelo precise
+    lembrar delas: as colunas de auditoria, as tabelas que só servem de régua e
+    tudo que pertence a votação não elegível (protocolo, seção 2).
+
+    O catálogo de votações também é entregue como histórico: `tabela("votacoes")`
+    traz as votações já encerradas no corte, com dia, proposição, tipo, sessão,
+    abertura e posição no dia. As que ainda não encerraram não aparecem.
     """
 
     def __init__(self, tabelas: dict[str, pd.DataFrame]):
@@ -158,19 +176,25 @@ class Base:
         self._proprias: dict[str, pd.DataFrame] = {}
         resultados = tabelas["resultados"]
         fora = set(resultados.loc[~resultados["elegivel"].astype(bool), "id_votacao"])
-        for nome in contratos.COM_DATA_PUBLICA:
-            tabela = tabelas[nome]
-            if tabela["publico_em"].isna().any():
-                raise ValueError(f"{nome}: há linha sem publico_em")
-            if nome in PROPRIAS:
-                self._proprias[nome] = tabela[colunas_visiveis(nome)].sort_values("publico_em", kind="stable").reset_index(drop=True)
+        for nome in tabelas_da_visao():
+            if nome == "votacoes":
+                encerramento = resultados[["id_votacao", "publico_em"]].dropna()
+                tabela = tabelas["votacoes"][colunas_visiveis("votacoes")].merge(encerramento, on="id_votacao")
+            else:
+                tabela = tabelas[nome]
+                if tabela["publico_em"].isna().any():
+                    raise ValueError(f"{nome}: há linha sem publico_em")
+                if nome in PROPRIAS:
+                    self._proprias[nome] = tabela[colunas_visiveis(nome)].sort_values("publico_em", kind="stable").reset_index(drop=True)
+                tabela = tabela[colunas_visiveis(nome)]
             if "id_votacao" in tabela.columns and fora:
                 tabela = tabela[~tabela["id_votacao"].isin(fora)]
-            tabela = tabela[colunas_visiveis(nome)].sort_values("publico_em", kind="stable").reset_index(drop=True)
+            tabela = tabela.sort_values("publico_em", kind="stable").reset_index(drop=True)
             self._tabelas[nome] = tabela
             self._relogio[nome] = tabela["publico_em"].to_numpy(dtype="datetime64[s]")
-        self.votacoes = tabelas["votacoes"].sort_values(["data", "aberta_em", "id_votacao"]).reset_index(drop=True)
-        self._por_id = self.votacoes.set_index("id_votacao")
+        # Catálogo completo, inclusive votações futuras: só serve para montar o alvo de `visao`.
+        self._catalogo = tabelas["votacoes"].sort_values(["data", "aberta_em", "id_votacao"]).reset_index(drop=True)
+        self._por_id = self._catalogo.set_index("id_votacao")
         self._indice_da_votacao: dict[str, dict] = {}
 
     def ate(self, nome: str, instante: pd.Timestamp) -> pd.DataFrame:

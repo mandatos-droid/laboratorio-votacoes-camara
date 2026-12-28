@@ -33,7 +33,7 @@ def anos_de_leitura(incluir_prova: bool) -> list[int]:
     return [ano for ano in fontes.anos() if incluir_prova or ano < primeiro_da_prova]
 
 
-def ler_anual(pasta: Path, conjunto: str, colunas: list[str] | None = None, incluir_prova: bool = False) -> pd.DataFrame:
+def ler_anual(pasta: Path, conjunto: str, colunas: list[str] | None = None, *, incluir_prova: bool = False) -> pd.DataFrame:
     partes = [ler_csv(pasta / f"{conjunto}-{ano}.csv", colunas) for ano in anos_de_leitura(incluir_prova) if (pasta / f"{conjunto}-{ano}.csv").exists()]
     if not partes:  # nenhum arquivo do conjunto no período pedido
         return pd.DataFrame({c: pd.Series(dtype=str) for c in (colunas or [])})
@@ -153,7 +153,7 @@ def _assinatura_dos_votos(votos: pd.DataFrame) -> pd.Series:
     return ordenado.groupby("idVotacao")["_linha"].agg(lambda s: hashlib.sha256("\n".join(s).encode()).hexdigest())
 
 
-def sem_voto_individual(pasta: Path, incluir_prova: bool = False) -> pd.DataFrame:
+def sem_voto_individual(pasta: Path, *, incluir_prova: bool = False) -> pd.DataFrame:
     """Votações do Plenário cujo texto oficial traz placar, mas que não têm voto individual na fonte.
 
     Ficam fora da base, porque não há o que prever nem conferir. São contadas na
@@ -161,8 +161,8 @@ def sem_voto_individual(pasta: Path, incluir_prova: bool = False) -> pd.DataFram
     no mesmo dia, uma votação da base com o mesmo placar no texto (registro
     duplicado na fonte); `eleicao` marca eleições para conselhos, de voto secreto.
     """
-    v = ler_anual(pasta, "votacoes", ["id", "data", "siglaOrgao", "descricao"], incluir_prova)
-    com_voto = set(ler_anual(pasta, "votacoesVotos", ["idVotacao"], incluir_prova)["idVotacao"])
+    v = ler_anual(pasta, "votacoes", ["id", "data", "siglaOrgao", "descricao"], incluir_prova=incluir_prova)
+    com_voto = set(ler_anual(pasta, "votacoesVotos", ["idVotacao"], incluir_prova=incluir_prova)["idVotacao"])
     plenario = v[v["siglaOrgao"] == "PLEN"]
     placar = plenario["descricao"].map(placar_na_descricao)
     plenario = plenario.assign(sim=[p[0] for p in placar], nao=[p[1] for p in placar])
@@ -175,12 +175,12 @@ def sem_voto_individual(pasta: Path, incluir_prova: bool = False) -> pd.DataFram
     return faltam[["id", "data", "tem_gemea", "eleicao"]].rename(columns={"id": "id_votacao"}).reset_index(drop=True)
 
 
-def construir_votacoes_e_votos(pasta: Path, incluir_prova: bool = False) -> dict[str, pd.DataFrame]:
-    v = ler_anual(pasta, "votacoes", None, incluir_prova)
-    votos = ler_anual(pasta, "votacoesVotos", ["idVotacao", "dataHoraVoto", "voto", "deputado_id", "deputado_nome", "deputado_siglaPartido", "deputado_siglaUf", "deputado_idLegislatura"], incluir_prova)
+def construir_votacoes_e_votos(pasta: Path, *, incluir_prova: bool = False) -> dict[str, pd.DataFrame]:
+    v = ler_anual(pasta, "votacoes", None, incluir_prova=incluir_prova)
+    votos = ler_anual(pasta, "votacoesVotos", ["idVotacao", "dataHoraVoto", "voto", "deputado_id", "deputado_nome", "deputado_siglaPartido", "deputado_siglaUf", "deputado_idLegislatura"], incluir_prova=incluir_prova)
     from . import segunda_fonte  # importação tardia: o módulo usa este
 
-    correcoes = segunda_fonte.construir(pasta, v, votos, incluir_prova)
+    correcoes = segunda_fonte.construir(pasta, v, votos, incluir_prova=incluir_prova)
     votos = segunda_fonte.aplicar_votos(votos, correcoes)
 
     plenario = v[v["siglaOrgao"] == "PLEN"]
@@ -199,7 +199,7 @@ def construir_votacoes_e_votos(pasta: Path, incluir_prova: bool = False) -> dict
     nominais["ordem_no_dia"] = nominais.groupby("data").cumcount() + 1
 
     # Proposição afetada: a que coincide com o prefixo do id; senão, a de menor id.
-    prop = ler_anual(pasta, "votacoesProposicoes", ["idVotacao", "proposicao_id", "proposicao_siglaTipo"], incluir_prova)
+    prop = ler_anual(pasta, "votacoesProposicoes", ["idVotacao", "proposicao_id", "proposicao_siglaTipo"], incluir_prova=incluir_prova)
     prop = prop[prop["idVotacao"].isin(nominais["id"])].drop_duplicates()
     prop["coincide"] = prop["proposicao_id"] == prop["idVotacao"].str.split("-").str[0]
     prop["proposicao_id"] = _inteiro(prop["proposicao_id"])
@@ -325,7 +325,7 @@ def ler_referencia_de_bancadas(caminho: Path = REFERENCIA) -> pd.DataFrame:
     return ref
 
 
-def construir_orientacoes(pasta: Path, votacoes: pd.DataFrame, resultados: pd.DataFrame, partidos_conhecidos: set[str], correcoes: dict[str, pd.DataFrame], referencia: pd.DataFrame | None = None, incluir_prova: bool = False) -> dict[str, pd.DataFrame]:
+def construir_orientacoes(pasta: Path, votacoes: pd.DataFrame, resultados: pd.DataFrame, partidos_conhecidos: set[str], correcoes: dict[str, pd.DataFrame], referencia: pd.DataFrame | None = None, *, incluir_prova: bool = False) -> dict[str, pd.DataFrame]:
     """Linhas de orientação e a orientação que vale para cada partido.
 
     `partidos_conhecidos`: todas as siglas que existem na base (histórico de
@@ -333,7 +333,7 @@ def construir_orientacoes(pasta: Path, votacoes: pd.DataFrame, resultados: pd.Da
     linha é de partido; nada aqui depende de quem votou em cada votação.
     """
     referencia = ler_referencia_de_bancadas() if referencia is None else referencia
-    bruto = ler_anual(pasta, "votacoesOrientacoes", ["idVotacao", "siglaBancada", "orientacao"], incluir_prova)
+    bruto = ler_anual(pasta, "votacoesOrientacoes", ["idVotacao", "siglaBancada", "orientacao"], incluir_prova=incluir_prova)
     from . import segunda_fonte
 
     bruto = segunda_fonte.aplicar_orientacoes(bruto, correcoes)
@@ -416,9 +416,9 @@ def construir_eventos_de_mandato(caminho_jsonl: Path) -> pd.DataFrame:
     return eventos[["id_deputado", "sequencia", "quando", "publico_em", "legislatura", "situacao", "condicao", "partido", "uf", "descricao"]]
 
 
-def construir_sessoes_e_presencas(pasta: Path, votacoes: pd.DataFrame, resultados: pd.DataFrame, incluir_prova: bool = False) -> dict[str, pd.DataFrame]:
+def construir_sessoes_e_presencas(pasta: Path, votacoes: pd.DataFrame, resultados: pd.DataFrame, *, incluir_prova: bool = False) -> dict[str, pd.DataFrame]:
     ids = set(votacoes["id_evento"].dropna().astype(int))
-    eventos = ler_anual(pasta, "eventos", ["id", "dataHoraInicio", "dataHoraFim", "descricaoTipo"], incluir_prova)
+    eventos = ler_anual(pasta, "eventos", ["id", "dataHoraInicio", "dataHoraFim", "descricaoTipo"], incluir_prova=incluir_prova)
     eventos["id"] = _inteiro(eventos["id"])
     eventos = eventos[eventos["id"].isin(ids)].drop_duplicates("id")
     sessoes = pd.DataFrame(
@@ -435,7 +435,7 @@ def construir_sessoes_e_presencas(pasta: Path, votacoes: pd.DataFrame, resultado
     fim = sessoes.set_index("id_evento")["fim"].to_frame().join(ultima, how="outer")
     fim["publico_em"] = fim[["fim", "ultima_votacao"]].max(axis=1)
 
-    presenca = ler_anual(pasta, "eventosPresencaDeputados", ["idEvento", "idDeputado"], incluir_prova)
+    presenca = ler_anual(pasta, "eventosPresencaDeputados", ["idEvento", "idDeputado"], incluir_prova=incluir_prova)
     presenca["idEvento"] = _inteiro(presenca["idEvento"])
     presenca = presenca[presenca["idEvento"].isin(ids)].drop_duplicates()
     presencas = pd.DataFrame({"id_evento": presenca["idEvento"], "id_deputado": _inteiro(presenca["idDeputado"])})
@@ -448,17 +448,17 @@ def construir_sessoes_e_presencas(pasta: Path, votacoes: pd.DataFrame, resultado
 # --------------------------------------------------------------------------
 
 
-def construir(pasta_bruta: Path, incluir_prova: bool = False) -> dict[str, pd.DataFrame]:
+def construir(pasta_bruta: Path, *, incluir_prova: bool = False) -> dict[str, pd.DataFrame]:
     """Monta as tabelas canônicas.
 
     Por padrão só lê e devolve o período de desenvolvimento. `incluir_prova`
     é de uso exclusivo de `lab.lacre`.
     """
-    tabelas = construir_votacoes_e_votos(pasta_bruta, incluir_prova)
+    tabelas = construir_votacoes_e_votos(pasta_bruta, incluir_prova=incluir_prova)
     tabelas["eventos_de_mandato"] = construir_eventos_de_mandato(pasta_bruta / "deputados-historico.jsonl")
     partidos = set(tabelas["eventos_de_mandato"]["partido"].dropna()) | set(tabelas["votos"]["partido"].dropna())
     tabelas.update(construir_orientacoes(pasta_bruta, tabelas["votacoes"], tabelas["resultados"], partidos, tabelas.pop("correcoes"), incluir_prova=incluir_prova))
-    tabelas.update(construir_sessoes_e_presencas(pasta_bruta, tabelas["votacoes"], tabelas["resultados"], incluir_prova))
+    tabelas.update(construir_sessoes_e_presencas(pasta_bruta, tabelas["votacoes"], tabelas["resultados"], incluir_prova=incluir_prova))
     saida = {}
     for nome in contratos.NUCLEO:
         contrato = contratos.POR_NOME[nome]
@@ -475,12 +475,12 @@ def construir(pasta_bruta: Path, incluir_prova: bool = False) -> dict[str, pd.Da
     # que recebe as tabelas do núcleo já prontas.
     from . import legislativo
 
-    saida.update(legislativo.construir(pasta_bruta, saida, incluir_prova))
+    saida.update(legislativo.construir(pasta_bruta, saida, incluir_prova=incluir_prova))
     # Objeto da votação: os possíveis, o identificado só com registros anteriores ao voto
     # (entrada) e o identificado com a descrição do resultado (auditoria).
     from . import objetos
 
-    saida.update(objetos.construir(pasta_bruta, saida, incluir_prova))
+    saida.update(objetos.construir(pasta_bruta, saida, incluir_prova=incluir_prova))
     return saida
 
 

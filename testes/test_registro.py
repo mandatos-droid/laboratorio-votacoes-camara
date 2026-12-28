@@ -283,7 +283,7 @@ def test_captura_unica_torna_todo_o_passado_invisivel(tabelas, tmp_path):
     base = tempo.Base(registro.modo_estrito(tabelas, registro.ler_livro(tmp_path)))
     comum = tempo.Base(tabelas)
     visto = registro.hora_de_brasilia(T1)
-    for nome in contratos.COM_DATA_PUBLICA:
+    for nome in tempo.tabelas_da_visao():
         assert base.ate(nome, visto).empty, nome  # corte estrito: no próprio instante ainda não vale
         depois = visto + pd.Timedelta(seconds=1)
         assert len(base.ate(nome, depois)) == len(comum.ate(nome, depois)), nome

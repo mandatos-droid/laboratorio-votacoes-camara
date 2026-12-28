@@ -290,7 +290,7 @@ def _ler_por_ano(pasta: Path, conjunto: str, colunas: list[str], anos) -> pd.Dat
 def _primeiro_encerramento(pasta: Path, base: dict[str, pd.DataFrame], incluir_prova: bool) -> pd.Series:
     """Proposições ligadas a votação nominal do Plenário, com o encerramento da primeira votação que as cita."""
     encerrada = base["resultados"].set_index("id_votacao")["publico_em"]
-    objetos = canonico.ler_anual(pasta, "votacoesObjetos", ["idVotacao", "proposicao_id"], incluir_prova)
+    objetos = canonico.ler_anual(pasta, "votacoesObjetos", ["idVotacao", "proposicao_id"], incluir_prova=incluir_prova)
     ligacoes = pd.concat(
         [
             base["votacoes"][["id_votacao", "id_proposicao"]],
@@ -323,7 +323,9 @@ def construir_proposicoes(bruto: pd.DataFrame, primeiro_encerramento: pd.Series)
     p["renumerada"] = ~p["recente"] & (p["ano_do_arquivo"] >= fontes.ANO_INICIAL)
     p = p[p["recente"] | p["renumerada"] | p["encerramento"].notna()].copy()
 
-    sem_hora = p["apresentada_em"] == p["apresentada_em"].dt.normalize()
+    # 00:00 e 00:01 são marcadores de "sem hora" na fonte. Redação final (RDF) é escrita
+    # depois da deliberação e a hora que declara não é confiável: vale sempre o fim do dia.
+    sem_hora = ((p["apresentada_em"] - p["apresentada_em"].dt.normalize()) < pd.Timedelta(minutes=2)) | (p["siglaTipo"] == "RDF")
     declarada = p["apresentada_em"].where(~sem_hora, fim_do_dia(p["apresentada_em"]))
     atraso = p["cadastro"] - p["apresentada_em"]
     com_cadastro = pd.concat([declarada, p["cadastro"]], axis=1).max(axis=1)
@@ -528,7 +530,7 @@ def construir_membros_de_frente(bruto: pd.DataFrame, frentes: pd.DataFrame, exer
 # --------------------------------------------------------------------------
 
 
-def construir(pasta_bruta: Path, base: dict[str, pd.DataFrame], incluir_prova: bool = False) -> dict[str, pd.DataFrame]:
+def construir(pasta_bruta: Path, base: dict[str, pd.DataFrame], *, incluir_prova: bool = False) -> dict[str, pd.DataFrame]:
     """Monta as tabelas legislativas.
 
     `base` é a saída de `canonico.construir` com o mesmo `incluir_prova` (usa
@@ -540,7 +542,7 @@ def construir(pasta_bruta: Path, base: dict[str, pd.DataFrame], incluir_prova: b
     pasta = Path(pasta_bruta)
     captura = data_da_captura(pasta)
 
-    encerramento = _primeiro_encerramento(pasta, base, incluir_prova)
+    encerramento = _primeiro_encerramento(pasta, base, incluir_prova=incluir_prova)
     bruto = _ler_por_ano(pasta, "proposicoes", _COLUNAS_DE_PROPOSICAO, anos_de_proposicao(incluir_prova))
     proposicoes = construir_proposicoes(bruto, encerramento)
     ausentes = set(encerramento.index) - set(proposicoes["id_proposicao"])

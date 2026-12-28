@@ -1,6 +1,8 @@
 # Protocolo do experimento
 
-**Versão 1.2 — 28/12/2026.** A versão 1.0 foi aprovada no Portão 1. A 1.1 incorporou as correções da revisão independente da base. A 1.2 eleva de 1% para 3% o limite da parada 1, por decisão do responsável, depois de a medida dar 1,52%. É a única mudança que afrouxa um critério, e é de qualidade da base, não de sucesso da previsão. A partir daqui, mudança no protocolo é registrada na seção 11 e em `docs/decisoes.md`, com data e motivo. Nenhuma mudança é feita depois de aberta a prova.
+**Versão 1.3 — 28/12/2026.** A 1.3 incorpora as correções da segunda e da terceira revisão independente; todas apertam o que a previsão pode ver.
+
+Versões anteriores: A versão 1.0 foi aprovada no Portão 1. A 1.1 incorporou as correções da revisão independente da base. A 1.2 eleva de 1% para 3% o limite da parada 1, por decisão do responsável, depois de a medida dar 1,52%. É a única mudança que afrouxa um critério, e é de qualidade da base, não de sucesso da previsão. A partir daqui, mudança no protocolo é registrada na seção 11 e em `docs/decisoes.md`, com data e motivo. Nenhuma mudança é feita depois de aberta a prova.
 
 ## 1. Pergunta
 
@@ -36,11 +38,13 @@ Cada resultado é reportado por horizonte. Eles nunca são misturados.
 - Uma votação conta como encerrada no maior entre o registro oficial do resultado e o último voto. Só depois disso os votos e o resultado dela ficam públicos. Em H2, uma votação do mesmo dia só entra se encerrou antes de a seguinte abrir.
 - H3 é uma aproximação: a fonte não informa a hora em que cada orientação foi dada.
 - **O que a premissa dá em todos os horizontes:** o dia da sessão, a proposição afetada e o tipo dela (PL, MPV, PEC...). Mais nada.
-- **Só a partir de H2:** a sessão, o horário de abertura e a posição da votação na sequência do dia. São conhecidos quando a votação abre, não na véspera.
+- **Só a partir de H2:** a sessão, o horário de abertura e a posição da votação na sequência do dia, e também o que já estava registrado sobre a própria votação (registros prévios, objeto identificado, objetos possíveis). Em H1 a visão não entrega nada disso: a fonte guarda só o último registro anterior ao voto, de modo que haver ou não registro antigo já diz algo sobre o próprio dia.
+- **Votações passadas:** a visão entrega o catálogo das votações já encerradas (dia, proposição, tipo, sessão, abertura, posição no dia). As que ainda não encerraram não aparecem, nem a contagem delas.
+- O que a visão entrega sobre a própria votação não inclui a data do encerramento dela.
 - A visão não entrega colunas de auditoria (por exemplo, a hora em que a sessão terminou).
 - **Campos de resultado:** aprovação, placar, descrição oficial e tudo que é derivado deles. Nunca entram na previsão da própria votação. Isso inclui a classe do objeto lida da descrição: a redação desse texto muda conforme o desfecho (decisão D-012).
 - Os textos de abertura da votação e de última apresentação na proposição entram para a própria votação quando o registro é anterior ao corte. Como histórico de outras votações, só depois de elas encerrarem: antes disso, a ligação entre o registro e a votação revelaria a pauta futura.
-- **Objeto da votação:** a base identifica, por regra e só com registros anteriores ao voto, se a votação é sobre texto-base, emenda, destaque ou requerimento. Essa identificação entra como qualquer outra linha: só quando toda a evidência usada é anterior ao corte. Na prática existe em 97% das votações em H2 e em 5% em H1. A identificação que usa a descrição do resultado serve de régua e nunca entra.
+- **Objeto da votação:** a base identifica, por regra e só com registros anteriores ao voto, se a votação é sobre texto-base, emenda, destaque ou requerimento. Essa identificação entra como qualquer outra linha: só quando toda a evidência usada é anterior ao corte. Na prática existe em 97% das votações em H2. A identificação que usa a descrição do resultado serve de régua: a visão não a entrega nem como histórico.
 - Os cortes de 7 dias, 72 horas e 24 horas do documento-base ficam para quando houver notícias e declarações. Só com dados oficiais eles quase não diferem de H1.
 
 ## 4. Reconstrução do passado
@@ -59,7 +63,7 @@ O modo estrito (só o que o sistema já tinha capturado) é impossível para o p
 
 - A divisão é pelo dia da sessão. Votações do mesmo dia ficam do mesmo lado.
 - Dentro de cada teste, as variáveis são recalculadas a cada votação, só com o passado. A cadência de reajuste dos parâmetros é escolhida no desenvolvimento e congelada.
-- A prova é aberta uma única vez, com o método congelado em commit. O código só monta a prova se `docs/abertura-da-prova.md` estiver versionado no Git, citar um commit do histórico e o código em `lab/` for idêntico entre esse commit e o atual.
+- A prova é aberta uma única vez, com o método congelado em commit. O código só monta a prova se `docs/abertura-da-prova.md` estiver versionado no Git, tiver entrado em um único commit, citar um commit do histórico, e nada do que está versionado tiver mudado desde então, fora documentos, relatórios, registro e manifestos.
 - As tabelas do período lacrado não ficam em disco. São montadas em memória na auditoria estrutural e na abertura.
 - **Já visto do período lacrado:**
   - Na sondagem inicial: contagens, taxa de Sim e acerto das regras de orientação por ano. Esses números saíram do README.
@@ -160,4 +164,6 @@ O modo estrito (só o que o sistema já tinha capturado) é impossível para o p
 | 1.1    | 28/12/2026 | Parada 1 acionada: a medida passa a contar votações que a fonte entrega sem voto individual (seção 8)     | Revisão da base, achado 1       |
 | 1.2    | 28/12/2026 | Objeto da votação identificado só com registros anteriores ao voto passa a existir como entrada (seção 3) | Lacuna 1 do roteiro, D-035      |
 | 1.2    | 28/12/2026 | Votos, orientações e horário de abertura corrigidos pelas páginas de votação do portal, por regra igual dos dois lados do lacre (seções 3 e 8) | Segunda fonte, D-037 a D-039    |
+| 1.3    | 28/12/2026 | A visão entrega o catálogo de votações passadas; em H1 não entrega nada da própria votação além da premissa; a data do encerramento sai das entregas; a régua do objeto sai da visão (seção 3) | Revisões 2 e 3, D-041, D-048 a D-050 |
+| 1.3    | 28/12/2026 | Lacre: registro em um único commit; método é tudo que está versionado, menos documentos e relatórios (seção 5) | Revisão 2, D-052 |
 | 1.2    | 28/12/2026 | Limite da parada 1 elevado de 1% para 3%, depois de a medida dar 1,52% (seção 8)                          | Decisão do responsável, D-027   |

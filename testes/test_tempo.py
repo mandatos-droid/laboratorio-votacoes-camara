@@ -17,8 +17,9 @@ def test_cortes_dos_horizontes(tabelas):
 def test_vespera_nao_ve_nada_do_dia(tabelas):
     v = tempo.Base(tabelas).visao("100-2", "H1")
     assert v.tabela("votos").empty and v.tabela("resultados").empty and v.tabela("orientacoes").empty
-    # da própria votação: a apresentação de janeiro já era pública; a abertura do dia, não
-    assert list(v.registros_previos_da_votacao()["tipo"]) == ["apresentacao"]
+    # na véspera a visão não entrega nada sobre a própria votação além da premissa
+    assert v.registros_previos_da_votacao().empty and v.objeto_previo_da_votacao().empty and v.objetos_possiveis_da_votacao().empty
+    assert v.tabela("votacoes").empty  # nenhuma votação tinha encerrado antes do dia
     # e a tabela comum não liga registro nenhum a votação que ainda não aconteceu
     assert v.tabela("registros_previos").empty
 
@@ -71,7 +72,7 @@ def test_alvo_por_horizonte(tabelas):
 
 def test_visao_nao_entrega_coluna_de_auditoria(tabelas):
     visao = tempo.Base(tabelas).visao("100-9", "H2")
-    for nome in contratos.COM_DATA_PUBLICA:
+    for nome in tempo.tabelas_da_visao():
         auditoria = {c.nome for c in contratos.POR_NOME[nome].colunas if c.uso == "auditoria"}
         assert not auditoria & set(visao.tabela(nome).columns), nome
     assert "fim" not in visao.tabela("sessoes").columns  # o fim da sessão é futuro para quem está nela
@@ -116,6 +117,7 @@ HONESTAS = {
     "quantas vezes cada um votou": lambda v: v.tabela("votos").groupby("id_deputado").size(),
     "presenças": lambda v: v.tabela("presencas").groupby("id_deputado").size(),
     "alvo": lambda v: v.alvo,
+    "catálogo das votações já encerradas": lambda v: v.tabela("votacoes"),
     "registros da própria votação": lambda v: v.registros_previos_da_votacao(),
 }
 
@@ -140,8 +142,11 @@ TRAPACAS = {
     "quantas presenças haverá": lambda v: len(_tudo(v, "presencas")),
     "texto de registro prévio": lambda v: _tudo(v, "registros_previos")["texto"].str.len().sum(),
     "tipo de sessão": lambda v: _tudo(v, "sessoes")["tipo"].value_counts(),
-    "catálogo: tipo das próximas votações": lambda v: v._base.votacoes["tipo_proposicao"].value_counts(),
-    "catálogo: proposição das próximas votações": lambda v: v._base.votacoes["id_proposicao"].sum(),
+    "catálogo: tipo das próximas votações": lambda v: v._base._catalogo["tipo_proposicao"].value_counts(),
+    "catálogo: proposição das próximas votações": lambda v: v._base._catalogo["id_proposicao"].sum(),
+    "catálogo: quantas nominais haverá no dia": lambda v: int((v._base._catalogo["data"] == v.alvo["data"]).sum()),
+    "catálogo: em quantos dias haverá votação": lambda v: v._base._catalogo["data"].nunique(),
+    "catálogo: hora de abertura das próximas": lambda v: v._base._catalogo["aberta_em"].max(),
 }
 
 
@@ -168,6 +173,32 @@ def test_entrega_da_propria_votacao_nao_traz_a_data_do_encerramento(tabelas):
     for nome in tempo.PROPRIAS:
         trapaca = lambda v, nome=nome: v._base.da_votacao(nome, v.alvo["id_votacao"])["publico_em"]
         assert not vazamento.conferir(tabelas, "100-2", "H3", trapaca), nome
+
+
+def test_catalogo_de_votacoes_passadas_vem_pela_visao(tabelas):
+    """A regra "histórico do partido por tipo de proposição" tem de caber na visão."""
+    h2 = tempo.Base(tabelas).visao("100-9", "H2")
+    catalogo = h2.tabela("votacoes")
+    assert set(catalogo["id_votacao"]) == {"100-1", "100-2"}  # as elegíveis já encerradas
+    assert {"data", "id_proposicao", "tipo_proposicao", "aberta_em", "ordem_no_dia"} <= set(catalogo.columns)
+    assert "n_proposicoes" not in catalogo.columns  # auditoria
+    assert (catalogo["publico_em"] < h2.instante).all()
+    com_tipo = h2.tabela("votos").merge(catalogo[["id_votacao", "tipo_proposicao"]], on="id_votacao")
+    assert len(com_tipo) == len(h2.tabela("votos"))
+
+
+def test_na_vespera_o_teste_pega_quem_le_a_hora_de_abertura_da_propria_votacao(tabelas):
+    hora_do_alvo = lambda v: v._base._por_id.loc[v.alvo["id_votacao"], "aberta_em"]
+    ordem_do_alvo = lambda v: v._base._por_id.loc[v.alvo["id_votacao"], "ordem_no_dia"]
+    assert not vazamento.conferir(tabelas, "100-2", "H1", hora_do_alvo)
+    assert not vazamento.conferir(tabelas, "100-2", "H1", ordem_do_alvo)
+    assert vazamento.conferir(tabelas, "100-2", "H2", hora_do_alvo)  # em H2 a abertura é o próprio corte
+
+
+def test_regua_nao_e_entregue_pela_visao(tabelas):
+    base = tempo.Base(tabelas)
+    with pytest.raises(KeyError):
+        base.visao("100-9", "H2").tabela("objeto_auditado")
 
 
 def test_data_entregue_pela_visao_nunca_passa_da_data_publica(tabelas):
@@ -259,3 +290,49 @@ def test_registro_valido_abre(tmp_path):
     congelado = git("rev-parse", "HEAD")
     _registrar(tmp_path, git, congelado)
     assert lacre.commit_congelado(tmp_path) == congelado
+
+
+def test_registro_reescrito_nao_reabre_a_prova(tmp_path):
+    git = _repositorio(tmp_path)
+    congelado = git("rev-parse", "HEAD")
+    _registrar(tmp_path, git, congelado)
+    assert lacre.commit_congelado(tmp_path) == congelado
+    (tmp_path / lacre.REGISTRO_DE_ABERTURA).write_text(f"segunda abertura\ncommit do método congelado: `{congelado}`\n", encoding="utf-8")
+    git("commit", "-q", "-am", "reabre")
+    with pytest.raises(lacre.ProvaLacrada, match="só abre uma vez"):
+        lacre.commit_congelado(tmp_path)
+
+
+def test_metodo_fora_de_lab_tambem_conta(tmp_path):
+    git = _repositorio(tmp_path)
+    congelado = git("rev-parse", "HEAD")
+    (tmp_path / "modelos").mkdir()
+    (tmp_path / "modelos" / "ajuste.py").write_text("X = 1\n", encoding="utf-8")
+    git("add", "-A")
+    git("commit", "-q", "-m", "modelo depois de congelar")
+    _registrar(tmp_path, git, congelado)
+    with pytest.raises(lacre.ProvaLacrada, match="mudou depois"):
+        lacre.commit_congelado(tmp_path)
+
+
+def test_arquivo_ignorado_dentro_de_lab_nao_passa(tmp_path):
+    git = _repositorio(tmp_path)
+    (tmp_path / ".gitignore").write_text("dados/\n", encoding="utf-8")
+    git("add", "-A")
+    git("commit", "-q", "-m", "gitignore")
+    _registrar(tmp_path, git, git("rev-parse", "HEAD"))
+    (tmp_path / "lab" / "dados").mkdir()
+    (tmp_path / "lab" / "dados" / "atalho.py").write_text("X = 1\n", encoding="utf-8")
+    with pytest.raises(lacre.ProvaLacrada, match="ignorado"):
+        lacre.commit_congelado(tmp_path)
+
+
+def test_relatorio_e_documentos_podem_mudar_depois_do_congelamento(tmp_path):
+    git = _repositorio(tmp_path)
+    congelado = git("rev-parse", "HEAD")
+    (tmp_path / "docs" / "nota.md").write_text("texto\n", encoding="utf-8")
+    git("add", "-A")
+    git("commit", "-q", "-m", "documento")
+    _registrar(tmp_path, git, congelado)
+    assert lacre.commit_congelado(tmp_path) == congelado
+

@@ -137,7 +137,7 @@ def _escrever(pasta: Path, descricao_nos_objetos: str = "VENENO: Aprovado tudo."
 
 
 def _base(pasta: Path, incluir_prova: bool = False) -> dict[str, pd.DataFrame]:
-    tabelas = canonico.construir_votacoes_e_votos(pasta, incluir_prova)
+    tabelas = canonico.construir_votacoes_e_votos(pasta, incluir_prova=incluir_prova)
     return {nome: tabelas[nome] for nome in ("votacoes", "resultados", "registros_previos", "votos")}
 
 
@@ -543,6 +543,8 @@ def test_vazamento_conferir_aceita_as_tabelas_novas(tabelas, contratos_com_objet
         for horizonte in tempo.HORIZONTES:
             visao = tempo.Base(todas).visao(id_votacao, horizonte)
             for contrato in objetos.TABELAS:
+                if contrato.nome in contratos.SO_REGUA:  # a régua não é entregue pela visão
+                    continue
                 tabela = visao.tabela(contrato.nome)
                 # a visão comum só entrega histórico: nada da própria votação, nada do corte em diante, nada de auditoria
                 assert id_votacao not in set(tabela["id_votacao"])
@@ -550,7 +552,9 @@ def test_vazamento_conferir_aceita_as_tabelas_novas(tabelas, contratos_com_objet
                 assert not {c.nome for c in contrato.colunas if c.uso == "auditoria"} & set(tabela.columns)
                 assert vazamento.conferir(todas, id_votacao, horizonte, lambda v, nome=contrato.nome: v.tabela(nome))
     # quem lê a tabela inteira por trás da visão é pego, nas três
-    for nome, coluna in (("objeto_previo", "classe_do_objeto"), ("objeto_auditado", "classe_do_objeto"), ("objetos_possiveis", "tipo_objeto")):
+    # a régua (`objeto_auditado`) nem chega à base da visão
+    assert "objeto_auditado" not in tempo.Base(todas)._tabelas
+    for nome, coluna in (("objeto_previo", "classe_do_objeto"), ("objetos_possiveis", "tipo_objeto")):
         assert not vazamento.conferir(todas, "100-1", "H2", lambda v, nome=nome, coluna=coluna: v._base._tabelas[nome][coluna].value_counts())
 
 

@@ -71,7 +71,7 @@ def relatorio_da_base(medidas: dict) -> str:
         ["Contando também as perdidas (leitura literal da regra)", f"**{_n(rd['pct_que_diverge_contando_perdidas'], 2)}%**", f"**{_n(rp['pct_que_diverge_contando_perdidas'], 2)}%**"],
     ]))
     partes.append("")
-    partes.append(f"O limite do protocolo é {_n(100 * qualidade.MAXIMO_DE_VOTACOES_SEM_RECONCILIAR)}%. Ele era {_n(100 * qualidade.LIMITE_ORIGINAL)}% e foi elevado pelo responsável pelo projeto depois de a medida do desenvolvimento dar {_n(rd['pct_que_diverge_contando_perdidas'], 2)}% (decisão D-027). É uma mudança feita depois de ver o número, e por isso fica declarada aqui.")
+    partes.append(f"O limite do protocolo é {_n(100 * qualidade.MAXIMO_DE_VOTACOES_SEM_RECONCILIAR)}%. Ele era {_n(100 * qualidade.LIMITE_ORIGINAL)}% e foi elevado pelo responsável pelo projeto depois de a medida do desenvolvimento dar {_n(qualidade.MEDIDA_QUE_ACIONOU_A_PARADA, 2)}% (decisão D-027). Com a segunda fonte de votos a medida caiu para o valor acima; consultado, o responsável manteve os 3%. É uma mudança feita depois de ver o número, e por isso fica declarada aqui.")
     partes.append("")
     partes.append("A leitura literal é a que vale para o veredito acima: uma votação com placar oficial e zero voto individual também é uma votação em que a contagem difere do placar.")
 
@@ -104,14 +104,14 @@ def relatorio_da_base(medidas: dict) -> str:
     partes.append("")
     partes.append(_tabela(["Medida", "Desenvolvimento", "Prova"], [
         ["Objeto identificado na abertura (H2)", f"{_n(100 * eo['cobertura_na_abertura'], 1)}%", f"{_n(100 * ep['cobertura_na_abertura'], 1)}%"],
-        ["Objeto identificado na véspera (H1)", f"{_n(100 * eo['cobertura_na_vespera'], 1)}%", f"{_n(100 * ep['cobertura_na_vespera'], 1)}%"],
         ["Identificação de confiança alta", f"{_n(100 * eo['por_confianca'].get('alta', 0) / eo['votacoes'], 0)}%", f"{_n(100 * ep['por_confianca'].get('alta', 0) / ep['votacoes'], 0)}%"],
         ["Identificação de confiança baixa", f"{_n(100 * eo['por_confianca'].get('baixa', 0) / eo['votacoes'], 0)}%", f"{_n(100 * ep['por_confianca'].get('baixa', 0) / ep['votacoes'], 0)}%"],
     ]))
     partes.append("")
     partes.append(f"- No desenvolvimento, a identificação prévia cai na mesma família da auditada (texto-base, emenda, destaque, requerimento) em {_n(100 * co['geral']['acerto_de_grupo'], 1)}% das votações identificadas, e na mesma classe em {_n(100 * co['geral']['acerto_de_classe_verificavel'], 1)}%.")
     partes.append(f"- Por confiança: alta, {_n(100 * co['por_confianca']['alta']['acerto_de_grupo'], 1)}% na família; média, {_n(100 * co['por_confianca']['media']['acerto_de_grupo'], 1)}%; baixa, {_n(100 * co['por_confianca']['baixa']['acerto_de_grupo'], 1)}%.")
-    partes.append("- Fraquezas: na véspera quase nada é identificável; requerimentos de andamento são reconhecidos pela falta de registro, sem a espécie; a régua também é regra e ainda não foi conferida por gente. Há uma amostra de 150 votações em `docs/curadoria/objetos-amostra.csv` para essa conferência.")
+    partes.append("- Na véspera (H1) a visão não entrega o objeto: só o dia, a proposição afetada e o tipo dela. Entregar o que já estava registrado dependeria do que aconteceu no próprio dia.")
+    partes.append("- Fraquezas: requerimentos de andamento são reconhecidos pela falta de registro, sem a espécie; a régua também é regra e ainda não foi conferida por gente. Há uma amostra de 150 votações em `docs/curadoria/objetos-amostra.csv` para essa conferência.")
     partes.append("- Na prova a composição é pior: menos votações têm registro de abertura antes do voto.")
 
     partes += ["", "## Orientação das bancadas", "", "![De onde vem a orientação que vale para cada voto](base-cobertura-da-orientacao.png)", ""]
