@@ -33,17 +33,17 @@ Em azul, o que está pronto (a base ainda passa por uma segunda revisão indepen
 make base
 ```
 
-O comando baixa 162 arquivos públicos, o histórico de 931 deputados e as páginas de 639 sessões (cerca de 3 GB), monta as 19 tabelas, mede a qualidade, gera os documentos e os gráficos e roda os testes. Leva cerca de meia hora na primeira vez, quase toda em download.
+O comando baixa 162 arquivos públicos, o histórico de 931 deputados e as páginas de votação de 2.496 eventos do Plenário (cerca de 3 GB), monta as 19 tabelas, mede a qualidade, gera os documentos e os gráficos e roda os testes. Leva cerca de meia hora na primeira vez, quase toda em download.
 
 A Câmara regenera os arquivos todos os dias. Os números abaixo valem para a captura de 28/12/2026, cujo manifesto com os hashes está em `manifestos/`. Se algum arquivo tiver mudado na fonte, o comando avisa quais.
 
 ## O que a base mostrou
 
-3.165 votações nominais do Plenário de 2019 a 2026: 2.560 para desenvolvimento (2019–2024) e 605 na prova lacrada (2025–2026). A base junta duas publicações oficiais da Câmara: os arquivos de Dados Abertos e as páginas de votação do portal, que corrigem votos, orientações e horários onde os arquivos falham.
+3.168 votações nominais do Plenário de 2019 a 2026: 2.562 para desenvolvimento (2019–2024) e 606 na prova lacrada (2025–2026). A base junta duas publicações oficiais da Câmara: os arquivos de Dados Abertos e as páginas de votação do portal, que corrigem votos, orientações e horários onde os arquivos falham.
 
 | Pergunta                                          | Resposta                                                                                 |
 | ------------------------------------------------- | ---------------------------------------------------------------------------------------- |
-| Os votos individuais batem com o placar oficial?  | Sim. Diferem em 0,66% das votações no desenvolvimento e 0,49% na prova; o limite original do protocolo era 1% |
+| Os votos individuais batem com o placar oficial?  | Sim. Diferem em 0,70% das votações no desenvolvimento e 0,82% na prova, contando as votações válidas que faltam na base. O limite do protocolo é 3% (o original era 1%) |
 | Dá para saber o que está sendo votado?            | Em parte. Na abertura a regra identifica o objeto em 97% das votações e acerta a família em 94% das que identifica. Na véspera, identifica 5% |
 | Dá para saber quem estava em exercício?           | Sim. De 511 a 513 deputados por votação; 99,998% dos votos vêm de quem a reconstrução prevê |
 | Dá para ordenar as votações dentro do dia?        | Sim. Cada voto tem horário. 83% das votações não são a primeira do dia                   |

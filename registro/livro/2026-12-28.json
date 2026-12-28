@@ -1,19 +1,19 @@
 {
  "captura": "2026-12-28",
- "capturado_em": "2026-12-28T14:58:46Z",
- "visto_de": "2026-12-28T11:58:46",
+ "capturado_em": "2026-12-28T16:29:50Z",
+ "visto_de": "2026-12-28T13:29:50",
  "primeira": true,
- "codigo_da_base": "cc3f3b2952b1489a3b6fbb46182622e0ff686586ebaf3f8d74bab2edab821936",
+ "codigo_da_base": "b8ea4a650055160565eb336748dc73ba4f6902e5fc7bcba586c8a65cb823e69f",
  "codigo_mudou": false,
- "unidades": 56178,
+ "unidades": 56211,
  "mudancas": {
-  "nova": 56178,
+  "nova": 56211,
   "alterada": 0,
   "removida": 0
  },
  "mudancas_por_tabela": {
   "autores_de_proposicao": {
-   "nova": 5489,
+   "nova": 5492,
    "alterada": 0,
    "removida": 0
   },
@@ -38,17 +38,17 @@
    "removida": 0
   },
   "objeto_auditado": {
-   "nova": 3165,
+   "nova": 3168,
    "alterada": 0,
    "removida": 0
   },
   "objeto_previo": {
-   "nova": 3165,
+   "nova": 3168,
    "alterada": 0,
    "removida": 0
   },
   "objetos_possiveis": {
-   "nova": 2963,
+   "nova": 2966,
    "alterada": 0,
    "removida": 0
   },
@@ -58,12 +58,12 @@
    "removida": 0
   },
   "orientacao_por_partido": {
-   "nova": 3161,
+   "nova": 3164,
    "alterada": 0,
    "removida": 0
   },
   "orientacoes": {
-   "nova": 3162,
+   "nova": 3165,
    "alterada": 0,
    "removida": 0
   },
@@ -73,17 +73,17 @@
    "removida": 0
   },
   "proposicoes": {
-   "nova": 5446,
+   "nova": 5449,
    "alterada": 0,
    "removida": 0
   },
   "registros_previos": {
-   "nova": 2546,
+   "nova": 2549,
    "alterada": 0,
    "removida": 0
   },
   "resultados": {
-   "nova": 3165,
+   "nova": 3168,
    "alterada": 0,
    "removida": 0
   },
@@ -98,12 +98,12 @@
    "removida": 0
   },
   "votacoes": {
-   "nova": 3165,
+   "nova": 3168,
    "alterada": 0,
    "removida": 0
   },
   "votos": {
-   "nova": 3165,
+   "nova": 3168,
    "alterada": 0,
    "removida": 0
   }
@@ -112,5 +112,5 @@
   "desenvolvimento": 0,
   "prova": 0
  },
- "sha256_do_livro": "1f0e07f9d9be7b18c2ec74fb61298159f810d928ef2bf39ba05e6796d6210c17"
+ "sha256_do_livro": "75e75d07c47aa4c9d91f9eb3f4e7e7e9521a4e47d1a9d99734741deb588f15cd"
 }

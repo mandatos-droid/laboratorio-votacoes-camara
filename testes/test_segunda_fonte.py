@@ -1,4 +1,5 @@
 """Interpretadores da segunda fonte, com amostras embutidas. Não usa rede."""
+import inspect
 import json
 from http.client import IncompleteRead
 
@@ -212,6 +213,7 @@ def base_pequena(tmp_path):
         ],
         columns=["id", "data", "siglaOrgao", "idEvento", "dataHoraRegistro", "descricao"],
     ).astype("string")
+    votacoes["ultimaAberturaVotacao_dataHoraRegistro"] = pd.array([None] * len(votacoes), dtype="string")
     na_primaria = {"dona": dono, "trocada": dono, "semobstrucao": votos_de(8, 5)}
     votos = pd.DataFrame(
         [(i, "2020-05-05T19:00:00", voto, str(d), DEPUTADOS[d], "PT", "SP", "56") for i, por_id in na_primaria.items() for d, voto in por_id.items()]
@@ -266,8 +268,9 @@ def test_sem_incluir_prova_nada_de_2025_e_lido_nem_devolvido(base_pequena):
     depois = sf.construir(pasta, votacoes, votos)
     for nome, tabela in antes.items():
         pd.testing.assert_frame_equal(tabela, depois[nome])
-        coluna = "idVotacao" if "idVotacao" in tabela else "id_votacao"
+        coluna = next(c for c in ("idVotacao", "id_votacao", "id_registro") if c in tabela)
         assert "lacrada" not in set(tabela[coluna])
+        assert "data" not in tabela or (tabela["data"] < contratos.LACRE_INICIO).all()
 
 
 def test_com_a_prova_a_mesma_regra_vale_dos_dois_lados(base_pequena):
@@ -275,6 +278,89 @@ def test_com_a_prova_a_mesma_regra_vale_dos_dois_lados(base_pequena):
     assert tudo["casamento"].set_index("id_votacao").loc["lacrada", "acao"] == "trocar"
     igual = tudo["casamento"][tudo["casamento"]["data"] < contratos.LACRE_INICIO].reset_index(drop=True)
     pd.testing.assert_frame_equal(igual, dev["casamento"])
+
+
+# Sobras: votações que só a segunda fonte tem
+
+
+@pytest.fixture
+def com_sobras(base_pequena, monkeypatch):
+    """Acrescenta sobras à base pequena; o quórum cai para 10, porque só há 20 deputados."""
+    monkeypatch.setattr(sf, "QUORUM", 10)
+    pasta, votacoes, votos = base_pequena
+
+    def montar(fonte=(), registros=()):
+        with open(pasta / sf.ARQUIVO, "a", encoding="utf-8") as f:
+            f.writelines(json.dumps(l, ensure_ascii=False) + "\n" for l in fonte)
+        novos = pd.DataFrame([(i, "2020-05-05", "PLEN", "1", registro, "Aprovada a Redação Final.", abertura) for i, abertura, registro, _ in registros], columns=votacoes.columns)
+        prop = [(i, *p) for i, _, _, p in registros]
+        pd.DataFrame(prop, columns=["idVotacao", "proposicao_siglaTipo", "proposicao_numero", "proposicao_ano"]).to_csv(pasta / "votacoesProposicoes-2020.csv", sep=";", index=False)
+        saida = sf.construir(pasta, pd.concat([votacoes, novos.astype("string")], ignore_index=True), votos)
+        return saida, saida["so_na_segunda_fonte"].set_index("item")
+
+    return montar
+
+
+def sobra(item, votos, titulo="MPV Nº 7/2020 - REDAÇÃO FINAL", fim="23:40"):
+    return {**linha_da_fonte("2020-05-05", 1, item, fim, votos), "titulo": titulo, "inicio": "2020-05-05T23:30:00"}
+
+
+REGISTRO = ("muda", "2020-05-05T23:30:40", "2020-05-05T23:41:00", ("MPV", 7, 2020))
+
+
+def test_sobra_com_registro_mudo_entra_na_base(com_sobras):
+    saida, sobras = com_sobras([sobra(300, votos_de(8, 5, 2))], [REGISTRO])
+    assert sobras.loc["300", "id_registro"] == "muda" and sobras.loc["300", "na_base"] and sobras.loc["300", "tem_quorum"]
+    assert (sobras.loc["300", ["sim", "nao", "total"]] == [8, 5, 13]).all()
+    c = saida["casamento"].set_index("id_votacao").loc["muda"]
+    assert (c["grau"], c["acao"], c["criterio"]) == ("certo", "trocar", "abertura, registro e proposição")
+    assert saida["votos_a_trocar"].query("idVotacao == 'muda'").groupby("voto").size().to_dict() == {"Não": 5, "Obstrução": 2, "Sim": 8}
+    assert "muda" in set(saida["horarios"]["id_votacao"])
+
+
+@pytest.mark.parametrize(
+    "fonte, registros, com_registro",
+    [
+        ([sobra(300, votos_de(8, 5))], [], False),  # sem registro nenhum
+        ([sobra(300, votos_de(8, 5))], [(*REGISTRO[:3], ("MPV", 8, 2020))], False),  # outra proposição
+        ([sobra(300, votos_de(8, 5))], [("muda", "2020-05-05T23:20:00", *REGISTRO[2:])], False),  # abertura distante
+        ([sobra(300, votos_de(8, 5))], [("muda", None, *REGISTRO[2:])], False),  # sem abertura registrada
+        ([sobra(300, votos_de(8, 5))], [REGISTRO, ("outra", *REGISTRO[1:])], False),  # dois registros possíveis
+        ([sobra(300, votos_de(8, 5)), sobra(301, votos_de(9, 4))], [REGISTRO], False),  # duas sobras para um registro
+        ([sobra(300, votos_de(4, 3, 9))], [REGISTRO], True),  # sem quórum: obstrução não conta
+        ([{**sobra(300, votos_de(8, 5)), "sim": 9}], [REGISTRO], True),  # lista não bate com o placar da página
+        ([{**sobra(300, votos_de(8, 5)), "votos": [*sobra(300, votos_de(7, 5))["votos"], ["Ninguém", "PT", "AC", "Sim"]]}], [REGISTRO], True),  # nome sem id
+    ],
+)
+def test_sobra_que_nao_entra_na_base(com_sobras, fonte, registros, com_registro):
+    saida, sobras = com_sobras(fonte, registros)
+    assert not sobras["na_base"].any() and (sobras.loc["300", "id_registro"] == "muda") == com_registro
+    assert not {"muda", "outra"} & (set(saida["casamento"]["id_votacao"]) | set(saida["votos_a_trocar"]["idVotacao"]))
+
+
+def test_contagem_das_sobras_separa_congresso_eleicao_e_quorum(com_sobras):
+    fonte = [
+        sobra(300, votos_de(8, 5)),
+        sobra(301, votos_de(3, 2, 8), "PL Nº 9/2020 - DTQ 1"),
+        sobra(302, votos_de(8, 5), "VETOS - 7/2020 (2), 8"),
+        sobra(303, votos_de(8, 5), "PLN Nº 5/2020 - SUBSTITUTIVO"),
+        {**sobra(304, {}, "Eleição da Mesa Diretora"), "votos": [["Deputado AA", "PT", "SP", "Eleição"]]},
+    ]
+    _, sobras = com_sobras(fonte, [])
+    assert sobras["natureza"].to_dict() == {"105": "câmara", "300": "câmara", "301": "câmara", "302": "congresso", "303": "congresso", "304": "eleição"}
+    assert sobras.loc["105", "erro"] == "ValueError" and not sobras.loc["105", "tem_quorum"]
+    assert pd.isna(sobras.loc["304", "sim"])
+    contagem = sf.contagem_das_sobras(sobras.reset_index())
+    assert contagem == {"da_camara": 3, "recuperadas": 0, "fora_com_quorum": 1, "fora_sem_quorum": 2, "fora_com_registro": 0, "do_congresso": 2, "eleicoes": 1}
+
+
+def test_sobras_do_periodo_lacrado_nao_aparecem(base_pequena):
+    pasta, votacoes, votos = base_pequena
+    sem_par = linha_da_fonte("2025-03-03", 2, 299, "23:10", votos_de(1, 1))
+    with open(pasta / sf.ARQUIVO, "a", encoding="utf-8") as f:
+        f.write(json.dumps(sem_par, ensure_ascii=False) + "\n")
+    assert "299" not in set(sf.construir(pasta, votacoes, votos)["so_na_segunda_fonte"]["item"])
+    assert "299" in set(sf.construir(pasta, votacoes, votos, incluir_prova=True)["so_na_segunda_fonte"]["item"])
 
 
 def test_aplicar_corrige_votos_orientacoes_e_horarios(base_pequena):
@@ -325,14 +411,22 @@ def site_falso(monkeypatch):
     monkeypatch.setattr(sf.coleta, "baixar", baixar)
 
 
-def test_sessao_que_so_tem_votacao_sem_votos_tambem_e_coletada(tmp_path):
-    votacoes = [("a", "PLEN", "10", "Aprovado."), ("b", "PLEN", "11", "Aprovado. Sim: 5; não: 1; total: 6."), ("c", "PLEN", "12", "Aprovado."), ("d", "CCJC", "13", "Sim: 5; não: 1"), ("e", "PLEN", "0", "Sim: 5; não: 1")]
+def test_eventos_a_coletar_nao_depende_de_votacao_conhecida(tmp_path):
+    plenario = "Plenário da Câmara dos Deputados"
+    eventos = [(10, "Sessão Deliberativa", None), (11, "Sessão Preparatória - Eleição", None), (12, "Outro Evento", plenario), (13, "Reunião", "Anexo II"), (14, "Reunião", "Anexo II"), (15, None, None)]
     for ano, desvio in ((2024, 0), (2025, 100)):
-        linhas = [(i, o, str(int(e) + desvio) if e != "0" else e, d) for i, o, e, d in votacoes]
-        pd.DataFrame(linhas, columns=["id", "siglaOrgao", "idEvento", "descricao"]).to_csv(tmp_path / f"votacoes-{ano}.csv", sep=";", index=False)
-        pd.DataFrame({"idVotacao": ["a", "d"]}).to_csv(tmp_path / f"votacoesVotos-{ano}.csv", sep=";", index=False)
-    assert sf.eventos_a_coletar(tmp_path) == [10, 11]
-    assert sf.eventos_a_coletar(tmp_path, incluir_prova=True) == [10, 11, 110, 111]
+        pd.DataFrame([(i + desvio, f"{ano}-03-03T09:00:00", tipo, local) for i, tipo, local in eventos], columns=["id", "dataHoraInicio", "descricaoTipo", "localCamara.nome"]).to_csv(tmp_path / f"eventos-{ano}.csv", sep=";", index=False)
+        votacoes = [(f"{ano}-03-03", "PLEN", 14 + desvio), (f"{ano}-03-03", "CCJC", 13 + desvio), (f"{ano}-03-03", "PLEN", 0)]
+        pd.DataFrame(votacoes, columns=["data", "siglaOrgao", "idEvento"]).to_csv(tmp_path / f"votacoes-{ano}.csv", sep=";", index=False)
+    assert sf.eventos_a_coletar(tmp_path) == [10, 11, 12, 14]
+    assert sf.eventos_a_coletar(tmp_path, incluir_prova=True) == [10, 11, 12, 14, 110, 111, 112, 114]
+
+
+def test_incluir_prova_so_por_nome():
+    publicas = [f for n, f in inspect.getmembers(sf, inspect.isfunction) if f.__module__ == sf.__name__ and "incluir_prova" in inspect.signature(f).parameters]
+    assert len(publicas) >= 5
+    for f in publicas:
+        assert inspect.signature(f).parameters["incluir_prova"].kind is inspect.Parameter.KEYWORD_ONLY, f.__name__
 
 
 def test_jsonl_e_deterministico_ordenado_e_nao_refeito(tmp_path, site_falso, monkeypatch):

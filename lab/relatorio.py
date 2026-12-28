@@ -68,12 +68,16 @@ def relatorio_da_base(medidas: dict) -> str:
     partes += ["", "### Parada 1, nas duas leituras", ""]
     partes.append(_tabela(["Leitura", "Desenvolvimento", "Prova"], [
         ["Só as votações da base: contagem diferente do placar oficial", f"{_n(rd['votacoes_que_divergem'])} de {_n(rd['com_placar_no_arquivo'])} = {_n(rd['pct_que_diverge'], 2)}%", f"{_n(rp['votacoes_que_divergem'])} de {_n(rp['com_placar_no_arquivo'])} = {_n(rp['pct_que_diverge'], 2)}%"],
-        ["Contando também as perdidas (leitura literal da regra)", f"**{_n(rd['pct_que_diverge_contando_perdidas'], 2)}%**", f"**{_n(rp['pct_que_diverge_contando_perdidas'], 2)}%**"],
+        ["Contando também as votações válidas que faltam na base (é a leitura que vale)", f"**{_n(rd['pct_que_diverge_contando_perdidas'], 2)}%**", f"**{_n(rp['pct_que_diverge_contando_perdidas'], 2)}%**"],
+        ["Contando ainda as votações sem quórum que só a segunda fonte tem", f"{_n(rd['pct_que_diverge_contando_todas'], 2)}%", f"{_n(rp['pct_que_diverge_contando_todas'], 2)}%"],
     ]))
     partes.append("")
     partes.append(f"O limite do protocolo é {_n(100 * qualidade.MAXIMO_DE_VOTACOES_SEM_RECONCILIAR)}%. Ele era {_n(100 * qualidade.LIMITE_ORIGINAL)}% e foi elevado pelo responsável pelo projeto depois de a medida do desenvolvimento dar {_n(qualidade.MEDIDA_QUE_ACIONOU_A_PARADA, 2)}% (decisão D-027). Com a segunda fonte de votos a medida caiu para o valor acima; consultado, o responsável manteve os 3%. É uma mudança feita depois de ver o número, e por isso fica declarada aqui.")
     partes.append("")
-    partes.append("A leitura literal é a que vale para o veredito acima: uma votação com placar oficial e zero voto individual também é uma votação em que a contagem difere do placar.")
+    partes.append("A leitura que vale para o veredito acima conta, além das votações da base, as que valeram e não estão nela: as que os arquivos entregam sem voto individual e a segunda fonte não recupera, e as que só a segunda fonte tem, com quórum.")
+    partes.append("")
+    sld, slp = rd["so_na_segunda_fonte"], rp["so_na_segunda_fonte"]
+    partes.append(f"Só na segunda fonte e fora da base: {_n(sld['fora_com_quorum'])} com quórum e {_n(sld['fora_sem_quorum'])} sem quórum no desenvolvimento; {_n(slp['fora_com_quorum'])} e {_n(slp['fora_sem_quorum'])} na prova. As sem quórum não produziram resultado. Na numeração do painel de votação de 2019–2024 há 210 números que não aparecem em nenhuma sessão varrida; não foi possível verificar o que são.")
 
     partes += ["", "## Horários", ""]
     hd, hp = d["horarios"], p["horarios"]

@@ -12,7 +12,7 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 
-from . import tempo
+from . import segunda_fonte, tempo
 
 # Condição para o alvo de participação entrar (protocolo, seção 2), fixada
 # antes de medir: o universo reconstruído tem de explicar quem votou.
@@ -46,11 +46,12 @@ def universo_por_votacao(tabelas: dict[str, pd.DataFrame], eventos: pd.DataFrame
     return pd.DataFrame(linhas, columns=["id_votacao", "ano", "em_exercicio", "com_registro", "fora_do_universo", "sem_registro"])
 
 
-def estrutural(tabelas: dict[str, pd.DataFrame], eventos_para_universo: pd.DataFrame, sem_voto: pd.DataFrame | None = None) -> dict:
+def estrutural(tabelas: dict[str, pd.DataFrame], eventos_para_universo: pd.DataFrame, sem_voto: pd.DataFrame | None = None, sobras: pd.DataFrame | None = None) -> dict:
     """Medidas que não dependem do sentido do voto.
 
     `sem_voto`: votações do Plenário com placar no texto oficial e nenhum voto
     individual na fonte (saída de `canonico.sem_voto_individual`, já do lado certo do lacre).
+    `sobras`: votações nominais que só a segunda fonte tem (saída de `segunda_fonte.sobras`, idem).
     """
     vo, re_, vt, ori, opp, prev = (tabelas[n] for n in ("votacoes", "resultados", "votos", "orientacoes", "orientacao_por_partido", "registros_previos"))
     m: dict = {}
@@ -105,7 +106,14 @@ def estrutural(tabelas: dict[str, pd.DataFrame], eventos_para_universo: pd.DataF
         "perdidas": int(len(perdidas)),
         "ids_perdidas": perdidas["id_votacao"].tolist(),
     }
-    m["reconciliacao"]["pct_que_diverge_contando_perdidas"] = _pct(len(divergem) + len(perdidas), len(re_) + len(perdidas))
+    # Votações nominais que os arquivos omitem por inteiro e só a segunda fonte tem. As com quórum
+    # valeram e contam na parada; as sem quórum não produziram resultado e ficam só à vista.
+    so_la = {"fora_com_quorum": 0, "fora_sem_quorum": 0} if sobras is None else segunda_fonte.contagem_das_sobras(sobras)
+    m["reconciliacao"]["so_na_segunda_fonte"] = so_la
+    faltam = len(perdidas) + so_la["fora_com_quorum"]
+    todas = faltam + so_la["fora_sem_quorum"]
+    m["reconciliacao"]["pct_que_diverge_contando_perdidas"] = _pct(len(divergem) + faltam, len(re_) + faltam)
+    m["reconciliacao"]["pct_que_diverge_contando_todas"] = _pct(len(divergem) + todas, len(re_) + todas)
     # Parada 1, leitura literal: a contagem de votos difere do placar oficial. Uma votação
     # com placar oficial e zero voto individual difere, esteja ou não na base.
     m["reconciliacao"]["parada"] = m["reconciliacao"]["pct_que_diverge_contando_perdidas"] > 100 * MAXIMO_DE_VOTACOES_SEM_RECONCILIAR

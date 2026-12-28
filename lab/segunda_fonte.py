@@ -48,7 +48,9 @@ VALOR_DO_VOTO = {
     "Art. 17": "Artigo 17",
     "Artigo 17": "Artigo 17",
     "Presidente": "Artigo 17",
+    "Art. 51": "Artigo 17",  # quem preside sessão do Congresso (Regimento Comum); não aparece em votação da Câmara
     "": "(vazio)",  # votação secreta: a lista traz quem votou, sem o voto
+    "Eleição": "(vazio)",
 }
 
 
@@ -80,7 +82,7 @@ def _instante(texto: str) -> pd.Timestamp:
     return pd.to_datetime(texto, format=formato)
 
 
-def _permitido(instante: pd.Timestamp, incluir_prova: bool) -> bool:
+def _permitido(instante: pd.Timestamp, *, incluir_prova: bool) -> bool:
     return incluir_prova or instante < pd.Timestamp(contratos.LACRE_INICIO)
 
 
@@ -89,6 +91,24 @@ def _voto(texto: str) -> str:
     if texto not in VALOR_DO_VOTO:
         raise ValueError(f"valor de voto desconhecido na segunda fonte: {texto!r}")
     return VALOR_DO_VOTO[texto]
+
+
+def proposicao_do_titulo(titulo: str) -> tuple[str, int, int] | None:
+    """(sigla, número, ano) no começo do título: 'PL Nº 2788/2019 - ...' ou 'PL 5977/19 - ...'."""
+    achado = re.match(r"([A-Z]+)\s*(?:N[ºo°.]*\s*)?([\d.]+)/(\d{2,4})\b", titulo)
+    if not achado:
+        return None
+    ano = int(achado.group(3))
+    if ano < 100:
+        ano += 2000 if ano < 50 else 1900
+    return achado.group(1), int(achado.group(2).replace(".", "")), ano
+
+
+def natureza_do_titulo(titulo: str) -> str:
+    """De quem é a votação: "câmara", "congresso" (veto, PLN e PRN só existem lá) ou "eleição" (voto secreto)."""
+    if re.search(r"\b(VETOS?|PLN|PRN|CN)\b", titulo, re.I):
+        return "congresso"
+    return "eleição" if re.search(r"\belei[çc][ãa]o\b", titulo, re.I) else "câmara"
 
 
 def data_da_sessao(pagina: str) -> str | None:
@@ -134,13 +154,13 @@ def nome_da_bancada(texto: str) -> str:
     return re.sub(r"\s*\([^)]*\)$", "", re.sub(r"^Repr\.\s*", "", texto))
 
 
-def interpretar_portal(pagina: str, incluir_prova: bool = False) -> dict | None:
+def interpretar_portal(pagina: str, *, incluir_prova: bool = False) -> dict | None:
     """Votação mostrada em uma página do portal, com um registro por deputado que votou."""
     quando = re.search(r"Votação iniciada em:\s*([\d/]+ [\d:]+).*?Votação encerrada em:\s*([\d/]+ [\d:]+)", pagina, re.S)
     if not quando:
         return None
     inicio, fim = (_instante(t) for t in quando.groups())
-    if not _permitido(inicio, incluir_prova):
+    if not _permitido(inicio, incluir_prova=incluir_prova):
         return None
     quantos = dict(re.findall(r'<li class="(\w+)"><span class="label"[^>]*>[^<]*</span>\s*<span\s*class="qtd">(\d+)', pagina))
     votos = []
@@ -154,14 +174,14 @@ def interpretar_portal(pagina: str, incluir_prova: bool = False) -> dict | None:
     return {"inicio": inicio, "fim": fim, "sim": int(quantos.get("sim", 0)), "nao": int(quantos.get("nao", 0)), "votos": votos, "orientacoes": _orientacoes(pagina)}
 
 
-def interpretar_painel(pagina: str, incluir_prova: bool = False) -> dict | None:
+def interpretar_painel(pagina: str, *, incluir_prova: bool = False) -> dict | None:
     """Votação de uma página 'Lista de Votantes'. Página sem votação devolve None."""
     texto = _limpo(re.sub(r"<script.*?</script>", " ", pagina, flags=re.S))
     quando = re.search(r"Início da votação:\s*([\d/]+ [\d:]+)\s*Encerramento da votação:\s*([\d/]+ [\d:]+)", texto)
     if not quando:
         return None
     inicio, fim = (_instante(t) for t in quando.groups())
-    if not _permitido(inicio, incluir_prova):
+    if not _permitido(inicio, incluir_prova=incluir_prova):
         return None
     sim = re.search(r"Resultado da votação.*?\bSim:\s*(\d+)", texto)
     nao = re.search(r"Resultado da votação.*?\bNão:\s*(\d+)", texto)
@@ -183,7 +203,7 @@ def interpretar_sitcamara(conteudo: str | bytes) -> list[dict]:
     saida = []
     for votacao in ET.fromstring(conteudo).iter("Votacao"):
         inicio = _instante(f"{votacao.get('Data')} {votacao.get('Hora')}")
-        if not _permitido(inicio, False):
+        if not _permitido(inicio, incluir_prova=False):
             continue
         votos = [
             {
@@ -419,20 +439,30 @@ def _metadados(arquivo: Path) -> dict:
     }
 
 
-def eventos_a_coletar(pasta_bruta: Path, incluir_prova: bool = False) -> list[int]:
-    """Sessões do Plenário com votação nominal: a que tem voto individual ou placar no texto.
+PLENARIO = "Plenário da Câmara dos Deputados"
 
-    Não basta partir das votações com voto: há sessão cuja única votação nominal
-    é justamente uma das que a fonte primária entrega sem votos. Devolve só ids.
+
+def eventos_a_coletar(pasta_bruta: Path, *, incluir_prova: bool = False) -> list[int]:
+    """Todo evento em que o Plenário pode ter votado, com ou sem votação conhecida.
+
+    Entram as sessões de qualquer tipo, todo evento realizado no Plenário e, por
+    segurança, a sessão de qualquer votação do Plenário. Não parte das votações:
+    sessão cujas votações os arquivos omitem também é varrida. Os eventos fora
+    das sessões deliberativas são quase todos sem votação; os que têm são de
+    eleição da Mesa ou do Congresso Nacional, e `so_na_segunda_fonte` diz qual.
+    Só usa tipo, local, data e id, nunca o resultado.
     """
-    v = canonico.ler_anual(Path(pasta_bruta), "votacoes", ["id", "siglaOrgao", "idEvento", "descricao"], incluir_prova)
-    v = v[(v["siglaOrgao"] == "PLEN") & v["idEvento"].notna() & (v["idEvento"] != "0")]
-    com_voto = set(canonico.ler_anual(Path(pasta_bruta), "votacoesVotos", ["idVotacao"], incluir_prova)["idVotacao"])
-    nominal = v["id"].isin(com_voto) | v["descricao"].map(lambda d: bool(pd.notna(canonico.placar_na_descricao(d)[0])))
-    return sorted(set(v.loc[nominal, "idEvento"].astype(int)))
+    pasta = Path(pasta_bruta)
+    e = canonico.ler_anual(pasta, "eventos", ["id", "dataHoraInicio", "descricaoTipo", "localCamara.nome"], incluir_prova=incluir_prova)
+    v = canonico.ler_anual(pasta, "votacoes", ["data", "siglaOrgao", "idEvento"], incluir_prova=incluir_prova)
+    if not incluir_prova:
+        e, v = e[e["dataHoraInicio"] < contratos.LACRE_INICIO], v[v["data"] < contratos.LACRE_INICIO]
+    sessoes = e.loc[e["descricaoTipo"].fillna("").str.startswith("Sessão") | (e["localCamara.nome"] == PLENARIO), "id"]
+    com_votacao = v.loc[(v["siglaOrgao"] == "PLEN") & v["idEvento"].notna() & (v["idEvento"] != "0"), "idEvento"]
+    return sorted(set(sessoes.astype(int)) | set(com_votacao.astype(int)))
 
 
-def coletar(pasta_bruta: Path, eventos: list[int], paralelos: int = PARALELOS) -> dict:
+def coletar(pasta_bruta: Path, eventos: list[int], paralelos: int = PARALELOS, *, nome: str = ARQUIVO) -> dict:
     """Baixa as páginas de cada sessão e grava `segunda-fonte.jsonl`.
 
     Uma linha por votação nominal da segunda fonte, em ordem de data, sessão e
@@ -440,8 +470,9 @@ def coletar(pasta_bruta: Path, eventos: list[int], paralelos: int = PARALELOS) -
     não é refeito. Pode ser interrompido: as páginas ficam em cache. Página que
     o interpretador não entende vira linha com `erro` e o tipo da falha, sem
     mostrar conteúdo. Recebe sessões dos dois lados do lacre e não olha os votos.
+    `nome` permite gravar uma versão nova ao lado da registrada no manifesto.
     """
-    arquivo = Path(pasta_bruta) / ARQUIVO
+    arquivo = Path(pasta_bruta) / nome
     if arquivo.exists():
         return _metadados(arquivo)
     cache = Path(pasta_bruta) / SUBPASTA
@@ -477,7 +508,7 @@ def coletar(pasta_bruta: Path, eventos: list[int], paralelos: int = PARALELOS) -
         listas = sorted(fila.map(sessao, sorted(set(int(e) for e in eventos))), key=lambda s: (s[1] or "", s[0]))
         tarefas = [(e, d, i) for e, d, itens in listas for i in sorted(itens, key=lambda i: int(i["item"]))]
         linhas = list(fila.map(votacao, tarefas))
-    parcial = arquivo.with_suffix(".parcial")
+    parcial = arquivo.with_name(arquivo.name + ".parcial")
     parcial.write_text("".join(linha + "\n" for linha in linhas), encoding="utf-8")
     os.replace(parcial, arquivo)
     os.chmod(arquivo, 0o444)
@@ -527,16 +558,42 @@ def casar(registrada_em: pd.Timestamp, placar: tuple[int, int] | None, abertos: 
     return None, "sem par", "nenhuma candidata com o placar nem com os votos"
 
 
+# Quanto a abertura registrada nos arquivos pode distar do início na segunda fonte.
+FOLGA_DA_ABERTURA = pd.Timedelta(minutes=2)
+
+
+def registro_mudo(sobra: dict, mudos: list[dict]) -> list[dict]:
+    """Registros dos arquivos, sem voto e sem placar, que podem ser a votação `sobra`.
+
+    Exige três sinais: a abertura registrada coincide com o início, o resultado foi
+    registrado logo depois do fim e a proposição do título é uma das do registro.
+    """
+    proposicao = proposicao_do_titulo(sobra["titulo"])
+    return [
+        m
+        for m in mudos
+        if pd.notna(m["abertura"])
+        and abs(m["abertura"] - sobra["inicio_em"]) <= FOLGA_DA_ABERTURA
+        and ANTES_DO_FIM <= m["registro"] - sobra["fim"] <= DEPOIS_DO_FIM
+        and proposicao in m["proposicoes"]
+    ]
+
+
 # --------------------------------------------------------------------------
 # O que trocar na fonte primária
 # --------------------------------------------------------------------------
 
+# Maioria absoluta dos 513 deputados. Contam Sim, Não, abstenção e quem preside; a
+# obstrução não conta. Nenhuma votação da base de 2019-2024 fica abaixo disso.
+QUORUM = 257
+
 COLUNAS_DE_VOTOS = ("idVotacao", "dataHoraVoto", "voto", "deputado_id", "deputado_siglaPartido", "deputado_siglaUf", "deputado_idLegislatura")
 COLUNAS_DE_ORIENTACOES = ("idVotacao", "siglaBancada", "orientacao")
 COLUNAS_DO_CASAMENTO = ("id_votacao", "data", "item", "sistema", "url", "grau", "criterio", "duplicada_de", "acao", "motivo", "nomes_sem_id")
+COLUNAS_SO_NA_SEGUNDA = ("data", "evento", "item", "sistema", "titulo", "url", "natureza", "sim", "nao", "total", "tem_quorum", "id_registro", "criterio", "na_base", "erro")
 
 
-def ler_jsonl(arquivo: Path, incluir_prova: bool = False) -> list[dict]:
+def ler_jsonl(arquivo: Path, *, incluir_prova: bool = False) -> list[dict]:
     """Votações do arquivo normalizado. Linha do período lacrado é descartada pela data, sem ser interpretada."""
     saida = []
     with open(arquivo, encoding="utf-8") as f:
@@ -552,7 +609,7 @@ def _tabela(linhas: list, colunas: tuple[str, ...]) -> pd.DataFrame:
     return pd.DataFrame(linhas, columns=list(colunas), dtype=object).astype("str")
 
 
-def construir(pasta_bruta: Path, votacoes_brutas: pd.DataFrame, votos_brutos: pd.DataFrame, incluir_prova: bool = False) -> dict[str, pd.DataFrame]:
+def construir(pasta_bruta: Path, votacoes_brutas: pd.DataFrame, votos_brutos: pd.DataFrame, *, incluir_prova: bool = False) -> dict[str, pd.DataFrame]:
     """Diz, por regra, o que a segunda fonte corrige na primária. Não usa rede.
 
     Recebe `votacoes` e `votacoesVotos` como lidos dos CSV; o segundo precisa da
@@ -562,7 +619,8 @@ def construir(pasta_bruta: Path, votacoes_brutas: pd.DataFrame, votos_brutos: pd
     - horarios               início e fim, para as que casam com grau certo;
     - votos_a_trocar         votos das votações cuja `acao` é "trocar";
     - votos_a_acrescentar    obstruções que faltam nas demais;
-    - orientacoes_a_trocar   orientações das trocadas e das que estão com a de outra votação.
+    - orientacoes_a_trocar   orientações das trocadas e das que estão com a de outra votação;
+    - so_na_segunda_fonte    votações nominais que não casam com nenhuma da base, com voto ou placar.
 
     Uma votação é trocada quando casa com grau certo, a contagem recuperada é
     igual ao placar do texto oficial e a fonte primária (a) não tem voto nenhum
@@ -571,13 +629,20 @@ def construir(pasta_bruta: Path, votacoes_brutas: pd.DataFrame, votos_brutos: pd
     coluna `duplicada_de` diz qual é a que vale. A orientação de uma votação não
     trocada só é substituída quando diverge em mais de `DIFERENCA_GRANDE` bancadas
     e é idêntica à de outra votação do mesmo dia.
+
+    Votação que só a segunda fonte tem entra na troca se os arquivos guardam o
+    registro dela sem voto e sem placar (`registro_mudo`), um para um; se tem
+    quórum; se todos os nomes têm id; e se a contagem da lista é igual ao placar
+    da própria página, já que o texto não traz nenhum. Sem registro nos arquivos,
+    fica só em `so_na_segunda_fonte`: a base não inventa id.
     """
     v = votacoes_brutas[votacoes_brutas["siglaOrgao"] == "PLEN"].drop_duplicates("id")
     if not incluir_prova:
         v = v[v["data"] < contratos.LACRE_INICIO]
         lacradas = set(votacoes_brutas.loc[votacoes_brutas["data"] >= contratos.LACRE_INICIO, "id"])
         votos_brutos = votos_brutos[~votos_brutos["idVotacao"].isin(lacradas)]
-    fonte = [c for c in ler_jsonl(Path(pasta_bruta) / ARQUIVO, incluir_prova) if "erro" not in c]
+    lidas = list({(c["sistema"], c["item"]): c for c in ler_jsonl(Path(pasta_bruta) / ARQUIVO, incluir_prova=incluir_prova)}.values())
+    fonte = [c for c in lidas if "erro" not in c]
 
     votos = votos_brutos[votos_brutos["idVotacao"].isin(v["id"])]
     da_base: dict[str, dict[int, tuple[str, str]]] = {i: {} for i in v["id"]}
@@ -585,14 +650,17 @@ def construir(pasta_bruta: Path, votacoes_brutas: pd.DataFrame, votos_brutos: pd
         da_base[i][dep] = (uf, VALOR_DO_VOTO.get(voto, voto))
     placares = {i: canonico.placar_na_descricao(d) for i, d in zip(v["id"], v["descricao"])}
     placares = {i: (int(s), int(n)) if pd.notna(s) else None for i, (s, n, _) in placares.items()}
-    v = v[[bool(da_base[i]) or placares[i] is not None for i in v["id"]]].sort_values(["data", "id"])
+    v = v.sort_values(["data", "id"])
+    dia_do_evento = {int(e): d for e, d in zip(v["idEvento"], v["data"]) if pd.notna(e) and e != "0"}
+    nominal = pd.Series([bool(da_base[i]) or placares[i] is not None for i in v["id"]], index=v.index, dtype=bool)
+    sem_nada, v = v[~nominal], v[nominal]
 
     # Candidatas: as votações das sessões daquele dia. Parte do dia porque há votação sem idEvento.
-    dia_do_evento = {int(e): d for e, d in zip(v["idEvento"], v["data"]) if pd.notna(e) and e != "0"}
     por_dia: dict[str, list[dict]] = {}
     for c in fonte:
         dia = dia_do_evento.get(c["evento"], c["data"])
-        c["fim"], c["placar"], c["abertos"] = pd.Timestamp(c["fim"]), (c["sim"], c["nao"]), None
+        c["inicio_em"], c["fim"] = pd.Timestamp(c["inicio"]), pd.Timestamp(c["fim"])
+        c["placar"], c["abertos"], c["dia"] = (c["sim"], c["nao"]), None, dia
         c["legislatura"] = legislatura_do_dia(dia)
         por_dia.setdefault(dia, []).append(c)
 
@@ -625,22 +693,45 @@ def construir(pasta_bruta: Path, votacoes_brutas: pd.DataFrame, votos_brutos: pd
         ordem = sorted(ids, key=lambda i: (_contagem(da_base[i]) != placares[i], not da_base[i], i))
         duplicada_de.update({i: ordem[0] for i in ordem[1:]})
 
-    orientacoes_brutas = canonico.ler_anual(Path(pasta_bruta), "votacoesOrientacoes", list(COLUNAS_DE_ORIENTACOES), incluir_prova)
+    # O que sobrou na segunda fonte e o registro mudo que pode ser a mesma votação.
+    usadas = {(c["sistema"], c["item"]) for c, _, _ in casadas.values() if c is not None}
+    sobras = [c for c in lidas if (c["sistema"], c["item"]) not in usadas]
+    mudos = _registros_mudos(Path(pasta_bruta), sem_nada, incluir_prova=incluir_prova)
+    possiveis = {(c["sistema"], c["item"]): registro_mudo(c, mudos.get(c["dia"], [])) for c in sobras if "erro" not in c}
+    vezes = pd.Series([m["id"] for ms in possiveis.values() for m in ms], dtype=object).value_counts()
+    recuperadas, so_na_segunda = {}, []
+    for c in sobras:
+        legivel = "erro" not in c
+        ms = possiveis.get((c["sistema"], c["item"]), [])
+        achado = ms[0]["id"] if len(ms) == 1 and vezes[ms[0]["id"]] == 1 else None
+        total = sum(voto != "Obstrução" for *_, voto in c["votos"]) if legivel else None
+        natureza = natureza_do_titulo(c["titulo"])
+        entra = achado is not None and natureza == "câmara" and total >= QUORUM and not c["sem_id"] and _contagem(c["por_id"]) == c["placar"]
+        if entra:
+            recuperadas[achado] = c
+        sim, nao = c["placar"] if legivel and natureza != "eleição" else (None, None)
+        criterio = "abertura, registro e proposição" if achado else ("mais de um registro possível" if ms else None)
+        so_na_segunda.append((c.get("dia", c["data"]), c["evento"], c["item"], c["sistema"], c["titulo"], _url(c), natureza, sim, nao, total, legivel and total >= QUORUM, achado, criterio, entra, c.get("erro")))
+
+    orientacoes_brutas = canonico.ler_anual(Path(pasta_bruta), "votacoesOrientacoes", list(COLUNAS_DE_ORIENTACOES), incluir_prova=incluir_prova)
     orient = orientacoes_brutas[orientacoes_brutas["idVotacao"].isin(v["id"]) & orientacoes_brutas["orientacao"].notna()]
     da_primaria: dict[str, dict[str, str]] = {}
     for i, b, o in zip(orient["idVotacao"], orient["siglaBancada"], orient["orientacao"]):
         da_primaria.setdefault(i, {})[b] = o
 
     casamento, horarios, trocar, acrescentar, orientacoes = [], [], [], [], []
+    v = pd.concat([v, sem_nada[sem_nada["id"].isin(recuperadas)]]).sort_values(["data", "id"])
     for i, dia in zip(v["id"], v["data"]):
-        c, grau, criterio = casadas[i]
+        c, grau, criterio = casadas[i] if i in casadas else (recuperadas[i], "certo", "abertura, registro e proposição")
         base, placar = da_base[i], placares[i]
         contagem = _contagem(base)
         acao, motivo = "manter", ""
         errada = not base or (placar is not None and abs(contagem[0] - placar[0]) + abs(contagem[1] - placar[1]) > canonico.DIFERENCA_GRANDE)
         if errada:
             problema = "sem voto na fonte primária" if not base else "votos da fonte primária não batem com o texto"
-            if grau != "certo":
+            if i in recuperadas:
+                acao, motivo = "trocar", "sem voto e sem placar na fonte primária"
+            elif grau != "certo":
                 motivo = f"{problema}; casamento não é certo"
             elif i in duplicada_de:
                 motivo = f"{problema}; registro duplicado"
@@ -663,8 +754,7 @@ def construir(pasta_bruta: Path, votacoes_brutas: pd.DataFrame, votos_brutos: pd
             de_outra = bool(certas) and divergem > canonico.DIFERENCA_GRANDE and any(atual == {b: o for b, o in d["orientacoes"] if o} for d in por_dia[dia] if d is not c)
             if acao == "trocar" or de_outra:
                 orientacoes += [(i, b, o or None) for b, o in c["orientacoes"]]
-        url = None if c is None else (url_painel(c["item"]) if c["sistema"] == "painel" else url_portal(c["evento"], c["item"]))
-        casamento.append((i, dia, c and c["item"], c and c["sistema"], url, grau, criterio, duplicada_de.get(i), acao, motivo, c and c["sem_id"]))
+        casamento.append((i, dia, c and c["item"], c and c["sistema"], c and _url(c), grau, criterio, duplicada_de.get(i), acao, motivo, c and c["sem_id"]))
 
     tabela_casamento = _tabela(casamento, COLUNAS_DO_CASAMENTO)
     tabela_casamento["nomes_sem_id"] = pd.to_numeric(tabela_casamento["nomes_sem_id"]).astype("Int64")
@@ -675,6 +765,55 @@ def construir(pasta_bruta: Path, votacoes_brutas: pd.DataFrame, votos_brutos: pd
         "votos_a_trocar": _tabela(trocar, COLUNAS_DE_VOTOS),
         "votos_a_acrescentar": _tabela(acrescentar, COLUNAS_DE_VOTOS),
         "orientacoes_a_trocar": _tabela(orientacoes, COLUNAS_DE_ORIENTACOES),
+        "so_na_segunda_fonte": _tabela_das_sobras(so_na_segunda),
+    }
+
+
+def _url(c: dict) -> str:
+    return url_painel(c["item"]) if c["sistema"] == "painel" else url_portal(c["evento"], c["item"])
+
+
+def _registros_mudos(pasta: Path, sem_nada: pd.DataFrame, *, incluir_prova: bool) -> dict[str, list[dict]]:
+    """Por dia, os registros do Plenário sem voto e sem placar, com horários e proposições."""
+    prop = canonico.ler_anual(pasta, "votacoesProposicoes", ["idVotacao", "proposicao_siglaTipo", "proposicao_numero", "proposicao_ano"], incluir_prova=incluir_prova)
+    prop = prop[prop["idVotacao"].isin(sem_nada["id"])].dropna()
+    das_votacoes: dict[str, set] = {}
+    for i, sigla, numero, ano in prop.itertuples(index=False):
+        das_votacoes.setdefault(i, set()).add((sigla, int(numero), int(ano)))
+    saida: dict[str, list[dict]] = {}
+    for i, dia, registro, abertura in zip(sem_nada["id"], sem_nada["data"], sem_nada["dataHoraRegistro"], sem_nada["ultimaAberturaVotacao_dataHoraRegistro"]):
+        saida.setdefault(dia, []).append({"id": i, "registro": pd.Timestamp(registro), "abertura": pd.Timestamp(abertura), "proposicoes": das_votacoes.get(i, set())})
+    return saida
+
+
+def _tabela_das_sobras(linhas: list[tuple]) -> pd.DataFrame:
+    tabela = pd.DataFrame(sorted(linhas, key=lambda l: (l[0], l[1], l[3], int(l[2]))), columns=list(COLUNAS_SO_NA_SEGUNDA), dtype=object)
+    for coluna in ("evento", "sim", "nao", "total"):
+        tabela[coluna] = pd.to_numeric(tabela[coluna]).astype("Int64")
+    for coluna in ("tem_quorum", "na_base"):
+        tabela[coluna] = tabela[coluna].astype(bool)
+    return tabela.astype({c: "str" for c in ("data", "item", "sistema", "titulo", "url", "natureza", "id_registro", "criterio", "erro")})
+
+
+def sobras(pasta_bruta: Path, *, incluir_prova: bool = False) -> pd.DataFrame:
+    """A tabela `so_na_segunda_fonte`, a partir da pasta bruta. Para a medida da parada 1."""
+    votacoes = canonico.ler_anual(Path(pasta_bruta), "votacoes", incluir_prova=incluir_prova)
+    votos = canonico.ler_anual(Path(pasta_bruta), "votacoesVotos", [*COLUNAS_DE_VOTOS, "deputado_nome"], incluir_prova=incluir_prova)
+    return construir(pasta_bruta, votacoes, votos, incluir_prova=incluir_prova)["so_na_segunda_fonte"]
+
+
+def contagem_das_sobras(sobras: pd.DataFrame) -> dict[str, int]:
+    """O que a parada 1 precisa somar: votações da Câmara, com voto aberto, que ficaram fora da base."""
+    da_camara = sobras[sobras["natureza"] == "câmara"]
+    fora = da_camara[~da_camara["na_base"]]
+    return {
+        "da_camara": len(da_camara),
+        "recuperadas": int(da_camara["na_base"].sum()),
+        "fora_com_quorum": int(fora["tem_quorum"].sum()),
+        "fora_sem_quorum": int((~fora["tem_quorum"]).sum()),
+        "fora_com_registro": int(fora["id_registro"].notna().sum()),
+        "do_congresso": int((sobras["natureza"] == "congresso").sum()),
+        "eleicoes": int((sobras["natureza"] == "eleição").sum()),
     }
 
 

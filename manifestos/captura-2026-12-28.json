@@ -743,11 +743,11 @@
   },
   "segunda-fonte.jsonl": {
    "url": "https://www.camara.leg.br/presenca-comissoes/votacao-portal?reuniao={evento} ; https://www.camara.leg.br/internet/votacao/mostraVotacao.asp?ideVotacao={item}",
-   "capturado_em": "2026-12-28T14:58:46Z",
-   "bytes": 55679791,
-   "sha256": "1916e9401e8ca665db0df6a547616316cacd4aed00f6b19c6328907cb0529761",
-   "votacoes": 3175,
-   "paginas_com_erro": 1
+   "capturado_em": "2026-12-28T16:29:50Z",
+   "bytes": 57929166,
+   "sha256": "ada487e6f257789c46d69c7e8edf3f0de7c44834155039c9599d7663a8de04fb",
+   "votacoes": 3320,
+   "paginas_com_erro": 11
   },
   "votacoes-2019.csv": {
    "url": "https://dadosabertos.camara.leg.br/arquivos/votacoes/csv/votacoes-2019.csv",

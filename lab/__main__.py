@@ -95,11 +95,13 @@ def base(captura: str) -> dict:
     todos_os_eventos = pd.concat([desenvolvimento["eventos_de_mandato"], prova["eventos_de_mandato"]], ignore_index=True)
     sem_voto = canonico.sem_voto_individual(bruto, incluir_prova=True)
     da_prova = pd.to_datetime(sem_voto["data"]) >= pd.Timestamp(contratos.LACRE_INICIO)
+    sobras = segunda_fonte.sobras(bruto, incluir_prova=True)
+    sobra_da_prova = sobras["data"] >= contratos.LACRE_INICIO
     medidas = {
         "captura": captura,
         "arquivos": {nome: {"bytes": meta["bytes"], "sha256": meta["sha256"]} for nome, meta in sorted(arquivos.items())},
-        "desenvolvimento": qualidade.estrutural(desenvolvimento, desenvolvimento["eventos_de_mandato"], sem_voto[~da_prova]),
-        "prova": qualidade.estrutural(prova, todos_os_eventos, sem_voto[da_prova]),
+        "desenvolvimento": qualidade.estrutural(desenvolvimento, desenvolvimento["eventos_de_mandato"], sem_voto[~da_prova], sobras[~sobra_da_prova]),
+        "prova": qualidade.estrutural(prova, todos_os_eventos, sem_voto[da_prova], sobras[sobra_da_prova]),
         "comportamento": qualidade.comportamento(desenvolvimento),
     }
     # Objeto da votação: estrutura nos dois lados; acerto contra o auditado só no desenvolvimento.

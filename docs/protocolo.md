@@ -21,7 +21,7 @@ A previsão é condicional: a votação acontece e o seu objeto é conhecido. Pr
 - Abstenção e "Artigo 17" somam 0,4% dos registros. Ficam preservados no dado bruto e entram em "sem voto" no alvo de participação.
 - O alvo de participação entra. A condição era reconstruir quem estava em exercício em cada data, e ela foi cumprida: de 511 a 513 deputados por votação e 99,998% dos votos dentro do universo reconstruído ([relatório da base](base.md)).
 - Aprovação ou rejeição só é calculada quando a regra de decisão da votação estiver identificada.
-- **Votação elegível:** tem voto aberto, os votos individuais não diferem do placar escrito no texto oficial em mais de 5 votos e não repetem, voto a voto, os de outra votação. As demais (14 de 2.560 no desenvolvimento e 2 de 605 na prova) saem da avaliação, e a visão não entrega nada delas como histórico. A regra é a mesma nos dois lados do lacre e não olha para quem ganhou.
+- **Votação elegível:** tem voto aberto, os votos individuais não diferem do placar escrito no texto oficial em mais de 5 votos e não repetem, voto a voto, os de outra votação. As demais (14 de 2.562 no desenvolvimento e 2 de 606 na prova) saem da avaliação, e a visão não entrega nada delas como histórico. A regra é a mesma nos dois lados do lacre e não olha para quem ganhou.
 
 ## 3. Horizontes
 
@@ -116,10 +116,12 @@ O modo estrito (só o que o sistema já tinha capturado) é impossível para o p
 **Parada:**
 
 1. A base não reconcilia com a fonte: a contagem de votos difere do placar oficial em mais de **3%** das votações, contando as que a fonte publica com placar e sem nenhum voto individual.
-   - Medido com a base corrigida pela segunda fonte: **0,66% no desenvolvimento e 0,49% na prova**, abaixo também do limite original de 1%.
+   - Medido com a base corrigida pela segunda fonte: **0,70% no desenvolvimento e 0,82% na prova**. A medida conta as votações da base em que a contagem difere do placar e as votações válidas que não estão na base (sem voto individual em nenhuma fonte, ou só na segunda fonte e com quórum).
+   - Contando também as votações sem quórum que só a segunda fonte tem, que não produziram resultado: 0,97% e 1,31%.
+   - Limite do que foi verificado: na numeração do painel de votação de 2019–2024 há 210 números que não aparecem em nenhuma sessão varrida.
    - Antes da correção: 1,52% e 0,82%.
    - O limite original era 1%. Com ele a parada foi acionada em 28/12/2026, por causa de 16 votações nominais de 2019–2024 que os arquivos entregam sem os votos. O responsável elevou o limite para 3% no mesmo dia (decisão D-027). Horas depois os votos foram achados nas páginas de votação do portal da Câmara (decisão D-037).
-   - **Ressalva:** o limite foi mudado depois de ver o número. Com a correção, a medida passa também no limite original; consultado, o responsável manteve os 3%.
+   - **Ressalva:** o limite foi mudado depois de ver o número. Com a correção, a medida fica abaixo também do limite original, por margem pequena na prova; consultado, o responsável manteve os 3%.
 2. Dois ciclos seguidos de modelagem sem ganho no desenvolvimento: o trabalho segue para a prova com o que existe.
 3. Vazamento descoberto depois de aberta a prova: o resultado é publicado como contaminado.
 

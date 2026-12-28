@@ -15,11 +15,14 @@ A segunda fonte virou parte da base. São páginas do site da Câmara, fora dos 
 | Obstruções que faltavam | **5.036**, em 92 votações de 2020 e 2021 |
 | Votações em que `aberta_em` erra por mais de 2 minutos | **472** |
 | Votações, fora as trocadas, com a orientação de outra | **3** |
-| **Parada 1** | **0,66% (17 de 2.560)**; antes, 1,52% |
+| **Parada 1** | **0,70% (18 de 2.563)**; na primeira medida, 1,52% |
+| Votações da Câmara que só a segunda fonte tem | 10: 2 entram na base, 1 com quórum fica fora, 7 sem quórum |
 
-Arquivo: `dados/bruto/2026-12-28/segunda-fonte.jsonl`, 55.679.791 bytes, 3.175 votações.
+Arquivo atual, com todos os eventos do Plenário: `dados/bruto/2026-12-28/segunda-fonte.jsonl.novo`, 57.929.166 bytes, 3.320 votações.
 
-`sha256: 1916e9401e8ca665db0df6a547616316cacd4aed00f6b19c6328907cb0529761`
+`sha256: ada487e6f257789c46d69c7e8edf3f0de7c44834155039c9599d7663a8de04fb`
+
+Ele contém, sem mudança, todas as linhas do arquivo anterior (`1916e940…`) e mais 145.
 
 ## 2. O que cada fonte respondeu
 
@@ -160,17 +163,74 @@ Em 50.924 pares de votação e bancada, 50.857 são iguais. As 67 divergências 
 
 A regra troca quando mais de 5 bancadas divergem e a orientação da base é idêntica à de outra votação do dia. O limite de 5 é o mesmo já usado para votos. Foi fixado depois de ver estes seis casos, então vale como escolha de 2019–2024.
 
-## 7. Parada 1
+## 7. O que só a segunda fonte tem
 
-| Situação | Divergem | Taxa |
+A coleta partia das sessões que os arquivos já ligavam a votação nominal. Agora parte de todo evento em que o Plenário pode ter votado: sessão de qualquer tipo, evento realizado no Plenário e sessão de qualquer votação do Plenário.
+
+| 2019–2024 | Antes | Agora |
 | --- | --- | --- |
-| Antes | 39 de 2.560 | 1,52% |
-| **Depois das correções** | **17 de 2.560** | **0,66%** |
+| Eventos varridos | 505 | **1.905** |
+| Votações nominais no arquivo | 2.565 | **2.691** |
+| Sessões com alguma votação nominal | 505 | 551 |
 
-- As 17 são 7 textos com erro grande, 9 com erro pequeno e a votação secreta `2312515-18`.
-- Em 16 das 17, o placar da segunda fonte é igual aos votos da base: o erro é do texto. Contar isso como conferido exigiria mudar a regra depois de ver o número. Não recomendo.
-- **A D-027 elevou o limite para 3% por falta de dado na fonte.** O dado existe, e o limite de 1% volta a ser cumprido em 2019–2024. Sugiro levar ao responsável a volta ao 1%.
-- A justificativa da D-027 diz que o problema não era rótulo errado. Em 6 votações era.
+As 126 votações novas são quase todas de outra natureza:
+
+| Natureza | Votações sem par na base | O que são |
+| --- | --- | --- |
+| Congresso Nacional | 113 | Vetos, PLN e PRN, votados em sessão conjunta. Não são votações da Câmara |
+| Eleição | 11 | Mesa Diretora, CNJ, CNMP e TCU. Voto secreto |
+| **Câmara** | **10** | Tabela abaixo |
+
+| Data | Item | Votação | Sim–Não | Com quórum? | Situação |
+| --- | --- | --- | --- | --- | --- |
+| 19/05/2021 | 9639 | MPV 1031/2021, redação final | 297–143 | Sim | **Entra na base** como `2270789-108` |
+| 20/05/2021 | 9653 | MPV 1018/2020, redação final | 313–113 | Sim | **Entra na base** como `2267811-81` |
+| 20/04/2021 | 9486 | PL 5595/2020, admissibilidade dos destaques | 123–264 | Sim | Sem registro nos arquivos |
+| 22/05/2019 | 8835 | MPV 870/2019, processo nominal | 100–105 | Não | Sem efeito |
+| 17/06/2019 | 8927 | PL 1292/1995, adiamento da votação | 5–229 | Não | Sem efeito |
+| 06/08/2019 | 8997 | PEC 6/2019, adiamento da votação | 87–15 | Não | Sem efeito |
+| 06/10/2020 | 34282 | MPV 993/2020, retirada de pauta | 9–213 | Não | Sem efeito |
+| 15/07/2021 | 9920 | REQ 1528/2021, não realizar sessões | 207–43 | Não | Sem efeito |
+| 22/11/2023 | 11860 | PL 4035/2023, destaque 1 | 186–49 | Não | Sem efeito |
+| 11/09/2024 | 12387 | PL 1847/2024, emenda de redação | 186–52 | Não | Sem efeito |
+
+As 8835 e 34282 não apareciam na revisão: vieram da varredura nova.
+
+### As sete sem quórum são votações que não valeram
+
+- **Falta quórum em todas.** O total, sem contar obstrução, vai de 117 a 255. O mínimo é 257.
+- **A sessão acaba ali.** Em seis ela encerra de 0 a 4 minutos depois do fim da votação. A exceção é a 34282, em que encerra 49 minutos depois. Em nenhuma há outra votação nominal ou registro depois.
+- **A matéria pode voltar.** A emenda de redação do PL 1847/2024 foi votada de novo no dia seguinte, com 231–54.
+
+A causa é inferência a partir desses sinais. A fonte não escreve "sem quórum".
+
+**`tem_quorum` não usa Sim mais Não ≥ 257, como pedido.** Usa Sim, Não, abstenção e quem preside, que é o "Total Quorum" do painel. Com esse critério, nenhuma votação casada da base fica abaixo de 257, e o menor valor é exatamente 257. Só com Sim mais Não, dez votações válidas seriam marcadas como sem quórum. As 10 da tabela dão o mesmo resultado pelos dois critérios.
+
+### Quando uma sobra entra na base
+
+Precisa de tudo isto:
+
+1. Um único registro do Plenário sem voto e sem placar que coincida em três sinais: abertura a até 2 minutos do início, resultado registrado logo depois do fim e mesma proposição. O registro também só pode servir a uma sobra.
+2. Quórum.
+3. Todos os nomes com id.
+4. Contagem da lista igual ao placar da própria página.
+
+O item 4 é mais fraco que nas 16 anteriores, porque aqui o texto não traz placar. Por isso as duas ficam como "sem placar no texto", e não como "confere". Em compensação, o texto de ambas diz "Aprovada a Redação Final" e o título no painel é "REDAÇÃO FINAL".
+
+Testei só os dois sinais de hora em 2.571 votações já casadas. Eles apontaram uma única votação em 425 casos e acertaram 420. A exigência de proposição igual e de par único existe por causa dos 5 erros.
+
+### Parada 1
+
+| Leitura, 2019–2024 | Divergem | Taxa |
+| --- | --- | --- |
+| Primeira medida, sem a segunda fonte | 39 de 2.560 | 1,52% |
+| Só a base | 17 de 2.562 | 0,66% |
+| **Base e as com quórum que faltam** | **18 de 2.563** | **0,70%** |
+| Base e todas | 25 de 2.570 | 0,97% |
+
+- **Recomendo a segunda leitura da base, 0,70%.** Votação sem quórum não produz resultado, então não há placar oficial de que divergir. As três leituras devem ser publicadas.
+- As 17 são 7 textos com erro grande, 9 com erro pequeno e a votação secreta `2312515-18`. Em 16 delas o erro é do texto.
+- O responsável decidiu manter o limite de 3%. Todas as leituras ficam também abaixo de 1%.
 
 ## 8. As regras
 
@@ -194,118 +254,98 @@ Placar e hora têm precedência. É isso que revela a votação com os votos de 
 
 ## 9. O que editar para integrar
 
-O patch abaixo passou em `git apply --check` sobre o commit `cabdd1c`. Testei em uma cópia: 2.560 votações, nenhuma chave repetida, nenhuma abertura vazia, parada 1 em 0,664%.
+A integração anterior já está no repositório. `construir_votacoes_e_votos` não muda: as duas votações novas entram por `votos_a_trocar`. Falta o patch da parada 1, que passou em `git apply --check`:
 
 ```diff
---- a/lab/canonico.py
-+++ b/lab/canonico.py
-@@ -177,3 +177,7 @@
-     v = ler_anual(pasta, "votacoes", None, incluir_prova)
--    votos = ler_anual(pasta, "votacoesVotos", ["idVotacao", "dataHoraVoto", "voto", "deputado_id", "deputado_siglaPartido", "deputado_siglaUf", "deputado_idLegislatura"], incluir_prova)
-+    votos = ler_anual(pasta, "votacoesVotos", ["idVotacao", "dataHoraVoto", "voto", "deputado_id", "deputado_nome", "deputado_siglaPartido", "deputado_siglaUf", "deputado_idLegislatura"], incluir_prova)
-+    from . import segunda_fonte  # importação tardia: o módulo usa este
-+
-+    correcoes = segunda_fonte.construir(pasta, v, votos, incluir_prova)
-+    votos = segunda_fonte.aplicar_votos(votos, correcoes)
- 
-@@ -186,2 +190,3 @@
-     por_votacao = votos.groupby("idVotacao")["votado_em"].agg(aberta_em="min", ultimo_voto_em="max")
-+    por_votacao = segunda_fonte.aplicar_horarios(por_votacao, correcoes)
-     nominais = nominais.merge(por_votacao, left_on="id", right_index=True, how="left")
-@@ -234,2 +239,3 @@
-             "legislatura": _inteiro(votos["deputado_idLegislatura"]),
-+            "fonte": votos["fonte"],
-         }
-@@ -272,3 +278,4 @@
-     ordem = resultados.sort_values(["_assinatura", "_pior", "id_votacao"])
--    repetidas = ordem[ordem.duplicated("_assinatura", keep="first")]["id_votacao"]
-+    casamento = correcoes["casamento"]
-+    repetidas = set(ordem[ordem.duplicated("_assinatura", keep="first")]["id_votacao"]) | set(casamento.loc[casamento["duplicada_de"].notna(), "id_votacao"])
-     resultados.loc[resultados["id_votacao"].isin(repetidas) & (resultados["reconciliacao"] != "sem voto aberto"), "reconciliacao"] = "votos repetidos"
-@@ -304,3 +311,3 @@
- 
--    return {"votacoes": votacoes, "resultados": resultados, "votos": tabela_votos, "registros_previos": previos}
-+    return {"votacoes": votacoes, "resultados": resultados, "votos": tabela_votos, "registros_previos": previos, "correcoes": correcoes}
- 
-@@ -318,3 +325,3 @@
- 
--def construir_orientacoes(pasta: Path, votacoes: pd.DataFrame, resultados: pd.DataFrame, partidos_conhecidos: set[str], referencia: pd.DataFrame | None = None, incluir_prova: bool = False) -> dict[str, pd.DataFrame]:
-+def construir_orientacoes(pasta: Path, votacoes: pd.DataFrame, resultados: pd.DataFrame, partidos_conhecidos: set[str], correcoes: dict[str, pd.DataFrame], referencia: pd.DataFrame | None = None, incluir_prova: bool = False) -> dict[str, pd.DataFrame]:
-     """Linhas de orientação e a orientação que vale para cada partido.
-@@ -327,2 +334,5 @@
-     bruto = ler_anual(pasta, "votacoesOrientacoes", ["idVotacao", "siglaBancada", "orientacao"], incluir_prova)
-+    from . import segunda_fonte
-+
-+    bruto = segunda_fonte.aplicar_orientacoes(bruto, correcoes)
-     bruto = bruto[bruto["idVotacao"].isin(votacoes["id_votacao"])].copy()
-@@ -447,3 +457,3 @@
-     partidos = set(tabelas["eventos_de_mandato"]["partido"].dropna()) | set(tabelas["votos"]["partido"].dropna())
--    tabelas.update(construir_orientacoes(pasta_bruta, tabelas["votacoes"], tabelas["resultados"], partidos, incluir_prova=incluir_prova))
-+    tabelas.update(construir_orientacoes(pasta_bruta, tabelas["votacoes"], tabelas["resultados"], partidos, tabelas.pop("correcoes"), incluir_prova=incluir_prova))
-     tabelas.update(construir_sessoes_e_presencas(pasta_bruta, tabelas["votacoes"], tabelas["resultados"], incluir_prova))
---- a/lab/contratos.py
-+++ b/lab/contratos.py
-@@ -142,2 +142,3 @@
-         C("legislatura", "inteiro", "entrada", "votacoesVotos.deputado_idLegislatura", "Legislatura do mandato."),
-+        C("fonte", "texto", "auditoria", "derivado", "'dados abertos' ou 'segunda fonte' (páginas do site da Câmara)."),
-     ),
+--- a/lab/__main__.py
++++ b/lab/__main__.py
+@@ -97,2 +97,4 @@
+     da_prova = pd.to_datetime(sem_voto["data"]) >= pd.Timestamp(contratos.LACRE_INICIO)
++    sobras = segunda_fonte.sobras(bruto, incluir_prova=True)
++    sobra_da_prova = sobras["data"] >= contratos.LACRE_INICIO
+     medidas = {
+@@ -100,4 +102,4 @@
+         "arquivos": {nome: {"bytes": meta["bytes"], "sha256": meta["sha256"]} for nome, meta in sorted(arquivos.items())},
+-        "desenvolvimento": qualidade.estrutural(desenvolvimento, desenvolvimento["eventos_de_mandato"], sem_voto[~da_prova]),
+-        "prova": qualidade.estrutural(prova, todos_os_eventos, sem_voto[da_prova]),
++        "desenvolvimento": qualidade.estrutural(desenvolvimento, desenvolvimento["eventos_de_mandato"], sem_voto[~da_prova], sobras[~sobra_da_prova]),
++        "prova": qualidade.estrutural(prova, todos_os_eventos, sem_voto[da_prova], sobras[sobra_da_prova]),
+         "comportamento": qualidade.comportamento(desenvolvimento),
 --- a/lab/qualidade.py
 +++ b/lab/qualidade.py
-@@ -75,2 +75,5 @@
-     bate_arquivo = (re_["sim_oficial"] == re_["n_sim"]) & (re_["nao_oficial"] == re_["n_nao"])
-+    # Votação trocada pela segunda fonte: o placar do arquivo foi derivado dos votos antigos.
-+    trocadas = vt.groupby("id_votacao")["fonte"].agg(lambda f: bool((f == "segunda fonte").all()))
-+    bate_arquivo = bate_arquivo | re_["id_votacao"].map(trocadas).astype(bool)
-     tem_texto = re_["sim_na_descricao"].notna()
-@@ -94,2 +97,3 @@
-     sem_voto = pd.DataFrame({"id_votacao": [], "tem_gemea": [], "eleicao": []}) if sem_voto is None else sem_voto
-+    sem_voto = sem_voto[~sem_voto["id_votacao"].isin(vo["id_votacao"])]  # as recuperadas já estão na base
-     perdidas = sem_voto[~sem_voto["tem_gemea"].astype(bool) & ~sem_voto["eleicao"].astype(bool)]
---- a/testes/test_base_real.py
-+++ b/testes/test_base_real.py
-@@ -69,3 +69,3 @@
-     votos = real["votos"][real["votos"]["id_votacao"].isin(elegiveis)]
--    linha = votos["id_deputado"].astype(str) + "|" + votos["votado_em"].astype(str) + "|" + votos["voto"].astype(str)
-+    linha = votos["id_deputado"].astype(str) + "|" + votos["votado_em"].astype(str).fillna("") + "|" + votos["voto"].astype(str)
-     assinatura = votos.assign(l=linha).sort_values(["id_votacao", "l"]).groupby("id_votacao")["l"].agg("\n".join)
+@@ -14,3 +14,3 @@
+ 
+-from . import tempo
++from . import segunda_fonte, tempo
+ 
+@@ -48,3 +48,3 @@
+ 
+-def estrutural(tabelas: dict[str, pd.DataFrame], eventos_para_universo: pd.DataFrame, sem_voto: pd.DataFrame | None = None) -> dict:
++def estrutural(tabelas: dict[str, pd.DataFrame], eventos_para_universo: pd.DataFrame, sem_voto: pd.DataFrame | None = None, sobras: pd.DataFrame | None = None) -> dict:
+     """Medidas que não dependem do sentido do voto.
+@@ -53,2 +53,3 @@
+     individual na fonte (saída de `canonico.sem_voto_individual`, já do lado certo do lacre).
++    `sobras`: votações nominais que só a segunda fonte tem (saída de `segunda_fonte.sobras`, idem).
+     """
+@@ -107,3 +108,10 @@
+     }
+-    m["reconciliacao"]["pct_que_diverge_contando_perdidas"] = _pct(len(divergem) + len(perdidas), len(re_) + len(perdidas))
++    # Votações nominais que os arquivos omitem por inteiro e só a segunda fonte tem. As com quórum
++    # valeram e contam na parada; as sem quórum não produziram resultado e ficam só à vista.
++    so_la = {"fora_com_quorum": 0, "fora_sem_quorum": 0} if sobras is None else segunda_fonte.contagem_das_sobras(sobras)
++    m["reconciliacao"]["so_na_segunda_fonte"] = so_la
++    faltam = len(perdidas) + so_la["fora_com_quorum"]
++    todas = faltam + so_la["fora_sem_quorum"]
++    m["reconciliacao"]["pct_que_diverge_contando_perdidas"] = _pct(len(divergem) + faltam, len(re_) + faltam)
++    m["reconciliacao"]["pct_que_diverge_contando_todas"] = _pct(len(divergem) + todas, len(re_) + todas)
+     # Parada 1, leitura literal: a contagem de votos difere do placar oficial. Uma votação
 ```
 
-Falta, fora do patch:
+Testado em uma cópia, só com 2019–2024: 2.562 votações, nenhuma chave repetida, `pct_que_diverge_contando_perdidas` em 0,702 e `pct_que_diverge_contando_todas` em 0,973.
 
-1. **`lab/__main__.py`, `base`**, depois de `coletar_historicos`:
+Falta também:
 
-   ```python
-   arquivos[segunda_fonte.ARQUIVO] = segunda_fonte.coletar(bruto, segunda_fonte.eventos_a_coletar(bruto, incluir_prova=True))
-   ```
-
-   Usar `eventos_a_coletar`, e não a lista de `votacoes["id_evento"]`. São 639 sessões, e não 635: em 4 delas a única votação nominal é uma das que faltam. Sem elas perdem-se 3 das 16.
-2. **`lab/incremental.py`, `capturar`**: a mesma linha, com o id da captura nova. O manifesto precisa ser refeito para incluir o arquivo.
-3. **Testes com pasta de mentira** (`testes/conftest.py`, `testes/test_objetos.py`, `testes/test_incremental.py`): gravar um `segunda-fonte.jsonl` vazio. `construir` falha de propósito se o arquivo não existe.
-4. **`docs/curadoria/objetos-amostra.csv`**: com 16 votações a mais, o sorteio das 150 muda e `test_real_amostra_de_curadoria_e_a_que_o_codigo_gera` falha. Se a conferência humana já começou, congele a amostra atual em vez de sortear de novo.
-5. **Decisões e documentos**: registrar a segunda fonte e as regras da seção 8, e levar a D-027 ao responsável.
-
-Na cópia, com o patch e o item 3 aplicado só ao `conftest.py`, passaram os testes de `test_tempo`, `test_base_real`, `test_canonico`, `test_registro` e `test_segunda_fonte` (161). Os de `test_objetos` e `test_incremental` ainda dependem dos itens 2 a 4.
+1. **Trocar o arquivo.** `segunda-fonte.jsonl.novo` passa a `segunda-fonte.jsonl`. O manifesto e o livro de capturas precisam do hash novo.
+2. **Amostra de curadoria e números publicados.** Duas votações a mais mudam o sorteio e as contagens.
+3. **`lab/relatorio.py`**, se quiser mostrar as três leituras em `docs/base.md`.
 
 ## 10. Coleta
 
-- **639 sessões:** 505 de 2019–2024 e 134 de 2025–2026. Cache de 3.814 páginas e 667 MB, fora do Git.
-- **Tempo:** cerca de 15 minutos com 4 conexões, aproveitando as páginas da primeira etapa. Do cache, 16 segundos.
-- **Determinismo:** refeito do cache com as sessões em outra ordem, o sha256 é o mesmo. Três páginas baixadas de novo vieram idênticas byte a byte.
-- **Uma página sem votação:** sessão 65385, item 134 do painel, de 2019–2024. Nenhuma votação da base depende dela.
-- **Captura nova:** hoje cada captura baixa tudo outra vez. Copiar o cache das sessões antigas economiza quase todo o tempo, mas deixa de ver retificações nelas. É decisão do coordenador.
+- **2.496 eventos:** 1.905 de 2019–2024 e 591 de 2025–2026. O cache tem 5.812 páginas e 793 MB, fora do Git.
+- **Tempo:** a primeira varredura levou cerca de 15 minutos; a ampliação, mais 10. Do cache, 17 segundos.
+- **Determinismo:** o sha256 só depende do conteúdo extraído. Três páginas baixadas de novo vieram idênticas byte a byte.
+- **11 páginas sem votação**, 9 delas de 2019–2024: são eleições, em que o painel não mostra resultado.
+- **Captura nova:** hoje cada captura baixa tudo outra vez. Copiar o cache das sessões antigas economiza quase todo o tempo, mas deixa de ver retificações nelas.
 
 ## 11. Limitações
 
 - **Hora do voto:** a segunda fonte não a informa. No painel, início e fim vêm só com o minuto.
 - **Nome para id:** as páginas não trazem id. O módulo usa o nome nos arquivos da Câmara, a UF e a legislatura, 83 grafias escritas no código e, para o resto, eliminação automática. Sem as 83, a eliminação chega sozinha a 54 delas e não discorda de nenhuma.
 - **As 83 grafias saíram de 2019–2024.** Na prova, um nome novo que a eliminação não resolva impede a troca daquela votação. Aparece em `casamento.nomes_sem_id`, sem palpite.
+- **Lacunas na numeração do painel.** Entre o primeiro e o último número de 2019–2024 (8658 a 12690), 210 não aparecem em nenhuma sessão varrida. Podem ser votações canceladas ou de evento que os arquivos não têm. Não verifiquei: a consulta número a número foi barrada pela trava de permissão do ambiente. Por isso a medida cobre todos os eventos conhecidos, mas não prova que não exista outra votação.
+- **Congresso ou Câmara** sai do título: veto, PLN, PRN ou CN. O portal marca as duas casas como "PLEN". Nenhum título das votações coletadas na etapa anterior casa com essa regra.
 - **Partido:** o painel traz o do dia da votação. Em poucos casos difere da base, sobretudo em semanas de troca de partido.
 
 ## 12. Período lacrado
 
-Baixei e extraí as páginas de 2025–2026 às cegas. Só vi estes números: 134 sessões, 610 votações extraídas, nenhuma página com erro, 608 votações casadas com grau certo e 2 com grau provável. Não medi troca, obstrução, horário nem divergência desse período.
+Baixei e extraí as páginas de 2025–2026 às cegas. Só vi contagens:
 
-Para listar as sessões, o código lê ali o texto do resultado, só para saber se há placar.
+| 2025–2026 | Quantidade |
+| --- | --- |
+| Eventos varridos | 591 |
+| Votações nominais no arquivo | 629 |
+| Casam com grau certo | 609, já com a recuperada |
+| Casam com grau provável | 2 |
+| Só na segunda fonte: Congresso | 12 |
+| Só na segunda fonte: eleição | 2 |
+| Só na segunda fonte: Câmara | 6 |
+| … das 6, recuperada para a base | 1 |
+| … com quórum, fora da base | 2 |
+| … sem quórum | 3 |
+
+Também vi, durante a coleta, o número da sessão, o do item e o tipo do erro das páginas que o interpretador não leu: 8 na primeira tentativa, das quais 2 continuam sem votação. Não vi título, placar nem voto delas.
+
+Para listar os eventos, o código lê ali só tipo, local, data e id.
 
 ### O que vi antes de o filtro existir
 
@@ -318,9 +358,11 @@ from pathlib import Path
 from lab import canonico, segunda_fonte as sf
 
 pasta = Path("dados/bruto/2026-12-28")
-print(sf.coletar(pasta, sf.eventos_a_coletar(pasta, incluir_prova=True)))
+print(sf.coletar(pasta, sf.eventos_a_coletar(pasta, incluir_prova=True), nome="segunda-fonte.jsonl.novo"))
+# daqui em diante, com o arquivo novo já no lugar do antigo
 votacoes = canonico.ler_anual(pasta, "votacoes")
 votos = canonico.ler_anual(pasta, "votacoesVotos", [*sf.COLUNAS_DE_VOTOS, "deputado_nome"])
 correcoes = sf.construir(pasta, votacoes, votos)
 print(correcoes["casamento"].groupby(["grau", "acao", "motivo"]).size())
+print(sf.contagem_das_sobras(correcoes["so_na_segunda_fonte"]))
 ```
