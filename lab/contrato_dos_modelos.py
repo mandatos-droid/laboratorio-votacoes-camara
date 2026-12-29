@@ -44,6 +44,9 @@ class Variavel:
 # "Passado" é sempre o que a visão do horizonte entrega: votações já encerradas.
 # "Votos" são votos Sim ou Não. Taxas com menos de MINIMO_DE_VOTOS ficam AUSENTE.
 # "No mandato" é dentro do mandato presidencial em curso (canonico.ler_mandatos_presidenciais).
+# Só são "no mandato" as variáveis que dizem isso: Governo e Oposição trocam de dono a cada
+# mandato, e a concordância com elas não atravessa a troca. Histórico do próprio deputado
+# e fidelidade ao próprio partido atravessam.
 VARIAVEIS = (
     # --- H1: véspera -------------------------------------------------------------------
     Variavel("tipo_proposicao", "H1", "categoria", "Tipo da proposição afetada (PL, PEC, MPV...)"),
@@ -54,7 +57,7 @@ VARIAVEIS = (
     Variavel("dep_taxa_sim_no_tipo", "H1", "numero", "O mesmo, só em votações do mesmo tipo de proposição"),
     Variavel("dep_alinhamento_ao_governo", "H1", "numero", "Parcela dos votos do deputado, no mandato, iguais à orientação do Governo"),
     Variavel("dep_fidelidade", "H1", "numero", "Parcela dos votos do deputado iguais à orientação Sim ou Não que valia para o partido dele em cada votação"),
-    Variavel("dep_participacao", "H1", "numero", "Parcela das votações passadas, desde o primeiro voto dele, em que o deputado votou Sim ou Não"),
+    Variavel("dep_participacao", "H1", "numero", "Parcela das votações passadas, desde a do primeiro voto dele, em que o deputado votou Sim ou Não; o mínimo de 20 é de votações, não de votos"),
     Variavel("partido", "H1", "categoria", "Partido do deputado no corte"),
     Variavel("part_deputados", "H1", "numero", "Deputados do partido em exercício no corte"),
     Variavel("part_taxa_sim_no_tipo", "H1", "numero", "Parcela de Sim do partido em votações do mesmo tipo (o valor que a regra 3 põe em faixas)"),
@@ -81,7 +84,7 @@ VARIAVEIS = (
     Variavel("orientacao_da_oposicao", "H3", "categoria", "A da bancada Oposição ou Minoria, quando existe; senão nenhuma"),
     Variavel("peso_sim", "H3", "numero", "Parcela dos deputados em exercício cujo partido tem orientação Sim"),
     Variavel("peso_nao", "H3", "numero", "Parcela dos deputados em exercício cujo partido tem orientação Não"),
-    Variavel("afinidade", "H3", "numero", "Média do sinal da orientação de cada bancada que orientou (+1 Sim, -1 Não), ponderada por (concordância passada do deputado com a orientação dessa bancada - 0,5); só bancadas com MINIMO_DE_VOTOS em comum"),
+    Variavel("afinidade", "H3", "numero", "Soma de sinal × peso dividida pela soma de |peso|, sobre as bancadas que orientaram Sim (+1) ou Não (-1); peso = concordância do deputado com a orientação dessa bancada, NO MANDATO, menos 0,5; só bancadas com MINIMO_DE_VOTOS em comum no mandato; fica entre -1 e 1"),
     Variavel("dep_divergencia", "H3", "numero", "1 - dep_fidelidade, repetida aqui para o modelo cruzar com a orientação"),
 )
 
