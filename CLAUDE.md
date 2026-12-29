@@ -57,5 +57,6 @@ make capturar
 | `lab/regras.py`, `lab/rodada.py` | As regras simples e o percurso que as mede                       |
 | `lab/medidas.py`               | Log loss, calibração, intervalo por dias, comparação e veredito    |
 | `lab/placar_das_regras.py`     | Mede as regras no desenvolvimento e grava `relatorios/regras.json` |
+| `lab/exploracao.py`            | Votações de 2019–2024 por matéria e espaço, para a planilha e o painel |
 
 Código, documentos e mensagens de commit em português.

@@ -29,7 +29,7 @@ FORA_DO_METODO = (REGISTRO_DE_ABERTURA, "docs", "relatorios", "registro", "manif
 
 # Módulos que constroem a base e por isso podem ler arquivo bruto. Todo o
 # resto (regras, modelos, avaliação) só recebe tabelas de desenvolvimento.
-MODULOS_DA_BASE = ("canonico.py", "coleta.py", "lacre.py", "__main__.py", "fontes.py", "legislativo.py", "objetos.py", "registro.py", "incremental.py", "segunda_fonte.py")
+MODULOS_DA_BASE = ("canonico.py", "coleta.py", "lacre.py", "__main__.py", "fontes.py", "legislativo.py", "objetos.py", "registro.py", "incremental.py", "segunda_fonte.py", "exploracao.py")
 
 
 class ProvaLacrada(Exception):
