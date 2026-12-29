@@ -1,18 +1,72 @@
 {
  "abertura": null,
- "alteracoes_fora_do_commit": [
-  "lab/__main__.py",
-  "lab/ciclo.py",
-  "lab/contrato_dos_modelos.py",
-  "lab/lacre.py",
-  "lab/prova.py",
-  "lab/regras.py",
-  "lab/rodada.py",
-  "lab/variaveis.py"
- ],
+ "alteracoes_fora_do_commit": [],
  "captura": "2026-12-28",
- "commit": "6ba5edb7f262a9c15855d8479345f9da1e2dfafb",
+ "commit": "a6066dbf5b23965abd183080495a85dedd25a2b2",
  "conferencia_do_desenvolvimento": {
+  "atinge_o_que_o_metodo_le": false,
+  "erro": null,
+  "no_que_o_metodo_le": {
+   "por_tabela": {
+    "autores_de_proposicao": {
+     "com_conteudo_diferente": 0,
+     "diferem": 0,
+     "so_na_base_em_uso": 0,
+     "so_no_desenvolvimento_gravado": 0,
+     "unidades": 584
+    },
+    "eventos_de_mandato": {
+     "com_conteudo_diferente": 0,
+     "diferem": 0,
+     "so_na_base_em_uso": 0,
+     "so_no_desenvolvimento_gravado": 0,
+     "unidades": 4850
+    },
+    "objeto_previo": {
+     "com_conteudo_diferente": 0,
+     "diferem": 0,
+     "so_na_base_em_uso": 0,
+     "so_no_desenvolvimento_gravado": 0,
+     "unidades": 2562
+    },
+    "orientacao_por_partido": {
+     "com_conteudo_diferente": 0,
+     "diferem": 0,
+     "so_na_base_em_uso": 0,
+     "so_no_desenvolvimento_gravado": 0,
+     "unidades": 2559
+    },
+    "orientacoes": {
+     "com_conteudo_diferente": 0,
+     "diferem": 0,
+     "so_na_base_em_uso": 0,
+     "so_no_desenvolvimento_gravado": 0,
+     "unidades": 2560
+    },
+    "resultados": {
+     "com_conteudo_diferente": 0,
+     "diferem": 0,
+     "so_na_base_em_uso": 0,
+     "so_no_desenvolvimento_gravado": 0,
+     "unidades": 2562
+    },
+    "votacoes": {
+     "com_conteudo_diferente": 0,
+     "diferem": 0,
+     "so_na_base_em_uso": 0,
+     "so_no_desenvolvimento_gravado": 0,
+     "unidades": 2562
+    },
+    "votos": {
+     "com_conteudo_diferente": 0,
+     "diferem": 0,
+     "so_na_base_em_uso": 0,
+     "so_no_desenvolvimento_gravado": 0,
+     "unidades": 2562
+    }
+   },
+   "unidades_que_diferem": 0
+  },
   "por_tabela": {
    "autores_de_proposicao": {
     "com_conteudo_diferente": 0,
@@ -151,8 +205,8 @@
   "unidades_que_diferem": 0
  },
  "execucao": {
-  "inicio": "2026-12-29T14:21:51-03:00",
-  "segundos": 2482.5
+  "inicio": "2026-12-29T18:37:36-03:00",
+  "segundos": 1971.4
  },
  "horizontes": {
   "H1": {
