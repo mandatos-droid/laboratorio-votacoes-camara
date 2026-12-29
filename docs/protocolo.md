@@ -63,7 +63,7 @@ O modo estrito (só o que o sistema já tinha capturado) é impossível para o p
 
 - A divisão é pelo dia da sessão. Votações do mesmo dia ficam do mesmo lado.
 - Dentro de cada teste, as variáveis são recalculadas a cada votação, só com o passado. A cadência de reajuste dos parâmetros é escolhida no desenvolvimento e congelada.
-- A prova é aberta uma única vez, com o método congelado em commit. O código só monta a prova se `docs/abertura-da-prova.md` estiver versionado no Git, tiver entrado em um único commit, citar um commit do histórico, e nada do que está versionado tiver mudado desde então, fora documentos, relatórios, registro e manifestos.
+- A prova é aberta uma única vez, com o método congelado em commit. O código só monta a prova se `docs/abertura-da-prova.md` estiver versionado no Git, tiver entrado em um único commit, citar um commit do histórico, e nada do que está versionado tiver mudado desde então, fora documentos, relatórios, registro e manifestos. Este protocolo e os registros dos ciclos (`docs/ciclos/`) contam como método: não mudam depois do congelamento.
 - As tabelas do período lacrado não ficam em disco. São montadas em memória na auditoria estrutural e na abertura.
 - **Já visto do período lacrado:**
   - Na sondagem inicial: contagens, taxa de Sim e acerto das regras de orientação por ano. Esses números saíram do README.
@@ -236,6 +236,7 @@ O grupo de cada deputado é a combinação de:
 | 1.2    | 28/12/2026 | Votos, orientações e horário de abertura corrigidos pelas páginas de votação do portal, por regra igual dos dois lados do lacre (seções 3 e 8) | Segunda fonte, D-037 a D-039    |
 | 1.7    | 29/12/2026 | Regra 8, "orientação e afinidade", como régua adicional de H3 (seção 6.4). Mudança feita depois de ver o resultado do ciclo 1; só endurece a régua | Revisão do ciclo 1; aprovação do responsável, D-072 |
 | 1.8    | 29/12/2026 | Registro de mais uma leitura estrutural do período lacrado: linhas de orientação vazias por bancada (seção 5) | Revisão do programa da prova, achado 8; D-075 |
+| 1.8    | 29/12/2026 | Lacre: o protocolo e os registros dos ciclos passam a contar como método; alteração que o Git foi configurado para não mostrar impede a abertura (seção 5) | Revisão do programa da prova, achados 10 e 11; D-076 |
 | 1.6    | 29/12/2026 | Ciclo de modelagem e ganho de um ciclo (seção 6.3) | Início da etapa de modelos, D-069 |
 | 1.5    | 29/12/2026 | Regra 7, "lado do Governo", como régua adicional (seção 6.2). Mudança feita depois de ver resultados do desenvolvimento; só endurece a régua | Revisão da medição das regras; aprovação do responsável, D-065 |
 | 1.4    | 28/12/2026 | Grupos de cada regra simples, com as leituras de borda (seção 6.1) | Aprovação do responsável, D-064 |

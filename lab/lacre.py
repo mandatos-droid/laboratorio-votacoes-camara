@@ -28,6 +28,8 @@ MARCA_DE_ABERTURA = "relatorios/prova-aberta.json"  # escrita e posta em commit 
 CODIGO_DO_METODO = "lab"
 # O que pode mudar entre o congelamento e a abertura sem ser mudança de método.
 FORA_DO_METODO = (REGISTRO_DE_ABERTURA, "docs", "relatorios", "registro", "manifestos", "README.md")
+# Documentos que dizem o que é medido e como: mudar um deles depois do congelamento é mudar o método.
+DOCUMENTOS_DO_METODO = ("docs/protocolo.md", "docs/ciclos")
 
 # Módulos que constroem a base e por isso podem ler arquivo bruto. Todo o
 # resto (regras, modelos, avaliação) só recebe tabelas de desenvolvimento.
@@ -58,7 +60,8 @@ def commit_congelado(raiz: Path = Path(".")) -> str:
     commitar nem arquivo ignorado dentro de `lab/`.
 
     "Método" é tudo que está versionado, menos o que a própria abertura e o
-    relatório produzem (lista em `FORA_DO_METODO`).
+    relatório produzem (lista em `FORA_DO_METODO`). O protocolo e os registros
+    dos ciclos ficam em `docs/`, mas são método (`DOCUMENTOS_DO_METODO`).
     """
     raiz = Path(raiz)
     registro = raiz / REGISTRO_DE_ABERTURA
@@ -82,12 +85,16 @@ def commit_congelado(raiz: Path = Path(".")) -> str:
     if _git(raiz, "merge-base", "--is-ancestor", commit, "HEAD").returncode != 0:
         raise ProvaLacrada(f"o commit {commit} não está no histórico deste repositório")
     excecoes = [f":(exclude){caminho}" for caminho in FORA_DO_METODO]
-    mudou = _git(raiz, "diff", "--name-only", commit, "HEAD", "--", ".", *excecoes).stdout.split()
+    alcances = ((".", *excecoes), DOCUMENTOS_DO_METODO)
+    mudou = [nome for alcance in alcances for nome in _git(raiz, "diff", "--name-only", commit, "HEAD", "--", *alcance).stdout.split()]
     if mudou:
         raise ProvaLacrada(f"o método mudou depois do commit congelado {commit[:10]}: {', '.join(mudou[:5])}")
-    pendente = _git(raiz, "status", "--porcelain", "--", ".", *excecoes).stdout.strip()
-    if pendente:
+    # `--untracked-files=all` vale mesmo que a configuração do Git mande esconder arquivo novo
+    if any(_git(raiz, "status", "--porcelain", "--untracked-files=all", "--", *alcance).stdout.strip() for alcance in alcances):
         raise ProvaLacrada("há alteração no método que não foi para um commit")
+    marcados = [linha[2:] for linha in _git(raiz, "ls-files", "-v").stdout.splitlines() if not linha.startswith("H ")]
+    if marcados:
+        raise ProvaLacrada(f"há arquivo marcado para o Git não olhar (assume-unchanged ou skip-worktree): {marcados[0]}")
     escondido = [linha for linha in _git(raiz, "status", "--porcelain", "--ignored", "--", CODIGO_DO_METODO).stdout.splitlines() if linha.startswith("!!") and "__pycache__" not in linha]
     if escondido:
         raise ProvaLacrada(f"há arquivo ignorado pelo Git dentro de {CODIGO_DO_METODO}/: {escondido[0][3:]}")

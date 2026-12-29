@@ -327,6 +327,43 @@ def test_arquivo_ignorado_dentro_de_lab_nao_passa(tmp_path):
         lacre.commit_congelado(tmp_path)
 
 
+@pytest.mark.parametrize("documento", ["docs/protocolo.md", "docs/ciclos/ciclo-1.md"])
+def test_protocolo_e_registro_de_ciclo_sao_metodo(tmp_path, documento):
+    git = _repositorio(tmp_path)
+    (tmp_path / "docs" / "ciclos").mkdir()
+    (tmp_path / documento).write_text("regra\n", encoding="utf-8")
+    git("add", "-A")
+    git("commit", "-q", "-m", "documento do método")
+    congelado = git("rev-parse", "HEAD")
+    _registrar(tmp_path, git, congelado)
+    assert lacre.commit_congelado(tmp_path) == congelado
+    (tmp_path / documento).write_text("outra regra\n", encoding="utf-8")
+    with pytest.raises(lacre.ProvaLacrada, match="não foi para um commit"):
+        lacre.commit_congelado(tmp_path)
+    git("commit", "-q", "-am", "muda a regra depois de congelar")
+    with pytest.raises(lacre.ProvaLacrada, match="mudou depois"):
+        lacre.commit_congelado(tmp_path)
+
+
+def test_arquivo_novo_nao_passa_com_o_git_mandado_esconder(tmp_path):
+    git = _repositorio(tmp_path)
+    _registrar(tmp_path, git, git("rev-parse", "HEAD"))
+    git("config", "status.showUntrackedFiles", "no")
+    (tmp_path / "lab" / "atalho.py").write_text("X = 1\n", encoding="utf-8")
+    with pytest.raises(lacre.ProvaLacrada, match="não foi para um commit"):
+        lacre.commit_congelado(tmp_path)
+
+
+@pytest.mark.parametrize("marca", ["--assume-unchanged", "--skip-worktree"])
+def test_alteracao_que_o_git_foi_mandado_nao_olhar_nao_passa(tmp_path, marca):
+    git = _repositorio(tmp_path)
+    _registrar(tmp_path, git, git("rev-parse", "HEAD"))
+    git("update-index", marca, "lab/metodo.py")
+    (tmp_path / "lab" / "metodo.py").write_text("PARAMETRO = 4\n", encoding="utf-8")
+    with pytest.raises(lacre.ProvaLacrada, match="não olhar"):
+        lacre.commit_congelado(tmp_path)
+
+
 def test_relatorio_e_documentos_podem_mudar_depois_do_congelamento(tmp_path):
     git = _repositorio(tmp_path)
     congelado = git("rev-parse", "HEAD")
