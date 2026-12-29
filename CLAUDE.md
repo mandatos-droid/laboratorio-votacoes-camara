@@ -8,7 +8,7 @@ Antes de qualquer trabalho, leia nesta ordem:
 
 ## Onde o projeto está
 
-Etapa de base concluída em 28/12/2026 (`docs/revisoes/`): três lacunas das Fases 0 e 1, segunda fonte de votos, quatro revisões independentes corrigidas, virada de ano preparada e reprodução do zero em máquina limpa (`docs/revisoes/base-reproducao.md`). Os dados brutos da captura de referência estão na release `captura-2026-12-28` (164 anexos, conferidos com o manifesto). Uma tarefa agendada faz a captura diária no branch `capturas`. Pendências abertas estão em D-054 e em `docs/notas/`. Etapa atual: regras simples. `make regras` mede as sete regras no desenvolvimento e grava `relatorios/regras.json`; os grupos de cada regra estão nas seções 6.1 e 6.2 do protocolo. Nenhum modelo antes de as regras estarem medidas e revistas.
+Etapa de base concluída em 28/12/2026 (`docs/revisoes/`): três lacunas das Fases 0 e 1, segunda fonte de votos, quatro revisões independentes corrigidas, virada de ano preparada e reprodução do zero em máquina limpa (`docs/revisoes/base-reproducao.md`). Os dados brutos da captura de referência estão na release `captura-2026-12-28` (164 anexos, conferidos com o manifesto). Uma tarefa agendada faz a captura diária no branch `capturas`. Pendências abertas estão em D-054 e em `docs/notas/`. Etapa atual: modelos, ciclo 1 (`docs/ciclos/ciclo-1.md`, contrato em `lab/contrato_dos_modelos.py`). As regras simples estão medidas e revistas: `make regras` mede as sete regras no desenvolvimento e grava `relatorios/regras.json`; os grupos de cada regra estão nas seções 6.1 e 6.2 do protocolo. Nenhuma variável, parâmetro ou candidato muda depois de medido: isso é outro ciclo.
 
 ## O que não pode acontecer
 
