@@ -17,7 +17,7 @@ A coleta original não tinha o mesmo defeito: nenhuma das 639 sessões com vota�
 
 ## Alcance
 
-- A terceira e a quarta tentativas foram feitas no mesmo dia da captura, três e cinco horas depois. Quando a Câmara regenerar os arquivos, o esperado é saída 2, e a reprodução passa a depender da cópia guardada dos dados brutos (D-046).
+- A terceira e a quarta tentativas foram feitas no mesmo dia da captura, três e cinco horas depois. Quando a Câmara regenerar os arquivos, o esperado é saída 2, e a reprodução passa a depender da cópia guardada dos dados brutos, que está na release `captura-2026-12-28` desde 29/12/2026 (D-068). Reproduzir a partir da release ainda não foi testado em máquina limpa.
 - Na terceira e na quarta tentativas nenhuma página precisou ser pedida de novo. Quem exercitou a correção em caso real foi a segunda.
 - Uma execução bem-sucedida não mede com que frequência o portal responde vazio. A captura diária registra esse número no manifesto (`paginas_refeitas`, `respostas_instaveis`).
 - Continua sem detecção uma resposta vazia passageira em sessão que os arquivos não ligam a votação nominal (sessões do Congresso e votações que só a segunda fonte tem).
