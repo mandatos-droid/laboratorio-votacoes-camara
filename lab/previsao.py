@@ -54,7 +54,7 @@ COLUNAS_DA_PREVISAO = (
     "id_votacao",
     "id_deputado",
     "horizonte",  # H1, H2 ou H3
-    "metodo",  # "regra-1" ... "regra-7", ou o nome de um modelo
+    "metodo",  # "regra-1" ... "regra-8", ou o nome de um modelo
     "p_sim",  # probabilidade de Sim, dado que o voto é Sim ou Não; estritamente entre 0 e 1
     "grupo",  # rótulo do grupo que deu a probabilidade (texto); vazio em modelo
     "regra_que_valeu",  # número da regra que de fato respondeu, depois da descida; vazio em modelo
@@ -115,12 +115,18 @@ class Regra(Protocol):
 
 # Uma regra de número N medida em um horizonte usa a visão desse horizonte. O protocolo
 # compara, em cada horizonte, o modelo contra a melhor regra disponível nele:
-REGRAS_POR_HORIZONTE = {"H1": (1, 2, 3, 7), "H2": (1, 2, 3, 4, 7), "H3": (1, 2, 3, 4, 5, 6, 7)}
+REGRAS_POR_HORIZONTE = {"H1": (1, 2, 3, 7), "H2": (1, 2, 3, 4, 7), "H3": (1, 2, 3, 4, 5, 6, 7, 8)}
 
 # A regra 7 ("lado do Governo", protocolo, seção 6.2) entrou depois de as seis estarem
 # medidas e fica fora da escada delas: as regras 1 a 6 descem como antes, sem passar por
 # ela, e ela desce para a regra abaixo indicada em cada horizonte.
 DESCIDA_DA_REGRA_7 = {"H1": 3, "H2": 4, "H3": 4}
+
+# A regra 8 ("orientação e afinidade", protocolo, seção 6.4) entrou depois do ciclo 1 e só
+# existe em H3. Também fica fora da escada: nenhuma regra desce para ela, e ela desce
+# para a regra 6.
+DESCIDA_DA_REGRA_8 = {"H3": 6}
+FAIXAS_DA_AFINIDADE = 10  # faixas iguais entre -1 e 1; a última inclui o 1
 # Os mandatos presidenciais são lidos por `canonico.ler_mandatos_presidenciais`.
 
 # ---------------------------------------------------------------------------------------

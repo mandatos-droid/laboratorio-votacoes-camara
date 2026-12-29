@@ -1,6 +1,6 @@
 # Protocolo do experimento
 
-**Versão 1.6 — 29/12/2026.** A 1.6 define o que é um ciclo de modelagem e o que conta como ganho (seção 6.3), antes de qualquer modelo. A 1.5 acrescenta a regra 7, uma régua mais dura para H1 e H2, depois de vistas as medidas das seis regras no desenvolvimento (seção 6.2). A 1.4 define como cada regra simples separa os votos em grupos (seção 6.1), antes de qualquer medida. A 1.3 incorpora as correções da segunda e da terceira revisão independente; todas apertam o que a previsão pode ver.
+**Versão 1.7 — 29/12/2026.** A 1.7 acrescenta a regra 8, uma régua mais dura para H3, depois de visto o resultado do ciclo 1 (seção 6.4). A 1.6 define o que é um ciclo de modelagem e o que conta como ganho (seção 6.3), antes de qualquer modelo. A 1.5 acrescenta a regra 7, uma régua mais dura para H1 e H2, depois de vistas as medidas das seis regras no desenvolvimento (seção 6.2). A 1.4 define como cada regra simples separa os votos em grupos (seção 6.1), antes de qualquer medida. A 1.3 incorpora as correções da segunda e da terceira revisão independente; todas apertam o que a previsão pode ver.
 
 Versões anteriores: A versão 1.0 foi aprovada no Portão 1. A 1.1 incorporou as correções da revisão independente da base. A 1.2 eleva de 1% para 3% o limite da parada 1, por decisão do responsável, depois de a medida dar 1,52%. É a única mudança que afrouxa um critério, e é de qualidade da base, não de sucesso da previsão. A partir daqui, mudança no protocolo é registrada na seção 11 e em `docs/decisoes.md`, com data e motivo. Nenhuma mudança é feita depois de aberta a prova.
 
@@ -134,6 +134,18 @@ O grupo de cada deputado é a combinação de:
   - "Outra ou desconhecida" é um grupo só: Senado, comissões, Mesa, tribunais e proposição sem autor na visão.
   - O objeto tem seis valores: texto-base, emenda, destaque, requerimento, outro e não identificado.
 
+### 6.4 Regra 8, "orientação e afinidade": régua adicional de H3
+
+**Acrescentada depois de visto o resultado do ciclo 1 no desenvolvimento** (decisão D-072). A regra 6 só olha a orientação do próprio partido, e o modelo de árvores usa a de todas as bancadas; parte do ganho do modelo media essa diferença. A regra 8 só pode dificultar a vida do modelo. O revisor do ciclo 1 já a mediu no desenvolvimento antes de ela entrar no protocolo (log loss de 0,227 e 0,287): ao contrário das regras 1 a 7, ela não foi definida às cegas.
+
+O grupo de cada deputado é a combinação de:
+
+1. **A orientação que vale para o partido dele:** Sim, Não ou sem direção (Liberado, Obstrução ou nenhuma).
+2. **A faixa da afinidade dele** com as bancadas que orientaram a votação: dez faixas iguais entre -1 e 1. A afinidade é a variável `afinidade` do contrato dos modelos, com a mesma definição.
+
+- São até 30 grupos. Sem afinidade (menos de 20 votos em comum no mandato, ou nenhuma bancada orientou Sim ou Não) ou com grupo que não apareceu no treino, vale a regra 6.
+- A regra 8 só existe em H3. As regras 1 a 7 ficam exatamente como foram medidas.
+
 ### 6.3 Modelos e ciclos de modelagem
 
 - Um modelo usa só as variáveis do contrato (`lab/contrato_dos_modelos.py`), calculadas pela visão de cada votação. Variável nova entra no contrato antes de ser usada.
@@ -219,6 +231,7 @@ O grupo de cada deputado é a combinação de:
 | 1.1    | 28/12/2026 | Parada 1 acionada: a medida passa a contar votações que a fonte entrega sem voto individual (seção 8)     | Revisão da base, achado 1       |
 | 1.2    | 28/12/2026 | Objeto da votação identificado só com registros anteriores ao voto passa a existir como entrada (seção 3) | Lacuna 1 do roteiro, D-035      |
 | 1.2    | 28/12/2026 | Votos, orientações e horário de abertura corrigidos pelas páginas de votação do portal, por regra igual dos dois lados do lacre (seções 3 e 8) | Segunda fonte, D-037 a D-039    |
+| 1.7    | 29/12/2026 | Regra 8, "orientação e afinidade", como régua adicional de H3 (seção 6.4). Mudança feita depois de ver o resultado do ciclo 1; só endurece a régua | Revisão do ciclo 1; aprovação do responsável, D-072 |
 | 1.6    | 29/12/2026 | Ciclo de modelagem e ganho de um ciclo (seção 6.3) | Início da etapa de modelos, D-069 |
 | 1.5    | 29/12/2026 | Regra 7, "lado do Governo", como régua adicional (seção 6.2). Mudança feita depois de ver resultados do desenvolvimento; só endurece a régua | Revisão da medição das regras; aprovação do responsável, D-065 |
 | 1.4    | 28/12/2026 | Grupos de cada regra simples, com as leituras de borda (seção 6.1) | Aprovação do responsável, D-064 |
