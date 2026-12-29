@@ -145,6 +145,8 @@ O grupo de cada deputado é a combinação de:
 
 - São até 30 grupos. Sem afinidade (menos de 20 votos em comum no mandato, ou nenhuma bancada orientou Sim ou Não) ou com grupo que não apareceu no treino, vale a regra 6.
 - A regra 8 só existe em H3. As regras 1 a 7 ficam exatamente como foram medidas.
+- **Leituras fixadas na implementação, antes de a regra 8 ser medida pelo código do projeto:** a faixa inclui o limite de baixo e exclui o de cima, e a última inclui o 1; a posição na escala de faixas é arredondada na nona casa, para o erro de ponto flutuante não trocar a faixa; deputado sem partido, ou de partido com a linha própria vazia, entra como "sem direção"; quando a regra 6 também não responde, a descida segue a escada normal.
+- O `modelo-regras` do ciclo 1 não recebe a regra 8 como entrada: ele combina as regras que existiam quando o ciclo foi registrado.
 
 ### 6.3 Modelos e ciclos de modelagem
 

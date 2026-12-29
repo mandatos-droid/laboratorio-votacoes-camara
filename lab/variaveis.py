@@ -614,6 +614,16 @@ def variaveis_da_votacao(visao: Visao) -> pd.DataFrame:
     return _tabela(_colunas(visao, _PassadoInteiro(visao)))
 
 
+def afinidade_da_visao(visao: Visao) -> pd.Series:
+    """Só a variável `afinidade`, por deputado em exercício: a mesma conta de `variaveis_da_votacao`.
+
+    É por aqui que a regra 8 (`lab/regras.py`) a lê. Só existe em H3.
+    """
+    montagem = _Montagem(visao, _PassadoInteiro(visao))
+    valores = montagem._afinidade(visao.orientacoes_da_votacao())
+    return pd.Series(valores, index=pd.Index(montagem.ids, name="id_deputado"), name="afinidade", dtype=float)
+
+
 def construir(base: Base, horizonte: str, ids: Sequence[str] | None = None) -> pd.DataFrame:
     """O mesmo que `variaveis_da_votacao` em cada votação pedida, uma abaixo da outra.
 

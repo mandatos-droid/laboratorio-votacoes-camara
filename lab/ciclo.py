@@ -36,11 +36,12 @@ import numpy as np
 import pandas as pd
 
 from . import medidas, modelos, placar_das_regras, regras, rodada
-from .contrato_dos_modelos import CHAVE, VARIAVEIS_POR_HORIZONTE
+from .contrato_dos_modelos import CHAVE, REGRAS_DO_MODELO_REGRAS, VARIAVEIS_POR_HORIZONTE
 from .previsao import ARQUIVO_DAS_MEDIDAS, COLUNAS_DE_RECORTE, PASTA_DAS_PREVISOES, REGRAS_POR_HORIZONTE, RODADAS, VOTOS_DO_ALVO, Rodada
 from .tempo import HORIZONTES, Base
 
 LINHA = ["id_votacao", "id_deputado"]
+ENTRADAS_DO_MODELO_REGRAS = tuple(f"regra-{n}" for n in REGRAS_DO_MODELO_REGRAS)
 VENCE = (medidas.VENCE_COM_RELEVANCIA, medidas.VENCE_SEM_RELEVANCIA)
 LN_2 = math.log(2)
 TOLERANCIA = 1.5 * 10**-medidas.CASAS  # os números de `relatorios/regras.json` vêm arredondados
@@ -147,7 +148,7 @@ def partir_treino(base: Base, r: Rodada) -> Rodada:
 def ajustar_regras(base: Base, r: Rodada, horizonte: str) -> tuple[modelos.ModeloRegras, dict]:
     """Conta as regras na primeira metade do treino e ajusta a regressão na segunda."""
     metades = partir_treino(base, r)
-    do_horizonte = [regra for regra in regras.REGRAS if regra.numero in REGRAS_POR_HORIZONTE[horizonte]]
+    do_horizonte = [regra for regra in regras.REGRAS if regra.numero in REGRAS_POR_HORIZONTE[horizonte] and regra.numero in REGRAS_DO_MODELO_REGRAS]
     previsoes = rodada.juntar_desfecho(base, rodada.prever(base, metades, horizonte, do_horizonte))
     previsoes = previsoes[previsoes["voto"].isin(VOTOS_DO_ALVO)]
     entrada = _alargar(previsoes)
@@ -226,7 +227,7 @@ def rodar_horizonte(base: Base, captura: str, r: Rodada, horizonte: str, medido:
         raise ValueError(f"rodada {r.numero}, {horizonte}: as previsões das regras não são das votações de teste")
     melhor = referencia(medido, das_regras)
     entradas = {
-        modelos.ModeloRegras.nome: pd.DataFrame({nome: tabela["p_sim"] for nome, tabela in das_regras.items()}),
+        modelos.ModeloRegras.nome: pd.DataFrame({nome: tabela["p_sim"] for nome, tabela in das_regras.items() if nome in ENTRADAS_DO_MODELO_REGRAS}),
         modelos.ModeloArvores.nome: _linhas_do_teste(variaveis, regra_1, horizonte),
     }
     ajustados = {

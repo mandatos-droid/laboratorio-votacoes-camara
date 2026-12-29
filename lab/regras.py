@@ -1,9 +1,9 @@
-"""As sete regras simples do protocolo (seções 6, 6.1 e 6.2).
+"""As oito regras simples do protocolo (seções 6, 6.1, 6.2 e 6.4).
 
 Cada regra só separa os deputados em exercício em grupos. A probabilidade de
 Sim de cada grupo é contada no treino por `lab/rodada.py`, igual para todas.
-Onde a regra devolve `SEM_SINAL`, vale a de número imediatamente menor; a regra 7
-desce para `previsao.DESCIDA_DA_REGRA_7`, e nenhuma desce para ela.
+Onde a regra devolve `SEM_SINAL`, vale a de número imediatamente menor; as regras 7 e
+8 descem para onde `previsao` indica, e nenhuma desce para elas.
 
 As regras leem apenas a visão recebida. Nenhuma lê o desfecho, a descrição ou a
 classe do objeto lida da descrição da votação que se prevê. O objeto que a regra 7
@@ -36,16 +36,28 @@ Leituras adotadas na regra 7, onde a seção 6.2 não entra em detalhe:
 - Senador, comissão, tribunal, Ministério Público e qualquer outro autor são
   "outra ou desconhecida", um grupo só com a proposição sem autor na visão.
 - Objeto "outro" e objeto "não identificado" são grupos separados.
+
+Leituras adotadas na regra 8, onde a seção 6.4 não entra em detalhe:
+
+- A orientação é a da regra 6. Onde a regra 6 não tem sinal, inclusive para deputado
+  sem partido, o valor é "sem direção", que é um grupo como os outros.
+- A faixa inclui o limite de baixo e exclui o de cima, como nas outras regras: 0 cai em
+  "0,0 a 0,2". A última inclui o 1. A afinidade é uma soma de frações e chega com erro
+  na última casa: ela é arredondada na nona casa antes de escolher a faixa, para que
+  quem está no limite caia do lado certo.
+- Afinidade ausente é a do contrato dos modelos, o que inclui o deputado que tem 20
+  votos em comum mas concordância de exatamente 50% com toda bancada que orientou.
 """
 from __future__ import annotations
 
+import math
 from functools import lru_cache
 
 import numpy as np
 import pandas as pd
 
 from .canonico import ler_mandatos_presidenciais
-from .previsao import SEM_SINAL, VOTOS_DO_ALVO, Regra
+from .previsao import FAIXAS_DA_AFINIDADE, SEM_SINAL, VOTOS_DO_ALVO, Regra
 from .tempo import HORIZONTES, ErroDeHorizonte, Visao, partido_em
 
 FAIXAS = 10  # de dez pontos percentuais; fixo por convenção (protocolo, seção 6.1)
@@ -174,11 +186,16 @@ class OrientacaoDoPartido(_RegraBase):
 
     def grupos(self, visao: Visao) -> pd.Series:
         self._exigir_horizonte(visao)
+        return _rotulos(visao, self.orientacao(visao).to_numpy())
+
+    @staticmethod
+    def orientacao(visao: Visao) -> pd.Series:
+        """Sim, Não ou vazio: a orientação que vale para o partido de cada deputado em exercício."""
         # A precedência partido, federação, bloco já vem resolvida pela base, uma linha por partido.
         orientacoes = visao.orientacao_por_partido_da_votacao()
         orientacoes = orientacoes[orientacoes["orientacao"].isin(VOTOS_DO_ALVO)]
         por_partido = dict(zip(orientacoes["partido"], orientacoes["orientacao"]))
-        return _rotulos(visao, partido_atual(visao).map(por_partido).to_numpy())
+        return partido_atual(visao).map(por_partido)
 
 
 @lru_cache(maxsize=1)
@@ -249,4 +266,26 @@ class LadoDoGoverno(_RegraBase):
         return "nao_identificado" if objeto.empty else str(objeto.iloc[0])
 
 
-REGRAS: tuple[Regra, ...] = (TaxaDoPeriodo(), HistoricoDoDeputado(), HistoricoDoPartidoPorTipo(), ContinuidadeNoDia(), OrientacaoDoGoverno(), OrientacaoDoPartido(), LadoDoGoverno())
+def faixa_da_afinidade(afinidade: float) -> str | None:
+    """Rótulo da faixa da afinidade, de -1 a 1, ou `SEM_SINAL` se ela está ausente."""
+    if math.isnan(afinidade):
+        return SEM_SINAL
+    numero = min(math.floor(round((afinidade + 1) * FAIXAS_DA_AFINIDADE / 2, 9)), FAIXAS_DA_AFINIDADE - 1)
+    de, ate = (f"{2 * n / FAIXAS_DA_AFINIDADE - 1:.1f}".replace(".", ",") for n in (numero, numero + 1))
+    return f"{de} a {ate}"
+
+
+class OrientacaoEAfinidade(_RegraBase):
+    numero, horizonte, nome = 8, "H3", "Orientação e afinidade"
+
+    def grupos(self, visao: Visao) -> pd.Series:
+        self._exigir_horizonte(visao)
+        # Importado aqui porque `variaveis` importa este módulo.
+        from .variaveis import afinidade_da_visao
+
+        orientacao = OrientacaoDoPartido.orientacao(visao).astype(object).fillna("sem direção")
+        faixas = [faixa_da_afinidade(a) for a in afinidade_da_visao(visao)]
+        return _rotulos(visao, [None if f is SEM_SINAL else f"orientação: {o} | afinidade: {f}" for o, f in zip(orientacao, faixas)])
+
+
+REGRAS: tuple[Regra, ...] = (TaxaDoPeriodo(), HistoricoDoDeputado(), HistoricoDoPartidoPorTipo(), ContinuidadeNoDia(), OrientacaoDoGoverno(), OrientacaoDoPartido(), LadoDoGoverno(), OrientacaoEAfinidade())

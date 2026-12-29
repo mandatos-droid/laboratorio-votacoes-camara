@@ -1,7 +1,7 @@
 # Um comando reproduz a base a partir dos arquivos públicos, em máquina limpa.
 PY := .venv/bin/python
 
-.PHONY: base testes ambiente capturar regras ciclo
+.PHONY: base testes ambiente capturar regras ciclo prova
 
 ambiente: .venv/pronto
 
@@ -33,3 +33,8 @@ regras: ambiente
 # ajuste das árvores fique dezenas de vezes mais lento se outro programa ocupar um núcleo.
 ciclo: ambiente
 	OMP_WAIT_POLICY=PASSIVE $(PY) -W ignore -m lab ciclo 1
+
+# ABRE A PROVA LACRADA, uma única vez (protocolo, seções 5 e 8). Recusa sem
+# docs/abertura-da-prova.md. Para ensaiar sem abrir nada: .venv/bin/python -m lab prova --ensaio
+prova: ambiente
+	OMP_WAIT_POLICY=PASSIVE $(PY) -W ignore -m lab prova

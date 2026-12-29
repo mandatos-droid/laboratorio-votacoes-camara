@@ -1,4 +1,4 @@
-"""As sete regras simples, conferidas à mão sobre a base sintética.
+"""As oito regras simples, conferidas à mão sobre a base sintética.
 
 Votações elegíveis da base mínima: 100-1 (10h00 a 10h30 de 05/03/2024),
 100-2 (11h00 a 11h35 do mesmo dia) e 100-9 (11/02/2025).
@@ -6,10 +6,14 @@ Votações elegíveis da base mínima: 100-1 (10h00 a 10h30 de 05/03/2024),
 Votos: 100-1: 1 Sim, 2 Sim, 3 Não. 100-2: 1 Sim, 2 Não, 3 Não, 4 Obstrução.
 Partidos na abertura de 100-2: 1 PT, 2 MDB (trocou às 10h40), 3 PL, 4 PATRIOTA.
 """
+import math
+import subprocess
+import sys
+
 import pandas as pd
 import pytest
 
-from lab import previsao, regras, tempo, vazamento
+from lab import previsao, regras, tempo, variaveis, vazamento
 
 H = pd.Timestamp
 POR_NUMERO = {r.numero: r for r in regras.REGRAS}
@@ -54,6 +58,21 @@ def alinhar(tabelas, prefixo: str, iguais: int, diferentes: int, deputado: int =
         orientar(tabelas, f"{prefixo}-{i}", orientacao)
 
 
+def bancada(tabelas, id_votacao: str, nome: str, valor: str | None, tipo: str = "partido") -> None:
+    """Acrescenta a linha de uma bancada qualquer em uma votação já existente."""
+    encerrada = tabelas["resultados"].set_index("id_votacao").loc[id_votacao]
+    t = tabelas["orientacoes"]
+    nova = t.iloc[[0]].assign(id_votacao=id_votacao, data=encerrada["data"], publico_em=encerrada["publico_em"], bancada_bruta=nome, tipo_bancada=tipo, orientacao=valor, orientacao_bruta=valor)
+    tabelas["orientacoes"] = pd.concat([t, nova], ignore_index=True).astype(t.dtypes.to_dict())
+
+
+def concordar(tabelas, prefixo: str, nome: str, iguais: int, total: int, deputado: int = 1, partido: str = "PT", tipo: str = "partido") -> None:
+    """Uma votação por dia em que a bancada orientou Sim, com `iguais` votos Sim do deputado e o resto Não."""
+    muitas(tabelas, prefixo, iguais, total - iguais, deputado=deputado, partido=partido)
+    for i in range(total):
+        bancada(tabelas, f"{prefixo}-{i}", nome, "Sim", tipo)
+
+
 def grupos(tabelas, numero: int, id_votacao: str, horizonte: str) -> dict:
     return POR_NUMERO[numero].grupos(tempo.Base(tabelas).visao(id_votacao, horizonte)).to_dict()
 
@@ -61,8 +80,8 @@ def grupos(tabelas, numero: int, id_votacao: str, horizonte: str) -> dict:
 # --- contrato ---------------------------------------------------------------------------
 
 
-def test_sao_sete_e_o_horizonte_minimo_bate_com_o_contrato():
-    assert [r.numero for r in regras.REGRAS] == [1, 2, 3, 4, 5, 6, 7]
+def test_sao_oito_e_o_horizonte_minimo_bate_com_o_contrato():
+    assert [r.numero for r in regras.REGRAS] == [1, 2, 3, 4, 5, 6, 7, 8]
     for regra in regras.REGRAS:
         permitidos = [h for h, numeros in previsao.REGRAS_POR_HORIZONTE.items() if regra.numero in numeros]
         assert regra.horizonte == permitidos[0] and regra.nome
@@ -79,7 +98,7 @@ def test_devolve_exatamente_os_deputados_em_exercicio(tabelas, horizonte, numero
         assert all(v is previsao.SEM_SINAL or isinstance(v, str) for v in saida)
 
 
-@pytest.mark.parametrize("horizonte, numero", [("H1", 4), ("H1", 5), ("H2", 5), ("H1", 6), ("H2", 6)])
+@pytest.mark.parametrize("horizonte, numero", [("H1", 4), ("H1", 5), ("H2", 5), ("H1", 6), ("H2", 6), ("H1", 8), ("H2", 8)])
 def test_regra_recusa_horizonte_anterior_ao_seu(tabelas, horizonte, numero):
     with pytest.raises(tempo.ErroDeHorizonte):
         grupos(tabelas, numero, "100-2", horizonte)
@@ -439,6 +458,124 @@ def test_regra_7_em_h3_nao_usa_a_orientacao_da_propria_votacao(tabelas, monkeypa
     assert grupos(tabelas, 7, "100-2", "H3") == grupos(tabelas, 7, "100-2", "H2")
 
 
+# --- regra 8 ----------------------------------------------------------------------------
+
+
+def test_regra_8_cruza_a_orientacao_com_a_faixa_da_afinidade(tabelas):
+    # Na 100-1 o Governo orientou Sim e o PL, Não. Valem Sim para o 1 e o 2, Não para o 3 e o 4.
+    concordar(tabelas, "a", "GOV.", 20, 20, deputado=1, tipo="governo")  # peso 0,5 a favor de Sim: 1
+    concordar(tabelas, "b", "GOV.", 15, 20, deputado=2, tipo="governo")  # peso 0,25 a favor de Sim...
+    concordar(tabelas, "c", "PL", 15, 20, deputado=2)  # ...e 0,25 a favor de Não: 0
+    concordar(tabelas, "d", "GOV.", 0, 20, deputado=3, tipo="governo")  # peso -0,5 em quem orientou Sim: -1
+    concordar(tabelas, "e", "GOV.", 19, 19, deputado=4, tipo="governo")  # falta um voto em comum
+    assert grupos(tabelas, 8, "100-1", "H3") == {
+        1: "orientação: Sim | afinidade: 0,8 a 1,0",
+        2: "orientação: Sim | afinidade: 0,0 a 0,2",
+        3: "orientação: Não | afinidade: -1,0 a -0,8",
+        4: None,
+    }
+
+
+@pytest.mark.parametrize("valor", ["Liberado", "Obstrução", None])
+def test_regra_8_sem_direcao_e_um_grupo_e_nao_falta_de_sinal(tabelas, valor):
+    concordar(tabelas, "a", "GOV.", 20, 20, deputado=3, tipo="governo")
+    t = tabelas["orientacao_por_partido"]
+    t.loc[(t["id_votacao"] == "100-1") & (t["partido"] == "PL"), "orientacao"] = valor
+    assert grupos(tabelas, 6, "100-1", "H3")[3] is None
+    assert grupos(tabelas, 8, "100-1", "H3")[3] == "orientação: sem direção | afinidade: 0,8 a 1,0"
+
+
+def test_regra_8_deputado_sem_partido_fica_sem_direcao(tabelas):
+    concordar(tabelas, "a", "GOV.", 20, 20, deputado=1, tipo="governo")
+    eventos = tabelas["eventos_de_mandato"]
+    eventos.loc[eventos["id_deputado"] == 1, "partido"] = "S.PART."
+    assert grupos(tabelas, 8, "100-1", "H3")[1] == "orientação: sem direção | afinidade: 0,8 a 1,0"
+
+
+def test_regra_8_sem_bancada_que_oriente_sim_ou_nao_nao_tem_sinal(tabelas):
+    concordar(tabelas, "a", "GOV.", 20, 20, deputado=1, tipo="governo")
+    assert grupos(tabelas, 8, "100-1", "H3")[1] is not None
+    t = tabelas["orientacoes"]
+    t.loc[t["id_votacao"] == "100-1", "orientacao"] = "Liberado"
+    assert set(grupos(tabelas, 8, "100-1", "H3").values()) == {None}
+
+
+def test_regra_8_troca_de_mandato_zera_a_afinidade(tabelas):
+    alinhar(tabelas, "velho", 30, 0, deputado=1, inicio="2022-12-02 10:00")  # até 31/12/2022
+    assert grupos(tabelas, 8, "100-1", "H3")[1] is None
+    alinhar(tabelas, "novo", 0, 20, deputado=1, inicio="2023-01-01 10:00")
+    assert grupos(tabelas, 8, "100-1", "H3")[1] == "orientação: Sim | afinidade: -1,0 a -0,8"
+
+
+@pytest.mark.parametrize(
+    "afinidade, esperada",
+    [
+        (-1.0, "-1,0 a -0,8"),
+        (-0.8, "-0,8 a -0,6"),  # (-0,8 + 1) x 5 dá 0,9999999999999998 em ponto flutuante
+        (-0.6, "-0,6 a -0,4"),
+        (-0.4, "-0,4 a -0,2"),
+        (-0.2, "-0,2 a 0,0"),
+        (-0.0001, "-0,2 a 0,0"),
+        (0.0, "0,0 a 0,2"),
+        (0.1999, "0,0 a 0,2"),
+        (0.2, "0,2 a 0,4"),
+        (0.4, "0,4 a 0,6"),
+        (0.6, "0,6 a 0,8"),
+        (0.7999, "0,6 a 0,8"),
+        (0.8, "0,8 a 1,0"),
+        (1.0, "0,8 a 1,0"),
+        (math.nan, None),
+    ],
+)
+def test_faixa_da_afinidade(afinidade, esperada):
+    assert regras.faixa_da_afinidade(afinidade) == esperada
+
+
+def test_sao_dez_faixas_iguais_de_afinidade():
+    contagem = pd.Series([regras.faixa_da_afinidade(i / 1000) for i in range(-1000, 1000)]).value_counts()
+    assert len(contagem) == previsao.FAIXAS_DA_AFINIDADE == 10 and set(contagem) == {200}
+
+
+def test_a_afinidade_da_regra_8_e_a_variavel_do_contrato(com_bancadas):
+    # pela tabela que os modelos leem, calculada pelo caminho rápido, em toda votação da base
+    tabela = variaveis.construir(tempo.Base(com_bancadas), "H3")
+    vistos = set()
+    for id_votacao, linhas in tabela.groupby("id_votacao"):
+        visao = tempo.Base(com_bancadas).visao(id_votacao, "H3")
+        afinidade = linhas.set_index("id_deputado")["afinidade"]
+        pd.testing.assert_series_equal(variaveis.afinidade_da_visao(visao), afinidade, check_exact=True)
+        esperado = []
+        for orientacao, valor in zip(linhas["orientacao_do_partido"], linhas["afinidade"]):
+            baixo = max((k for k in range(-10, 10, 2) if valor >= k / 10 - 1e-9), default=None)
+            faixa = baixo is not None and f"{baixo / 10:.1f} a {baixo / 10 + 0.2:.1f}".replace(".", ",").replace("a -0,0", "a 0,0")
+            esperado.append(f"orientação: {orientacao if orientacao in ('Sim', 'Não') else 'sem direção'} | afinidade: {faixa}" if faixa else None)
+        assert POR_NUMERO[8].grupos(visao).tolist() == esperado
+        vistos |= set(esperado)
+    assert None in vistos and len(vistos) >= 7  # a comparação passa por faixas e orientações diferentes
+
+
+def test_o_voto_da_propria_votacao_nao_muda_o_grupo_da_regra_8(com_bancadas):
+    antes = {i: grupos(com_bancadas, 8, i, "H3") for i in ("100-1", "100-2")}
+    for id_votacao, esperado in antes.items():
+        assert esperado[1] and esperado[3]
+        mudadas = {nome: t.copy() for nome, t in com_bancadas.items()}
+        votos = mudadas["votos"]
+        proprios = votos["id_votacao"] == id_votacao
+        assert proprios.any()
+        for coluna in ("voto", "escolha"):
+            votos.loc[proprios, coluna] = votos.loc[proprios, coluna].map({"Sim": "Não", "Não": "Sim"})
+        assert grupos(mudadas, 8, id_votacao, "H3") == esperado
+        # a orientação da própria votação, sim, é entrada
+        t = mudadas["orientacoes"]
+        t.loc[t["id_votacao"] == id_votacao, "orientacao"] = t.loc[t["id_votacao"] == id_votacao, "orientacao"].map({"Sim": "Não", "Não": "Sim"})
+        assert grupos(mudadas, 8, id_votacao, "H3") != esperado
+
+
+@pytest.mark.parametrize("primeiro, segundo", [("regras", "variaveis"), ("variaveis", "regras")])
+def test_regras_e_variaveis_importam_em_qualquer_ordem(primeiro, segundo):
+    subprocess.run([sys.executable, "-c", f"import lab.{primeiro}, lab.{segundo}"], check=True)
+
+
 # --- vazamento --------------------------------------------------------------------------
 
 
@@ -459,10 +596,26 @@ def com_passado(tabelas):
     return tabelas
 
 
+@pytest.fixture()
+def com_bancadas(com_passado):
+    """O mesmo passado, com PT e PL orientando: dá à regra 8 sinal nas três votações da base e faixas variadas."""
+    for n, id_votacao in enumerate(i for i in com_passado["votacoes"]["id_votacao"] if i[:2] in ("a-", "b-", "f-")):
+        bancada(com_passado, id_votacao, "PL", "Sim" if n % 6 else "Não")
+        bancada(com_passado, id_votacao, "PT", "Sim" if n % 4 else "Não")
+    return com_passado
+
+
 @pytest.mark.parametrize("horizonte, numero", PERMITIDOS)
 def test_regra_nao_le_o_futuro(com_passado, horizonte, numero):
     for id_votacao in ("100-1", "100-2", "100-9"):
         assert vazamento.conferir(com_passado, id_votacao, horizonte, POR_NUMERO[numero].grupos), id_votacao
+
+
+@pytest.mark.parametrize("id_votacao", ["100-1", "100-2", "100-9"])
+def test_a_regra_8_nao_le_o_futuro_e_tem_sinal(com_bancadas, id_votacao):
+    saida = grupos(com_bancadas, 8, id_votacao, "H3")
+    assert saida[1] and saida[3]
+    assert vazamento.conferir(com_bancadas, id_votacao, "H3", POR_NUMERO[8].grupos)
 
 
 class _FimDosTempos:
@@ -490,3 +643,16 @@ def test_a_regra_7_tem_sinal_no_teste_de_vazamento(com_passado, horizonte):
 def test_o_teste_de_vazamento_pega_a_regra_que_le_a_tabela_inteira(com_passado, numero):
     trapaca = lambda visao: POR_NUMERO[numero].grupos(_FimDosTempos(visao))
     assert not vazamento.conferir(com_passado, "100-2", "H2", trapaca)
+
+
+class _FimDosTemposCoerente(_FimDosTempos):
+    """A mesma trapaça, só com linhas de votação que está no catálogo: o veneno apaga metade de cada tabela."""
+
+    def tabela(self, nome):
+        t = super().tabela(nome)
+        return t[t["id_votacao"].isin(super().tabela("votacoes")["id_votacao"])] if "id_votacao" in t else t
+
+
+def test_o_teste_de_vazamento_pega_a_regra_8_que_le_a_tabela_inteira(com_bancadas):
+    trapaca = lambda visao: POR_NUMERO[8].grupos(_FimDosTemposCoerente(visao))
+    assert not vazamento.conferir(com_bancadas, "100-1", "H3", trapaca)

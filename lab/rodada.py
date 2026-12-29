@@ -21,11 +21,15 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from .previsao import COLUNAS_DA_PREVISAO, COLUNAS_DE_RECORTE, COLUNAS_DO_DESFECHO, DESCIDA_DA_REGRA_7, PASTA_DAS_PREVISOES, REGRAS_POR_HORIZONTE, VOTOS_DO_ALVO, Regra, Rodada
+from .previsao import COLUNAS_DA_PREVISAO, COLUNAS_DE_RECORTE, COLUNAS_DO_DESFECHO, DESCIDA_DA_REGRA_7, DESCIDA_DA_REGRA_8, PASTA_DAS_PREVISOES, REGRAS_POR_HORIZONTE, VOTOS_DO_ALVO, Regra, Rodada
 from .regras import partido_atual
 from .tempo import Base, Visao
 
 COLUNAS = (*COLUNAS_DA_PREVISAO, "voto", *COLUNAS_DE_RECORTE, "orientacao")
+
+# Regras que ficam fora da escada: nenhuma desce para elas, e cada uma entra na escada pelo
+# degrau que o contrato indica em cada horizonte (protocolo, seções 6.2 e 6.4).
+FORA_DA_ESCADA = {7: DESCIDA_DA_REGRA_7, 8: DESCIDA_DA_REGRA_8}
 
 _DEPOIS_DE_TUDO = pd.Timestamp("2200-01-01")
 _ORIGEM = {"direta": "partido", "federacao": "federação", "bloco_pelo_nome": "bloco", "bloco_por_documento": "bloco"}
@@ -79,11 +83,10 @@ def descida_em(horizonte: str) -> dict[int, int | None]:
     """Para qual regra cada uma desce quando não responde. A regra 1 não desce.
 
     As regras 1 a 6 formam a escada: cada uma desce para a de número imediatamente
-    menor. A 7 entra na escada pelo degrau que o contrato indica, e nenhuma desce
-    para ela (protocolo, seção 6.2). É o único lugar que sabe disso.
+    menor. As de `FORA_DA_ESCADA` descem para o degrau que o contrato indica. É o único
+    lugar que sabe disso.
     """
-    descida = {numero: numero - 1 if numero > 1 else None for numero in REGRAS_POR_HORIZONTE[horizonte]}
-    return {**descida, 7: DESCIDA_DA_REGRA_7[horizonte]}
+    return {n: FORA_DA_ESCADA[n][horizonte] if n in FORA_DA_ESCADA else n - 1 or None for n in REGRAS_POR_HORIZONTE[horizonte]}
 
 
 def _conferir_pedido(rodada: Rodada, horizonte: str, regras: Sequence[Regra]) -> list[Regra]:

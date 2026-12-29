@@ -13,7 +13,7 @@ import pandas as pd
 import pytest
 from threadpoolctl import threadpool_limits
 
-from lab import ciclo, medidas, modelos, placar_das_regras, previsao, rodada, tempo
+from lab import ciclo, contrato_dos_modelos, medidas, modelos, placar_das_regras, previsao, rodada, tempo
 from lab.contrato_dos_modelos import VARIAVEIS, VARIAVEIS_POR_HORIZONTE
 from test_regras import historico, orientar
 
@@ -271,7 +271,9 @@ def test_o_desfecho_nunca_chega_a_prever(mundo, monkeypatch):
         monkeypatch.setattr(classe, "prever", lambda self, x, original=original: vistas.setdefault(self.nome, []).append(tuple(x.columns)) or original(self, x))
     mundo.rodar(rodadas=RODADAS[:1])
     assert vistas["modelo-arvores"] == [VARIAVEIS_POR_HORIZONTE["H1"], VARIAVEIS_POR_HORIZONTE["H3"]]
-    assert vistas["modelo-regras"] == [tuple(f"regra-{n}" for n in previsao.REGRAS_POR_HORIZONTE[h]) for h in ("H1", "H3")]
+    # O modelo-regras combina só as regras do registro do ciclo 1: a regra 8 não é entrada dele.
+    assert vistas["modelo-regras"] == [tuple(f"regra-{n}" for n in previsao.REGRAS_POR_HORIZONTE[h] if n in contrato_dos_modelos.REGRAS_DO_MODELO_REGRAS) for h in ("H1", "H3")]
+    assert 8 in previsao.REGRAS_POR_HORIZONTE["H3"] and 8 not in contrato_dos_modelos.REGRAS_DO_MODELO_REGRAS
 
 
 def test_no_teste_valem_as_regras_contadas_no_treino_inteiro(mundo, monkeypatch):

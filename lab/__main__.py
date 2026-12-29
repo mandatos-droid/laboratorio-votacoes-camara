@@ -190,6 +190,8 @@ def main() -> None:
     m = comandos.add_parser("ciclo", help="roda um ciclo de modelagem no desenvolvimento e grava relatorios/ciclo-<n>.json")
     m.add_argument("numero", type=int, help="número do ciclo; o registro docs/ciclos/ciclo-<n>.md tem de estar versionado")
     m.add_argument("--captura", default=None, help="data da captura (AAAA-MM-DD). Padrão: a de referência")
+    p = comandos.add_parser("prova", help="abre a prova lacrada, uma única vez, e grava relatorios/prova.json; exige docs/abertura-da-prova.md")
+    p.add_argument("--ensaio", action="store_true", help="o mesmo percurso sobre o desenvolvimento, sem abrir nada; grava relatorios/prova-ensaio.json")
     args = analisador.parse_args()
     if args.comando == "regras":
         from . import placar_das_regras, tempo
@@ -209,6 +211,17 @@ def main() -> None:
             raise SystemExit(f"ciclo {args.numero} recusado: {erro}")
         destino = ciclo.gravar(saida)
         print(f"ciclo {args.numero}: {'com' if saida['ganho_do_ciclo']['ganho'] else 'sem'} ganho; medidas em {destino}")
+    elif args.comando == "prova":
+        from . import prova
+
+        # Sem opção de captura: a prova é a da captura de referência.
+        try:
+            destino = (prova.ensaiar if args.ensaio else prova.abrir)(captura_padrao())
+        except lacre.ProvaLacrada as erro:
+            raise SystemExit(f"prova recusada: {erro}")
+        for horizonte, veredito in json.loads(destino.read_text(encoding="utf-8"))["vereditos"].items():
+            print(f"{horizonte}: {prova.MODELO_POR_HORIZONTE[horizonte]} {veredito}")
+        print(f"{'ensaio' if args.ensaio else 'prova'}: medidas em {destino}")
     elif args.comando == "base":
         base(args.captura or captura_padrao())
     elif args.comando == "capturar":

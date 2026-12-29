@@ -117,5 +117,8 @@ class Modelo(Protocol):
 # Um ciclo de modelagem (protocolo, seção 8, parada 2) é um conjunto de candidatos
 # declarado em docs/ciclos/ciclo-<n>.md ANTES de qualquer medida. O resultado vai para
 # relatorios/ciclo-<n>.json, gerado por `python -m lab ciclo <n>`.
+# O `modelo-regras` do ciclo 1 combina as regras que existiam quando o ciclo foi registrado.
+# A regra 8 entrou depois e não é entrada dele: senão o candidato deixaria de ser o registrado.
+REGRAS_DO_MODELO_REGRAS = (1, 2, 3, 4, 5, 6, 7)
 SEMENTE_DOS_MODELOS = 20261229
 LIMITE_INFERIOR_DA_PROBABILIDADE = 1e-4  # as previsões são cortadas em [1e-4, 1 - 1e-4]

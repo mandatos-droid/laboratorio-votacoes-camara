@@ -4,7 +4,7 @@ import pandas as pd
 import pytest
 
 from lab import previsao, regras, rodada, tempo
-from test_regras import alinhar, historico, muitas
+from test_regras import alinhar, concordar, historico, muitas
 
 # Na base mínima, o treino é o dia 05/03/2024 (100-1 e 100-2) e o teste é 100-9, de 2025.
 # São datas da base sintética: nada aqui toca o período lacrado.
@@ -90,7 +90,7 @@ def test_descida_passa_de_regra_em_regra():
 def test_cada_regra_sabe_para_qual_desce():
     assert rodada.descida_em("H1") == {1: None, 2: 1, 3: 2, 7: 3}
     assert rodada.descida_em("H2") == {1: None, 2: 1, 3: 2, 4: 3, 7: 4}
-    assert rodada.descida_em("H3") == {1: None, 2: 1, 3: 2, 4: 3, 5: 4, 6: 5, 7: 4}
+    assert rodada.descida_em("H3") == {1: None, 2: 1, 3: 2, 4: 3, 5: 4, 6: 5, 7: 4, 8: 6}
 
 
 @pytest.mark.parametrize("horizonte, degrau", [("H1", 3), ("H2", 4), ("H3", 4)])
@@ -108,6 +108,20 @@ def test_descida_da_regra_7(horizonte, degrau):
     assert saida["grupo"].tolist() == ["g7", f"g{degrau}", f"g{degrau - 1}"]
 
 
+def test_descida_da_regra_8():
+    numeros = previsao.REGRAS_POR_HORIZONTE["H3"]
+    # 10: tudo responde; 20: a 8 não tem sinal; 30: grupo da 8 que o treino não viu;
+    # 40: nem a 8 nem a 6 respondem, e a escada segue para a 5
+    grupos = pd.DataFrame({n: [f"g{n}"] * 4 for n in numeros}, index=[10, 20, 30, 40], dtype=object)
+    grupos[8] = ["g8", None, "novo", None]
+    grupos.loc[40, 6] = None
+    indice = pd.MultiIndex.from_tuples([(n, f"g{n}") for n in numeros], names=["regra", "grupo"])
+    saida = rodada.descer(grupos, pd.DataFrame({"p_sim": [n / 10 for n in numeros]}, index=indice), rodada.descida_em("H3"))
+    assert saida[8]["regra_que_valeu"].tolist() == [8, 6, 6, 5]
+    assert saida[8]["p_sim"].tolist() == [0.8, 0.6, 0.6, 0.5]
+    assert saida[8]["grupo"].tolist() == ["g8", "g6", "g6", "g5"]
+
+
 def test_as_regras_5_e_6_nao_descem_para_a_7():
     numeros = previsao.REGRAS_POR_HORIZONTE["H3"]
     grupos = pd.DataFrame({n: [f"g{n}"] for n in numeros}, index=[10], dtype=object)
@@ -115,6 +129,45 @@ def test_as_regras_5_e_6_nao_descem_para_a_7():
     indice = pd.MultiIndex.from_tuples([(n, f"g{n}") for n in numeros], names=["regra", "grupo"])
     saida = rodada.descer(grupos, pd.DataFrame({"p_sim": [n / 10 for n in numeros]}, index=indice), rodada.descida_em("H3"))
     assert [saida[n]["regra_que_valeu"].iloc[0] for n in (5, 6, 7)] == [4, 4, 7]
+
+
+def test_nenhuma_regra_desce_para_as_de_fora_da_escada():
+    for horizonte in tempo.HORIZONTES:
+        assert not {7, 8} & set(rodada.descida_em(horizonte).values())
+
+
+def _com_sinal_na_regra_8(tabelas):
+    """Em 2023 o PL orienta Sim em 25 votações e o deputado 1, do PT, diz Sim em todas; na 100-9 o PL orienta Sim."""
+    concordar(tabelas, "a", "PL", 25, 25, deputado=1)
+    t = tabelas["orientacoes"]
+    t.loc[t["id_votacao"] == "100-9", "orientacao"] = "Sim"
+
+
+def test_a_regra_8_nao_muda_as_outras(tabelas):
+    _com_sinal_na_regra_8(tabelas)
+    com = rodar(tabelas)
+    sem = rodada.rodar(tempo.Base(tabelas), RODADA, "H3", [r for r in regras_de("H3") if r.numero != 8])
+    assert (com["regra_que_valeu"] == 8).any()
+    pd.testing.assert_frame_equal(com[com["metodo"] != "regra-8"].reset_index(drop=True), sem)
+
+
+def test_regra_8_no_percurso_conferida_a_mao(tabelas):
+    _com_sinal_na_regra_8(tabelas)
+    saida = rodar(tabelas)
+    # as cinco últimas de 2023 já têm 20 em comum: afinidade 1, e nenhuma linha vale para o PT
+    um = linha(saida, 8, 1)
+    assert (um["regra_que_valeu"], um["grupo"]) == (8, "orientação: sem direção | afinidade: 0,8 a 1,0")
+    assert um["p_sim"] == pytest.approx((5 + 1) / (5 + 0 + 2))
+    # o 3, do PL, não tem 20 votos em comum com ninguém: vale a regra 6
+    tres = linha(saida, 8, 3)
+    assert (tres["regra_que_valeu"], tres["grupo"]) == (6, "Não") and tres["p_sim"] == linha(saida, 6, 3)["p_sim"]
+    # se o PL orienta Não na 100-9, a afinidade é -1, que o treino só viu junto de orientação Sim
+    # (na 100-1): grupo novo, e a descida passa pela 6 e segue até a 2, a primeira que responde
+    t = tabelas["orientacoes"]
+    t.loc[t["id_votacao"] == "100-9", "orientacao"] = "Não"
+    saida = rodar(tabelas)
+    um = linha(saida, 8, 1)
+    assert (um["regra_que_valeu"], um["grupo"]) == (2, "90-100%") and um["p_sim"] == linha(saida, 6, 1)["p_sim"]
 
 
 @pytest.mark.parametrize("horizonte", tempo.HORIZONTES)
@@ -280,10 +333,13 @@ def test_recusa_pedido_sem_a_escada_inteira_ou_fora_do_horizonte(tabelas):
     base = tempo.Base(tabelas)
     with pytest.raises(ValueError, match="descida"):
         rodada.rodar(base, RODADA, "H3", [r for r in regras.REGRAS if r.numero in (1, 5, 6)])
-    for horizonte, numeros in (("H1", (1, 2, 7)), ("H2", (1, 2, 3, 7)), ("H3", (1, 2, 3, 5, 7)), ("H3", (1, 1, 2)), ("H3", (2, 3)), ("H3", ())):
+    for horizonte, numeros in (("H1", (1, 2, 7)), ("H2", (1, 2, 3, 7)), ("H3", (1, 2, 3, 5, 7)), ("H3", (1, 2, 3, 4, 5, 8)), ("H3", (1, 1, 2)), ("H3", (2, 3)), ("H3", ())):
         with pytest.raises(ValueError, match="descida"):
             rodada.rodar(base, RODADA, horizonte, [regras.REGRAS[n - 1] for n in numeros])
     assert not rodada.rodar(base, RODADA, "H3", [regras.REGRAS[n - 1] for n in (1, 2, 3, 4, 7)]).empty  # a 7 não precisa da 5 e da 6
+    assert not rodada.rodar(base, RODADA, "H3", [regras.REGRAS[n - 1] for n in (1, 2, 3, 4, 5, 6, 8)]).empty  # nem a 8 precisa da 7
+    with pytest.raises(ValueError, match=r"não existe em H2: \[8\]"):
+        rodada.rodar(base, RODADA, "H2", [regras.REGRAS[n - 1] for n in (1, 2, 3, 4, 8)])
     with pytest.raises(ValueError, match="não existe em H1"):
         rodada.rodar(base, RODADA, "H1", regras.REGRAS)
     with pytest.raises(ValueError, match="treino"):
