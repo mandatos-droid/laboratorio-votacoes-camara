@@ -323,13 +323,15 @@ def test_orientacao_da_propria_votacao(tabelas):
     assert set(H3("orientacao_do_governo", "100-2").values()) == {"nenhuma"}
 
 
-@pytest.mark.parametrize("valor, esperada, via, peso", [("Liberado", "Liberado", "partido", 0.25), ("Obstrução", "Obstrução", "partido", 0.25), (None, "nenhuma", "nenhuma", 0.25), ("Sim", "Sim", "partido", 0.25)])
-def test_orientacao_que_nao_e_sim_nem_nao(tabelas, valor, esperada, via, peso):
+@pytest.mark.parametrize("valor, esperada, via, peso_sim", [("Liberado", "Liberado", "partido", 0.5), ("Obstrução", "Obstrução", "partido", 0.5), (None, "nenhuma", "nenhuma", 0.5), ("Sim", "Sim", "partido", 0.75)])
+def test_orientacao_que_nao_e_sim_nem_nao(tabelas, valor, esperada, via, peso_sim):
     t = tabelas["orientacao_por_partido"]
     t.loc[(t["id_votacao"] == "100-1") & (t["partido"] == "PL"), "orientacao"] = valor
     assert coluna(tabelas, "orientacao_do_partido", horizonte="H3")[3] == esperada
     assert coluna(tabelas, "origem_da_orientacao", horizonte="H3")[3] == via
-    assert set(coluna(tabelas, "peso_nao", horizonte="H3").values()) == {peso}
+    # o PL (deputado 3) sai do Não; só entra no Sim quando orienta Sim
+    assert set(coluna(tabelas, "peso_sim", horizonte="H3").values()) == {peso_sim}
+    assert set(coluna(tabelas, "peso_nao", horizonte="H3").values()) == {0.25}
 
 
 def test_oposicao_e_na_falta_dela_minoria(tabelas):

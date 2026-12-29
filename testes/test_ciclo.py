@@ -210,6 +210,14 @@ def test_o_proprio_voto_nao_muda_a_probabilidade_que_as_regras_lhe_dao(mundo, mo
     assert list(x.columns) == [f"regra-{n}" for n in range(1, 8)] and len(x) == 35 * 3
 
 
+def test_o_desfecho_da_regressao_e_um_onde_o_voto_e_sim(mundo, monkeypatch):
+    _, y = entrada_do_ajuste(mundo.base, monkeypatch)
+    ids = rodada.votacoes_do_periodo(mundo.base, ciclo.partir_treino(mundo.base, RODADAS[0]).teste)
+    votos = mundo.tabelas["votos"]
+    da_metade = votos[votos["id_votacao"].isin(ids) & votos["voto"].isin(previsao.VOTOS_DO_ALVO)].sort_values(["id_votacao", "id_deputado"])
+    assert list(y) == list((da_metade["voto"] == "Sim").astype(int))
+
+
 def test_o_desfecho_do_teste_nao_entra_no_ajuste(mundo):
     r, h = RODADAS[0], "H3"
     outra = trocar_votos(mundo.tabelas, set(rodada.votacoes_do_periodo(mundo.base, r.teste)))
@@ -229,6 +237,20 @@ def test_arvores_ajustam_so_com_sim_e_nao_do_treino(mundo):
     votos.loc[(votos["id_votacao"] == "v-010") & (votos["id_deputado"] == 1), ["voto", "escolha"]] = ["Obstrução", None]
     _, ajuste = ciclo.ajustar_arvores(tempo.Base({**mundo.tabelas, "votos": votos}), RODADAS[0], "H1", mundo.variaveis["H1"])
     assert (ajuste["votacoes"], ajuste["votos"]) == (70, 70 * 3 - 1)
+
+
+def test_o_modelo_das_arvores_aprende_o_sim_como_sim(mundo):
+    # uma variável entrega o voto: 1 onde é Sim, 0 no resto. A previsão do teste tem de ir
+    # para o mesmo lado; com o desfecho invertido no ajuste, iria para o outro.
+    t = mundo.variaveis["H1"]
+    votos = mundo.tabelas["votos"]
+    sim = set(votos.loc[votos["voto"] == "Sim", ["id_votacao", "id_deputado"]].itertuples(index=False, name=None))
+    sinal = t.assign(dep_taxa_sim=[float(linha in sim) for linha in zip(t["id_votacao"], t["id_deputado"])])
+    mundo.rodar(rodadas=RODADAS[:1], horizontes=["H1"], ler_variaveis=lambda captura, h: sinal)
+    previsoes = rodada.ler(CAPTURA, 1, "H1", "modelo-arvores", mundo.pasta)
+    p_sim, p_nao = (previsoes.loc[previsoes["voto"] == voto, "p_sim"] for voto in ("Sim", "Não"))
+    assert len(p_sim) and len(p_nao)
+    assert p_sim.min() > 0.9 and p_nao.max() < 0.1
 
 
 def test_as_linhas_entram_no_ajuste_sempre_na_mesma_ordem(mundo, monkeypatch):
@@ -285,6 +307,14 @@ def test_regras_com_linhas_diferentes_sao_recusadas(mundo):
     pd.read_parquet(arquivo).iloc[1:].to_parquet(arquivo, index=False)
     with pytest.raises(ValueError, match="mesmas linhas"):
         mundo.rodar(horizontes=["H1"])
+
+
+def test_regras_de_outras_votacoes_de_teste_sao_recusadas(mundo):
+    # as previsões em disco vão até 24/08 e a rodada pedida, até 23/08: as regras concordam
+    # entre si e com o relatório, e só a conferência das votações acusa
+    curta = previsao.Rodada(1, RODADAS[0].treino, ("2023-08-10", "2023-08-23"))
+    with pytest.raises(ValueError, match="não são das votações de teste"):
+        mundo.rodar(rodadas=(curta,), horizontes=["H1"])
 
 
 # --- referência --------------------------------------------------------------------------
