@@ -61,5 +61,6 @@ make capturar
 | `lab/contrato_dos_modelos.py`  | Contrato da etapa de modelos: variáveis por horizonte, modelo, ciclo |
 | `lab/variaveis.py`             | As variáveis de cada votação e deputado, calculadas só pela visão  |
 | `lab/modelos.py`, `lab/ciclo.py` | Candidatos de cada ciclo e o programa que ajusta, prevê e compara (`make ciclo`) |
+| `lab/prova.py`                 | O programa da prova lacrada (`make prova`, uma única vez) e o ensaio dele no desenvolvimento |
 
 Código, documentos e mensagens de commit em português.

@@ -75,7 +75,7 @@ def _prever(base: Base, r: Rodada, horizonte: str, das_regras: dict[str, pd.Data
     nome, regra_1 = MODELO_POR_HORIZONTE[horizonte], das_regras["regra-1"]
     if nome == modelos.ModeloRegras.nome:
         modelo, ajuste = ciclo.ajustar_regras(base, r, horizonte)
-        entrada = pd.DataFrame({regra: tabela["p_sim"] for regra, tabela in das_regras.items()})
+        entrada = pd.DataFrame({regra: tabela["p_sim"] for regra, tabela in das_regras.items() if regra in ciclo.ENTRADAS_DO_MODELO_REGRAS})
     else:
         tabela = ciclo.conferir_variaveis(variaveis.construir(base, horizonte), horizonte)
         modelo, ajuste = ciclo.ajustar_arvores(base, r, horizonte, tabela)

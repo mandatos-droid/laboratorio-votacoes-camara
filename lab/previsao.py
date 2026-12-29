@@ -40,7 +40,8 @@ RODADAS = (
     Rodada(2, ("2019-01-01", "2022-12-31"), ("2023-01-01", "2024-12-31")),
 )
 # A rodada da prova (treino 2019-2024, teste 2025-2026) não é definida aqui de propósito:
-# ela só existe dentro de `lab.lacre`, depois de `docs/abertura-da-prova.md`.
+# ela só existe em `lab/prova.py`, que só a roda depois de `lab.lacre` conferir o registro
+# de abertura (`docs/abertura-da-prova.md`).
 
 # ---------------------------------------------------------------------------------------
 # Previsão
