@@ -219,9 +219,17 @@ def main() -> None:
             destino = (prova.ensaiar if args.ensaio else prova.abrir)(captura_padrao())
         except lacre.ProvaLacrada as erro:
             raise SystemExit(f"prova recusada: {erro}")
-        for horizonte, veredito in json.loads(destino.read_text(encoding="utf-8"))["vereditos"].items():
+        saida = json.loads(destino.read_text(encoding="utf-8"))
+        for horizonte, veredito in saida["vereditos"].items():
             print(f"{horizonte}: {prova.MODELO_POR_HORIZONTE[horizonte]} {veredito}")
+        conferencia = saida.get("conferencia_do_desenvolvimento", {})
+        if conferencia.get("erro"):
+            print(f"aviso: a conferência com o desenvolvimento falhou e não foi feita: {conferencia['erro']}")
+        elif conferencia.get("atinge_o_que_o_metodo_le"):
+            print("aviso: há diferença para o desenvolvimento gravado em algo que o método lê; ver conferencia_do_desenvolvimento")
         print(f"{'ensaio' if args.ensaio else 'prova'}: medidas em {destino}")
+        if not args.ensaio:
+            print(f"ponha {destino} em commit e faça `git push`: a marca de abertura já está em commit, mas só nesta máquina")
     elif args.comando == "base":
         base(args.captura or captura_padrao())
     elif args.comando == "capturar":

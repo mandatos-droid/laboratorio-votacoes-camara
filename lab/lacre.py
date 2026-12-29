@@ -14,6 +14,7 @@ construção da base que tente.
 """
 from __future__ import annotations
 
+import json
 import re
 import subprocess
 from pathlib import Path
@@ -23,6 +24,7 @@ import pandas as pd
 from . import canonico, contratos, fontes
 
 REGISTRO_DE_ABERTURA = "docs/abertura-da-prova.md"
+MARCA_DE_ABERTURA = "relatorios/prova-aberta.json"  # escrita e posta em commit por `lab/prova.py`, antes da leitura
 CODIGO_DO_METODO = "lab"
 # O que pode mudar entre o congelamento e a abertura sem ser mudança de método.
 FORA_DO_METODO = (REGISTRO_DE_ABERTURA, "docs", "relatorios", "registro", "manifestos", "README.md")
@@ -66,7 +68,11 @@ def commit_congelado(raiz: Path = Path(".")) -> str:
         raise ProvaLacrada(f"{REGISTRO_DE_ABERTURA} não está versionado no Git")
     if _git(raiz, "status", "--porcelain", "--", REGISTRO_DE_ABERTURA).stdout.strip():
         raise ProvaLacrada(f"{REGISTRO_DE_ABERTURA} tem alteração que ainda não foi para um commit")
-    historico = _git(raiz, "log", "--format=%H", "--", REGISTRO_DE_ABERTURA).stdout.split()
+    # O `git log` de um arquivo esconde o ramo que uma mescla descartou; `--full-history` o mostra. As
+    # mesclas em si ficam fora da segunda busca, porque trazer o registro de um ramo não é reescrevê-lo;
+    # a que altera o registro ao mesclar aparece na primeira.
+    buscas = ((), ("--full-history", "--no-merges"))
+    historico = {c for opcoes in buscas for c in _git(raiz, "log", *opcoes, "--format=%H", "--", REGISTRO_DE_ABERTURA).stdout.split()}
     if len(historico) != 1:
         raise ProvaLacrada(f"{REGISTRO_DE_ABERTURA} foi alterado depois de criado ({len(historico)} commits): a prova só abre uma vez")
     achado = re.search(r"commit do método congelado:\s*`?([0-9a-f]{40})`?", registro.read_text(encoding="utf-8"))
@@ -96,8 +102,14 @@ def abrir_prova(pasta_bruta: Path, raiz: Path = Path(".")) -> dict[str, pd.DataF
     `fontes.definir_captura` com a captura da pasta (`canonico.construir`
     confere). Nada de 2027 em diante nem da legislatura 58 é lido: a prova é a
     mesma em qualquer captura, salvo correção da própria fonte.
+
+    Exige também que a marca de abertura já esteja no commit atual, com o mesmo
+    commit congelado: ninguém lê o período lacrado sem que isso fique no Git.
     """
-    commit_congelado(raiz)
+    commit = commit_congelado(raiz)
+    marca = _git(Path(raiz), "show", f"HEAD:{MARCA_DE_ABERTURA}")
+    if marca.returncode != 0 or json.loads(marca.stdout)["commit_congelado"] != commit:
+        raise ProvaLacrada(f"a abertura não está anotada em commit ({MARCA_DE_ABERTURA}): a prova se abre por `make prova`")
     return canonico.construir(Path(pasta_bruta), incluir_prova=True)
 
 

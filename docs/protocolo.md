@@ -1,6 +1,6 @@
 # Protocolo do experimento
 
-**Versão 1.7 — 29/12/2026.** A 1.7 acrescenta a regra 8, uma régua mais dura para H3, depois de visto o resultado do ciclo 1 (seção 6.4). A 1.6 define o que é um ciclo de modelagem e o que conta como ganho (seção 6.3), antes de qualquer modelo. A 1.5 acrescenta a regra 7, uma régua mais dura para H1 e H2, depois de vistas as medidas das seis regras no desenvolvimento (seção 6.2). A 1.4 define como cada regra simples separa os votos em grupos (seção 6.1), antes de qualquer medida. A 1.3 incorpora as correções da segunda e da terceira revisão independente; todas apertam o que a previsão pode ver.
+**Versão 1.8 — 29/12/2026.** A 1.8 registra mais uma leitura estrutural do período lacrado, feita na preparação da abertura (seção 5); não muda regra nem medida. A 1.7 acrescenta a regra 8, uma régua mais dura para H3, depois de visto o resultado do ciclo 1 (seção 6.4). A 1.6 define o que é um ciclo de modelagem e o que conta como ganho (seção 6.3), antes de qualquer modelo. A 1.5 acrescenta a regra 7, uma régua mais dura para H1 e H2, depois de vistas as medidas das seis regras no desenvolvimento (seção 6.2). A 1.4 define como cada regra simples separa os votos em grupos (seção 6.1), antes de qualquer medida. A 1.3 incorpora as correções da segunda e da terceira revisão independente; todas apertam o que a previsão pode ver.
 
 Versões anteriores: A versão 1.0 foi aprovada no Portão 1. A 1.1 incorporou as correções da revisão independente da base. A 1.2 eleva de 1% para 3% o limite da parada 1, por decisão do responsável, depois de a medida dar 1,52%. É a única mudança que afrouxa um critério, e é de qualidade da base, não de sucesso da previsão. A partir daqui, mudança no protocolo é registrada na seção 11 e em `docs/decisoes.md`, com data e motivo. Nenhuma mudança é feita depois de aberta a prova.
 
@@ -69,6 +69,7 @@ O modo estrito (só o que o sistema já tinha capturado) é impossível para o p
   - Na sondagem inicial: contagens, taxa de Sim e acerto das regras de orientação por ano. Esses números saíram do README.
   - Na etapa de base: só estrutura. Nomes de colunas, contagens, chaves, reconciliação de placar, horários, cobertura de campos, nomes das bancadas, origem da orientação e tamanho do universo em exercício.
   - Na busca por uma segunda fonte de votos: um agente viu na tela, em respostas de um serviço da Câmara que devolve todas as votações de uma proposição, a data, a hora e o título de 10 votações de setembro de 2025 e o resumo de uma votação de 16/07/2025, com o placar. Não viu voto individual. O filtro que descarta 2025 em diante antes de qualquer leitura foi criado em seguida.
+  - Na preparação da abertura (29/12/2026): contagem de linhas de orientação e de linhas com o campo vazio, por ano, tipo e nome de bancada. Motivo: em 2025, 60,5% dos votos ficam sem orientação do partido, contra 1,8% a 6,8% por ano em 2019–2024, e era preciso saber se o vazio vinha da fonte ou da base. Vem da fonte: as linhas dos blocos existem e chegam sem valor (535 de 761 em 2025; 59 de 1.138 em 2023–2024). Nenhum valor de orientação e nenhum voto foram lidos.
   - Nenhuma regra simples e nenhum modelo foram ajustados ou medidos nele.
 
 ## 6. Regras simples a vencer
@@ -234,6 +235,7 @@ O grupo de cada deputado é a combinação de:
 | 1.2    | 28/12/2026 | Objeto da votação identificado só com registros anteriores ao voto passa a existir como entrada (seção 3) | Lacuna 1 do roteiro, D-035      |
 | 1.2    | 28/12/2026 | Votos, orientações e horário de abertura corrigidos pelas páginas de votação do portal, por regra igual dos dois lados do lacre (seções 3 e 8) | Segunda fonte, D-037 a D-039    |
 | 1.7    | 29/12/2026 | Regra 8, "orientação e afinidade", como régua adicional de H3 (seção 6.4). Mudança feita depois de ver o resultado do ciclo 1; só endurece a régua | Revisão do ciclo 1; aprovação do responsável, D-072 |
+| 1.8    | 29/12/2026 | Registro de mais uma leitura estrutural do período lacrado: linhas de orientação vazias por bancada (seção 5) | Revisão do programa da prova, achado 8; D-075 |
 | 1.6    | 29/12/2026 | Ciclo de modelagem e ganho de um ciclo (seção 6.3) | Início da etapa de modelos, D-069 |
 | 1.5    | 29/12/2026 | Regra 7, "lado do Governo", como régua adicional (seção 6.2). Mudança feita depois de ver resultados do desenvolvimento; só endurece a régua | Revisão da medição das regras; aprovação do responsável, D-065 |
 | 1.4    | 28/12/2026 | Grupos de cada regra simples, com as leituras de borda (seção 6.1) | Aprovação do responsável, D-064 |

@@ -8,11 +8,19 @@ tabelas: a prova usa `lacre.abrir_prova`; o ensaio lê as tabelas de desenvolvim
 disco, treina em 2019-2022 e testa em 2023-2024, e pode ser repetido à vontade. É ele que
 mostra que o programa chega ao fim antes de a prova ser gasta.
 
-Ordem da abertura: conferir o que pode ser conferido sem abrir nada; gravar
-`relatorios/prova-aberta.json`; só então ler o período lacrado. Daí em diante a prova conta
-como aberta, mesmo que o programa falhe. Se falhar antes de gravar o resultado, o mesmo
-comando pode ser repetido, com o mesmo commit congelado: a conta é a mesma, e cada
-tentativa fica anotada. Com `relatorios/prova.json` gravado, não há como repetir.
+Ordem da abertura: conferir o que pode ser conferido sem abrir nada, inclusive os arquivos
+brutos contra o manifesto e as bibliotecas contra `requirements.txt`; gravar a marca,
+`relatorios/prova-aberta.json`, e pô-la em um commit só dela; só então ler o período
+lacrado. Daí em diante a prova conta como aberta, mesmo que o programa falhe. Se falhar
+antes de gravar o resultado, o mesmo comando pode ser repetido, com o mesmo commit
+congelado, os mesmos dados e as mesmas versões: a conta é a mesma, e cada tentativa fica
+anotada. Com `relatorios/prova.json` gravado, não há como repetir.
+
+A marca é procurada no disco e em todo o histórico que o repositório conhece: ramos locais e
+remotos, etiquetas e o diário de referências (`reflog`). Apagar o arquivo ou trocar de ramo
+não a esconde. É proteção contra descuido, não contra má-fé: quem controla a máquina pode
+apagar o histórico ou escrever outro programa. O que protege fora dela é o `git push`, que
+este programa não faz.
 
 O ajuste, a partição do treino e a forma das previsões são os de `lab/ciclo.py`; as regras,
 os de `lab/placar_das_regras.py`; as medidas e o veredito, os de `lab/medidas.py`. Aqui não
@@ -23,6 +31,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import platform
 import re
 import subprocess
@@ -34,7 +43,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from . import canonico, ciclo, contratos, fontes, lacre, medidas, modelos, placar_das_regras, registro, rodada, variaveis
+from . import canonico, ciclo, coleta, contratos, fontes, lacre, medidas, modelos, placar_das_regras, registro, rodada, variaveis
 from . import legislativo, objetos  # noqa: F401  (ao serem importados, registram os contratos das tabelas deles)
 from .previsao import PASTA_DAS_PREVISOES, RODADAS, Rodada
 from .tempo import HORIZONTES, Base
@@ -57,7 +66,8 @@ MODELO_POR_HORIZONTE = {
 
 RESULTADO = "relatorios/prova.json"
 RESULTADO_DO_ENSAIO = "relatorios/prova-ensaio.json"
-ABERTURA = "relatorios/prova-aberta.json"
+ABERTURA = lacre.MARCA_DE_ABERTURA
+MANIFESTOS = "manifestos"
 DEPENDENCIAS = Path(__file__).parents[1] / "requirements.txt"
 
 
@@ -112,17 +122,40 @@ def rodar_horizonte(base: Base, r: Rodada, horizonte: str) -> tuple[dict, dict[s
 # ---------------------------------------------------------------------------------------
 
 
-def conferir_desenvolvimento(tabelas: dict[str, pd.DataFrame], gravadas: dict[str, pd.DataFrame]) -> dict:
-    """Quantas unidades de até 2024 diferem entre as tabelas em uso e o desenvolvimento gravado.
+# O que regras, variáveis e modelos leem de cada tabela, pela `Base`. Tabela ausente daqui não é
+# lida. `test_prova.py` adultera todo o resto e confere que nenhuma previsão muda.
+LIDO_PELO_METODO = {
+    "votacoes": ("id_votacao", "data", "ano", "aberta_em", "ordem_no_dia", "id_proposicao", "tipo_proposicao"),
+    "resultados": ("id_votacao", "publico_em", "elegivel"),
+    "votos": ("id_votacao", "id_deputado", "publico_em", "voto", "escolha", "partido"),
+    "orientacoes": ("id_votacao", "bancada_bruta", "data", "publico_em", "tipo_bancada", "orientacao"),
+    "orientacao_por_partido": ("id_votacao", "partido", "publico_em", "orientacao", "via"),
+    "eventos_de_mandato": ("id_deputado", "quando", "publico_em", "legislatura", "situacao", "partido"),
+    "autores_de_proposicao": ("id_proposicao", "publico_em", "primeiro_signatario", "tipo_autor", "partido"),
+    "objeto_previo": ("id_votacao", "publico_em", "evidencia_em", "grupo_do_objeto"),
+}
 
-    Diferença não é erro (decisão D-053): a construção que lê 2025-2026 pode mudar linha
-    antiga, como a autoria de uma proposição. É dado do relatório.
+
+def _so_o_lido(tabelas: dict[str, pd.DataFrame], votadas: set) -> dict[str, pd.DataFrame]:
+    """As mesmas tabelas, só com as linhas e as colunas que o método lê.
+
+    De autoria, só o primeiro signatário das proposições `votadas`. Dos eventos de mandato, a
+    `sequencia` só serve para ordenar os do mesmo instante: entra a posição, não o número.
     """
-    ate_2024, _, _ = canonico.separar(tabelas)
-    em_uso, no_disco = (registro.impressoes(t)[["tabela", "unidade", "impressao"]] for t in (ate_2024, gravadas))
-    juntas = em_uso.merge(no_disco, on=["tabela", "unidade"], how="outer", suffixes=("_em_uso", "_no_disco"), indicator="lado")
+    saida = {nome: tabelas[nome][list(colunas)] for nome, colunas in LIDO_PELO_METODO.items()}
+    autores = saida["autores_de_proposicao"]
+    saida["autores_de_proposicao"] = autores[autores["primeiro_signatario"].astype(bool) & autores["id_proposicao"].isin(votadas)]
+    posicao = tabelas["eventos_de_mandato"].sort_values("sequencia").groupby(["id_deputado", "quando"]).cumcount()
+    saida["eventos_de_mandato"] = saida["eventos_de_mandato"].assign(posicao_no_instante=posicao)  # casa pelo índice
+    return saida
+
+
+def _diferencas(em_uso: dict[str, pd.DataFrame], gravadas: dict[str, pd.DataFrame]) -> dict[str, dict]:
+    """Por tabela, quantas unidades do livro de capturas diferem entre as duas bases."""
+    lados = (registro.impressoes(t)[["tabela", "unidade", "impressao"]] for t in (em_uso, gravadas))
+    juntas = next(lados).merge(next(lados), on=["tabela", "unidade"], how="outer", suffixes=("_em_uso", "_no_disco"), indicator="lado")
     saida = {}
-    for nome in sorted({*tabelas, *gravadas}):
+    for nome in sorted({*em_uso, *gravadas}):
         da_tabela = juntas[juntas["tabela"] == nome]
         nas_duas = da_tabela[da_tabela["lado"] == "both"]
         conta = {
@@ -131,12 +164,57 @@ def conferir_desenvolvimento(tabelas: dict[str, pd.DataFrame], gravadas: dict[st
             "com_conteudo_diferente": int((nas_duas["impressao_em_uso"] != nas_duas["impressao_no_disco"]).sum()),
         }
         saida[nome] = {"unidades": len(da_tabela), "diferem": sum(conta.values()), **conta}
-    return {"por_tabela": saida, "unidades_que_diferem": sum(t["diferem"] for t in saida.values())}
+    return saida
+
+
+def conferir_desenvolvimento(tabelas: dict[str, pd.DataFrame], gravadas: dict[str, pd.DataFrame]) -> dict:
+    """Quantas unidades de até 2024 diferem entre as tabelas em uso e o desenvolvimento gravado.
+
+    Diferença não é erro (decisão D-053): a construção que lê 2025-2026 pode mudar linha
+    antiga, como a autoria de uma proposição. É dado do relatório. `no_que_o_metodo_le` refaz a
+    conta só com as linhas e as colunas de `LIDO_PELO_METODO`: é ela que diz se a diferença pode
+    mudar alguma previsão. No ensaio as duas bases são a mesma, e o zero não prova nada.
+    """
+    ate_2024, _, _ = canonico.separar(tabelas)
+    por_tabela = _diferencas(ate_2024, gravadas)
+    votadas = {*tabelas["votacoes"]["id_proposicao"].dropna(), *gravadas["votacoes"]["id_proposicao"].dropna()}
+    do_metodo = _diferencas(_so_o_lido(ate_2024, votadas), _so_o_lido(gravadas, votadas))
+    return {
+        "por_tabela": por_tabela,
+        "unidades_que_diferem": sum(t["diferem"] for t in por_tabela.values()),
+        "no_que_o_metodo_le": {"por_tabela": do_metodo, "unidades_que_diferem": sum(t["diferem"] for t in do_metodo.values())},
+        "atinge_o_que_o_metodo_le": any(t["diferem"] for t in do_metodo.values()),
+        "erro": None,
+    }
+
+
+def _conferir_sem_parar(tabelas: dict[str, pd.DataFrame], gravadas: dict[str, pd.DataFrame]) -> dict:
+    """A conferência só informa: um erro dentro dela vai para o relatório e não derruba a prova já aberta."""
+    try:
+        return conferir_desenvolvimento(tabelas, gravadas)
+    except Exception as erro:
+        return {"atinge_o_que_o_metodo_le": None, "erro": f"{type(erro).__name__}: {erro}"}
 
 
 # ---------------------------------------------------------------------------------------
 # Percurso único: prova e ensaio
 # ---------------------------------------------------------------------------------------
+
+
+def _gravar(saida: dict, destino: Path) -> Path:
+    """Grava ao lado e troca o nome no fim: `destino` ou não existe, ou está inteiro."""
+    conteudo = json.dumps(saida, ensure_ascii=False, indent=1, sort_keys=True) + "\n"
+    destino.parent.mkdir(parents=True, exist_ok=True)
+    parcial = destino.with_name(destino.name + ".parcial")
+    try:
+        with open(parcial, "w", encoding="utf-8") as arquivo:
+            arquivo.write(conteudo)
+            arquivo.flush()
+            os.fsync(arquivo.fileno())
+        os.replace(parcial, destino)
+    finally:
+        parcial.unlink(missing_ok=True)
+    return destino
 
 
 def _gravar_previsoes(por_metodo: dict[str, pd.DataFrame], pasta: Path) -> None:
@@ -152,16 +230,21 @@ def executar(
     pasta_das_previsoes: Path,
     horizontes: Sequence[str] = HORIZONTES,
 ) -> dict:
-    """O caminho inteiro sobre as tabelas que `origem` entrega. A prova e o ensaio passam por aqui."""
+    """O caminho inteiro sobre as tabelas que `origem` entrega. A prova e o ensaio passam por aqui.
+
+    As previsões, que trazem o voto, só vão para o disco depois de todos os horizontes
+    terminarem: uma falha em H3 não deixa H1 e H2 à vista, sem medida publicada.
+    """
     tabelas = origem()
-    conferencia = conferir_desenvolvimento(tabelas, gravadas)
+    conferencia = _conferir_sem_parar(tabelas, gravadas)
     base = Base(tabelas)
     del tabelas
     saida: dict = {"conferencia_do_desenvolvimento": conferencia, "horizontes": {}, "ln2": round(ciclo.LN_2, medidas.CASAS)}
+    previsoes = {}
     for horizonte in horizontes:
-        saida["horizontes"][horizonte], por_metodo = rodar_horizonte(base, r, horizonte)
+        saida["horizontes"][horizonte], previsoes[horizonte] = rodar_horizonte(base, r, horizonte)
+    for horizonte, por_metodo in previsoes.items():
         _gravar_previsoes(por_metodo, pasta_das_previsoes / horizonte)
-        del por_metodo
     saida["vereditos"] = {horizonte: medido["veredito"] for horizonte, medido in saida["horizontes"].items()}
     return saida
 
@@ -201,6 +284,34 @@ def _procedencia(captura: str, raiz: Path) -> dict:
     }
 
 
+def _conferir_dados(captura: str, commit: str, raiz: Path) -> str:
+    """Recusa se os arquivos brutos não forem os do manifesto do commit congelado. Devolve o hash do manifesto.
+
+    Compara o hash de cada arquivo inteiro, como `make base`. Não interpreta conteúdo nenhum.
+    """
+    manifesto, bruto = Path(MANIFESTOS) / f"captura-{captura}.json", raiz / "dados/bruto" / captura
+    if not bruto.is_dir():
+        raise FileNotFoundError(f"sem arquivos brutos em {bruto}: rode `make base` antes")
+    versionado = subprocess.run(["git", "show", f"{commit}:{manifesto.as_posix()}"], cwd=raiz, capture_output=True)
+    if versionado.returncode != 0 or not (raiz / manifesto).exists() or (raiz / manifesto).read_bytes() != versionado.stdout:
+        raise lacre.ProvaLacrada(f"{manifesto} não é o do commit congelado {commit[:10]}")
+    registrados = json.loads(versionado.stdout)["arquivos"]
+    a_mais = {a.name for a in bruto.iterdir() if a.is_file()} - set(registrados)
+    diferem = sorted({*coleta.comparar_com_manifesto(raiz / manifesto, bruto), *a_mais})
+    if diferem:
+        raise lacre.ProvaLacrada(f"{len(diferem)} arquivo(s) de {bruto} não conferem com {manifesto}: {', '.join(diferem[:5])}")
+    return hashlib.sha256(versionado.stdout).hexdigest()
+
+
+def _conferir_versoes() -> dict:
+    """Recusa se alguma biblioteca instalada não for a de `requirements.txt`."""
+    pedidas, em_uso = dict(re.findall(r"^([\w.-]+)==(\S+)", DEPENDENCIAS.read_text(encoding="utf-8"), re.MULTILINE)), versoes()
+    diferem = [f"{nome} {em_uso['dependencias'][nome]} em vez de {versao}" for nome, versao in pedidas.items() if em_uso["dependencias"][nome] != versao]
+    if diferem:
+        raise lacre.ProvaLacrada(f"bibliotecas diferentes das de {DEPENDENCIAS.name}: {', '.join(diferem[:5])}")
+    return em_uso
+
+
 def _tempo(inicio: datetime, relogio: float) -> dict:
     return {"inicio": inicio.isoformat(timespec="seconds"), "segundos": round(time.monotonic() - relogio, 1)}
 
@@ -222,42 +333,108 @@ def ensaiar(captura: str, raiz: Path | str = ".") -> Path:
         raise lacre.ProvaLacrada("há votação de fora do desenvolvimento nas tabelas do ensaio")
     saida = executar(RODADA_DO_ENSAIO, lambda: gravadas, gravadas, raiz / PASTA_DAS_PREVISOES / captura / "prova-ensaio")
     saida = {**procedencia, "modo": "ensaio", "abertura": None, "execucao": _tempo(inicio, relogio), **saida}
-    return placar_das_regras.gravar(saida, raiz / RESULTADO_DO_ENSAIO)
+    return _gravar(saida, raiz / RESULTADO_DO_ENSAIO)
 
 
-def _anotar_abertura(captura: str, commit: str, raiz: Path, inicio: datetime) -> dict:
-    """Grava `relatorios/prova-aberta.json`. Repetição depois de falha acrescenta uma tentativa e não apaga a primeira."""
-    arquivo = raiz / ABERTURA
-    abertura = {
-        "captura": captura,
-        "commit_congelado": commit,
-        "registro": lacre.REGISTRO_DE_ABERTURA,
-        "sha256_do_registro": hashlib.sha256((raiz / lacre.REGISTRO_DE_ABERTURA).read_bytes()).hexdigest(),
-    }
-    tentativas = []
-    if arquivo.exists():
-        anterior = json.loads(arquivo.read_text(encoding="utf-8"))
-        tentativas = anterior.pop("tentativas")
-        if anterior != abertura:
-            raise lacre.ProvaLacrada(f"a prova já foi aberta em {tentativas[0]} com outro método, registro ou captura ({ABERTURA})")
-    abertura["tentativas"] = [*tentativas, inicio.isoformat(timespec="seconds")]
-    placar_das_regras.gravar(abertura, arquivo)
+def _commits_com(raiz: Path, arquivo: str) -> list[str]:
+    """Commits que mexeram no arquivo, em tudo que o repositório conhece: ramos, remotos, etiquetas e `reflog`."""
+    if _git(raiz, "rev-parse", "--is-shallow-repository").strip() != "false":
+        raise lacre.ProvaLacrada("o histórico do Git está incompleto e pode esconder uma abertura anterior: rode `git fetch --unshallow`")
+    busca = lacre._git(raiz, "log", "--all", "--reflog", "--full-history", "--format=%H", "--", arquivo)
+    if busca.returncode != 0:
+        raise lacre.ProvaLacrada(f"não consegui ler o histórico do Git: {busca.stderr.strip()}")
+    return busca.stdout.split()
+
+
+def _marcas_conhecidas(raiz: Path) -> list[dict]:
+    """Toda versão da marca de abertura, a do disco e as do histórico."""
+    textos = [(raiz / ABERTURA).read_text(encoding="utf-8")] if (raiz / ABERTURA).exists() else []
+    vistas = (lacre._git(raiz, "show", f"{commit}:{ABERTURA}") for commit in _commits_com(raiz, ABERTURA))
+    textos += [vista.stdout for vista in vistas if vista.returncode == 0]  # falha no commit que apagou o arquivo
+    try:
+        return [json.loads(texto) for texto in textos]
+    except json.JSONDecodeError as erro:
+        raise lacre.ProvaLacrada(f"há uma marca de abertura ilegível em {ABERTURA}: a prova já foi aberta e é preciso ver o que houve") from erro
+
+
+def _versionar_marca(raiz: Path, mensagem: str) -> None:
+    """Põe a marca em um commit só dela, sem levar junto o que mais estiver preparado."""
+    for comando in (("add", "--", ABERTURA), ("commit", "-q", "--only", "-m", mensagem, "--", ABERTURA)):
+        feito = lacre._git(raiz, *comando)
+        if feito.returncode != 0:
+            raise lacre.ProvaLacrada(f"não consegui pôr {ABERTURA} em commit: {(feito.stderr or feito.stdout).strip()}")
+
+
+def _previsoes_no_disco(pasta: Path) -> dict[str, dict[str, str]]:
+    """Por horizonte, os arquivos de previsão que existem e o SHA-256 de cada um."""
+    return {h.name: {a.name: coleta.sha256_do_arquivo(a) for a in sorted(h.iterdir())} for h in sorted(pasta.glob("*")) if h.is_dir()}
+
+
+def _anotar_abertura(identidade: dict, raiz: Path, inicio: datetime, previsoes: Path) -> dict:
+    """Grava a marca de abertura e a põe em commit. Repetição depois de falha acrescenta uma tentativa às anteriores.
+
+    `identidade` é o que não pode mudar entre tentativas. Se o commit falhar, a marca volta a
+    ser a que era: nada foi lido, e a prova não conta como aberta.
+    """
+    arquivo, tentativas = raiz / ABERTURA, []
+    for marca in _marcas_conhecidas(raiz):
+        diferem = sorted(campo for campo in identidade if marca.get(campo) != identidade[campo])
+        if diferem:
+            raise lacre.ProvaLacrada(f"a prova já foi aberta em {marca['tentativas'][0]['inicio']} com outro método, registro, dado ou ambiente; difere em: {', '.join(diferem)} ({ABERTURA})")
+        # vale a que sabe mais: a do disco pode ter a falha que não chegou a um commit, e a do histórico, mais tentativas
+        tentativas = max(tentativas, marca["tentativas"], key=lambda t: (len(t), sum("falha" in uma for uma in t)))
+    tentativa = {"inicio": inicio.isoformat(timespec="seconds"), "previsoes_que_ja_existiam": _previsoes_no_disco(previsoes)}
+    abertura = {**identidade, "tentativas": [*tentativas, tentativa]}
+    anterior = arquivo.read_bytes() if arquivo.exists() else None
+    try:
+        _gravar(abertura, arquivo)
+        _versionar_marca(raiz, f"Abre a prova lacrada: tentativa {len(abertura['tentativas'])}")
+    except BaseException:
+        lacre._git(raiz, "reset", "-q", "--", ABERTURA)
+        arquivo.unlink(missing_ok=True)
+        if anterior is not None:
+            arquivo.write_bytes(anterior)
+        raise
     return abertura
+
+
+def _anotar_falha(abertura: dict, erro: BaseException, raiz: Path, previsoes: Path) -> None:
+    """Acrescenta à marca o que a tentativa que falhou deixou no disco. Nunca esconde o erro original.
+
+    Só o tipo do erro: a mensagem poderia trazer dado do período lacrado para o repositório público.
+    """
+    abertura["tentativas"][-1]["falha"] = {"erro": type(erro).__name__, "previsoes_no_disco": _previsoes_no_disco(previsoes)}
+    try:
+        _gravar(abertura, raiz / ABERTURA)
+        _versionar_marca(raiz, f"Prova lacrada: a tentativa {len(abertura['tentativas'])} falhou")
+    except (OSError, lacre.ProvaLacrada) as outro:
+        erro.add_note(f"a falha não ficou anotada em commit em {ABERTURA}: {outro}")
 
 
 def abrir(captura: str, raiz: Path | str = ".") -> Path:
     """Abre a prova e grava `relatorios/prova.json`. Só acontece uma vez, e não há como forçar."""
     raiz, inicio, relogio = Path(raiz), _agora(), time.monotonic()
-    if (raiz / RESULTADO).exists() or _git(raiz, "log", "--all", "--format=%H", "--", RESULTADO).strip():
+    if (raiz / RESULTADO).exists() or _commits_com(raiz, RESULTADO):
         raise lacre.ProvaLacrada(f"a prova já foi aberta: {RESULTADO} existe, no disco ou no histórico do Git")
     commit = lacre.commit_congelado(raiz)
     # O que pode falhar sem abrir a prova falha aqui, antes de ela contar como aberta.
-    bruto = raiz / "dados/bruto" / captura
-    if not bruto.is_dir():
-        raise FileNotFoundError(f"sem arquivos brutos em {bruto}: rode `make base` antes")
+    identidade = {
+        "captura": captura,
+        "commit_congelado": commit,
+        "registro": lacre.REGISTRO_DE_ABERTURA,
+        "sha256_do_registro": hashlib.sha256((raiz / lacre.REGISTRO_DE_ABERTURA).read_bytes()).hexdigest(),
+        "sha256_do_manifesto": _conferir_dados(captura, commit, raiz),
+        "versoes": _conferir_versoes(),
+    }
     fontes.definir_captura(captura)
-    procedencia, gravadas = _procedencia(captura, raiz), _desenvolvimento(captura, raiz)
-    abertura = _anotar_abertura(captura, commit, raiz, inicio)
-    saida = executar(RODADA_DA_PROVA, lambda: lacre.abrir_prova(bruto, raiz), gravadas, raiz / PASTA_DAS_PREVISOES / captura / "prova")
-    saida = {**procedencia, "modo": "prova", "abertura": abertura, "execucao": _tempo(inicio, relogio), **saida}
-    return placar_das_regras.gravar(saida, raiz / RESULTADO)
+    gravadas = _desenvolvimento(captura, raiz)
+    bruto, previsoes = raiz / "dados/bruto" / captura, raiz / PASTA_DAS_PREVISOES / captura / "prova"
+    abertura = _anotar_abertura(identidade, raiz, inicio, previsoes)
+    try:
+        procedencia = _procedencia(captura, raiz)  # o commit é o da marca, que vem depois do congelado
+        saida = executar(RODADA_DA_PROVA, lambda: lacre.abrir_prova(bruto, raiz), gravadas, previsoes)
+        saida = {**procedencia, "modo": "prova", "abertura": abertura, "execucao": _tempo(inicio, relogio), **saida}
+        return _gravar(saida, raiz / RESULTADO)
+    except BaseException as erro:
+        _anotar_falha(abertura, erro, raiz, previsoes)
+        raise

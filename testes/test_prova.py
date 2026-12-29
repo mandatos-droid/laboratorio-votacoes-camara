@@ -1,7 +1,7 @@
 """O programa que abre a prova, sobre a base sintética e em repositório temporário.
 
 A abertura de verdade é simulada como em `test_tempo.py`: um repositório Git mínimo, com o
-método em um commit e o registro de abertura em outro. Nada aqui toca a base real.
+método e o manifesto em commit e o registro de abertura em outro. Nada aqui toca a base real.
 """
 
 import hashlib
@@ -17,10 +17,11 @@ import pytest
 from threadpoolctl import threadpool_limits
 
 from conftest import _votacao, _voto
-from lab import canonico, contratos, lacre, medidas, modelos, previsao, prova, regras, rodada, tempo
+from lab import canonico, coleta, contratos, lacre, medidas, modelos, previsao, prova, regras, rodada, tempo
 from test_tempo import _registrar, _repositorio
 
 CAPTURA = "2026-12-28"
+MANIFESTO = f"manifestos/captura-{CAPTURA}.json"
 PARTIDO = {1: "PT", 2: "MDB", 3: "PL"}
 ENSAIO_SINTETICO = previsao.Rodada(2, ("2024-01-01", "2024-04-07"), ("2024-04-08", "2024-12-31"))
 
@@ -59,12 +60,16 @@ def ampliar(bruto: Path) -> None:
 
 
 def montar(bruto: Path, raiz: Path) -> SimpleNamespace:
-    """Repositório com o método em commit, os arquivos brutos e o desenvolvimento gravado. Sem registro de abertura."""
+    """Repositório com o método e o manifesto em commit, os arquivos brutos e o desenvolvimento gravado. Sem registro de abertura."""
     raiz.mkdir()
     (raiz / ".gitignore").write_text("/dados/\n", encoding="utf-8")
     git = _repositorio(raiz)
     pasta = shutil.copytree(bruto, raiz / "dados/bruto" / CAPTURA)
     ampliar(pasta)
+    arquivos = {a.name: {"sha256": coleta.sha256_do_arquivo(a)} for a in pasta.iterdir()}
+    coleta.gravar_manifesto(raiz / MANIFESTO, CAPTURA, arquivos)
+    git("add", "-A")
+    git("commit", "-q", "-m", "manifesto")
     canonico.gravar(canonico.construir(pasta), raiz / "dados/canonico" / CAPTURA / "desenvolvimento")
     return SimpleNamespace(raiz=raiz, git=git, bruto=pasta, congelado=git("rev-parse", "HEAD"))
 
@@ -188,7 +193,7 @@ def test_a_abertura_e_gravada_antes_de_ler_e_antes_de_medir(registrado, monkeypa
         prova.abrir(CAPTURA, registrado.raiz)
     anotado = json.loads((registrado.raiz / prova.ABERTURA).read_text(encoding="utf-8"))
     assert anotado["commit_congelado"] == registrado.congelado and len(anotado["tentativas"]) == 1
-    assert pd.Timestamp(anotado["tentativas"][0]).tzinfo is not None
+    assert pd.Timestamp(anotado["tentativas"][0]["inicio"]).tzinfo is not None
     assert not (registrado.raiz / prova.RESULTADO).exists()
 
 
@@ -208,6 +213,255 @@ def test_repetir_depois_de_falha_guarda_a_primeira_abertura(registrado, monkeypa
         prova.abrir(CAPTURA, registrado.raiz)
 
 
+# --- os dados e as versões são os do congelamento ----------------------------------------
+
+
+def _adulterar(p) -> Path:
+    arquivo = p.bruto / "votacoesVotos-2025.csv"
+    arquivo.write_bytes(arquivo.read_bytes().replace("Não".encode(), b"Sim"))
+    return arquivo
+
+
+def test_arquivo_bruto_diferente_do_manifesto_nao_gasta_a_abertura(registrado, monkeypatch):
+    monkeypatch.setattr(canonico, "construir", parar)
+    original = _adulterar(registrado)
+    with pytest.raises(lacre.ProvaLacrada, match="votacoesVotos-2025.csv"):
+        prova.abrir(CAPTURA, registrado.raiz)
+    assert nada_aconteceu(registrado)
+    original.unlink()  # a falta de um arquivo também conta
+    with pytest.raises(lacre.ProvaLacrada, match="votacoesVotos-2025.csv"):
+        prova.abrir(CAPTURA, registrado.raiz)
+    assert nada_aconteceu(registrado)
+
+
+def test_arquivo_bruto_a_mais_nao_gasta_a_abertura(registrado, monkeypatch):
+    monkeypatch.setattr(canonico, "construir", parar)
+    (registrado.bruto / "votacoes-2027.csv").write_text("id\n", encoding="utf-8")
+    with pytest.raises(lacre.ProvaLacrada, match="votacoes-2027.csv"):
+        prova.abrir(CAPTURA, registrado.raiz)
+    assert nada_aconteceu(registrado)
+
+
+def test_manifesto_refeito_depois_de_congelar_nao_abre(registrado, monkeypatch):
+    # manifesto novo em commit, coerente com o bruto trocado: ainda assim não é o que foi congelado
+    monkeypatch.setattr(canonico, "construir", parar)
+    trocado = _adulterar(registrado)
+    manifesto = registrado.raiz / MANIFESTO
+    conteudo = json.loads(manifesto.read_text(encoding="utf-8"))
+    conteudo["arquivos"][trocado.name]["sha256"] = coleta.sha256_do_arquivo(trocado)
+    manifesto.write_text(json.dumps(conteudo), encoding="utf-8")
+    registrado.git("commit", "-q", "-am", "outro manifesto")
+    with pytest.raises(lacre.ProvaLacrada, match="não é o do commit congelado"):
+        prova.abrir(CAPTURA, registrado.raiz)
+    assert nada_aconteceu(registrado)
+
+
+def test_biblioteca_de_outra_versao_nao_gasta_a_abertura(registrado, monkeypatch):
+    monkeypatch.setattr(canonico, "construir", parar)
+    original = prova.metadata.version
+    monkeypatch.setattr(prova.metadata, "version", lambda nome: "0.0.1" if nome == "scikit-learn" else original(nome))
+    with pytest.raises(lacre.ProvaLacrada, match="scikit-learn 0.0.1 em vez de"):
+        prova.abrir(CAPTURA, registrado.raiz)
+    assert nada_aconteceu(registrado)
+
+
+def test_a_marca_guarda_o_manifesto_e_as_versoes_e_a_repeticao_exige_os_mesmos(registrado, monkeypatch):
+    monkeypatch.setattr(lacre, "abrir_prova", parar)
+    with pytest.raises(Parou):
+        prova.abrir(CAPTURA, registrado.raiz)
+    marca = json.loads((registrado.raiz / prova.ABERTURA).read_text(encoding="utf-8"))
+    assert marca["sha256_do_manifesto"] == hashlib.sha256((registrado.raiz / MANIFESTO).read_bytes()).hexdigest()
+    assert marca["versoes"] == prova.versoes()
+    with monkeypatch.context() as m:  # o Python não está em requirements.txt, mas não pode mudar entre tentativas
+        m.setattr(prova.platform, "python_version", lambda: "3.99.0")
+        with pytest.raises(lacre.ProvaLacrada, match="difere em: versoes"):
+            prova.abrir(CAPTURA, registrado.raiz)
+    with monkeypatch.context() as m:
+        m.setattr(prova, "_conferir_dados", lambda *_: "0" * 64)
+        with pytest.raises(lacre.ProvaLacrada, match="difere em: sha256_do_manifesto"):
+            prova.abrir(CAPTURA, registrado.raiz)
+    assert len(json.loads((registrado.raiz / prova.ABERTURA).read_text(encoding="utf-8"))["tentativas"]) == 1
+
+
+# --- gravação atômica --------------------------------------------------------------------
+
+
+class _DiscoCheio:
+    """Arquivo que aceita metade do que se escreve e falha, como um disco que enche."""
+
+    def __init__(self, arquivo):
+        self._arquivo = arquivo
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *_):
+        self._arquivo.close()
+
+    def write(self, texto):
+        self._arquivo.write(texto[: len(texto) // 2])
+        raise OSError(28, "disco cheio")
+
+
+def _encher_o_disco(monkeypatch, nome: str) -> None:
+    """Falha a escrita de qualquer arquivo cujo nome comece por `nome`, por `open` ou por `Path.write_text`."""
+    import io
+
+    original = io.open
+
+    def abrir(arquivo, modo="r", *resto, **opcoes):
+        aberto = original(arquivo, modo, *resto, **opcoes)
+        return _DiscoCheio(aberto) if "w" in modo and Path(str(arquivo)).name.startswith(nome) else aberto
+
+    monkeypatch.setattr("builtins.open", abrir)
+    monkeypatch.setattr(io, "open", abrir)
+
+
+def test_disco_cheio_ao_gravar_o_resultado_nao_tranca_a_prova(registrado, monkeypatch):
+    monkeypatch.setattr(prova, "executar", lambda *_: {"vereditos": {}})
+    with monkeypatch.context() as m:
+        _encher_o_disco(m, "prova.json")
+        with pytest.raises(OSError, match="disco cheio"):
+            prova.abrir(CAPTURA, registrado.raiz)
+    assert [a.name for a in (registrado.raiz / "relatorios").iterdir()] == ["prova-aberta.json"]
+    saida = json.loads(prova.abrir(CAPTURA, registrado.raiz).read_text(encoding="utf-8"))
+    assert saida["vereditos"] == {} and [t.get("falha", {}).get("erro") for t in saida["abertura"]["tentativas"]] == ["OSError", None]
+
+
+def test_disco_cheio_ao_gravar_a_marca_nao_gasta_a_abertura(registrado, monkeypatch):
+    monkeypatch.setattr(lacre, "abrir_prova", parar)
+    with monkeypatch.context() as m:
+        _encher_o_disco(m, "prova-aberta.json")
+        with pytest.raises(OSError, match="disco cheio"):
+            prova.abrir(CAPTURA, registrado.raiz)
+    assert nada_aconteceu(registrado) and not list((registrado.raiz / "relatorios").iterdir())
+    with pytest.raises(Parou):  # e nada impede a primeira tentativa de verdade
+        prova.abrir(CAPTURA, registrado.raiz)
+
+
+# --- a marca de abertura fica no Git -----------------------------------------------------
+
+
+def _falhar(p, monkeypatch) -> dict:
+    """Abre com a leitura do período lacrado interrompida e devolve a marca que ficou."""
+    with monkeypatch.context() as m:
+        m.setattr(canonico, "construir", parar)
+        with pytest.raises(Parou):
+            prova.abrir(CAPTURA, p.raiz)
+    return json.loads((p.raiz / prova.ABERTURA).read_text(encoding="utf-8"))
+
+
+def test_a_marca_esta_em_commit_proprio_antes_da_leitura(registrado, monkeypatch):
+    visto = {}
+
+    def ler(*_, **__):
+        visto["marca"] = json.loads(registrado.git("show", f"HEAD:{prova.ABERTURA}"))
+        visto["arquivos"] = registrado.git("show", "--name-only", "--format=", "HEAD")
+        raise Parou
+
+    # outro arquivo preparado para commit não vai junto
+    (registrado.raiz / "docs/nota.md").write_text("rascunho\n", encoding="utf-8")
+    registrado.git("add", "docs/nota.md")
+    monkeypatch.setattr(canonico, "construir", ler)
+    with pytest.raises(Parou):
+        prova.abrir(CAPTURA, registrado.raiz)
+    assert visto["arquivos"] == prova.ABERTURA and len(visto["marca"]["tentativas"]) == 1
+    assert registrado.git("diff", "--cached", "--name-only") == "docs/nota.md"
+
+
+def test_apagar_a_marca_nao_apaga_a_tentativa(registrado, monkeypatch):
+    _falhar(registrado, monkeypatch)
+    (registrado.raiz / prova.ABERTURA).unlink()
+    marca = _falhar(registrado, monkeypatch)
+    assert len(marca["tentativas"]) == 2 and marca["tentativas"][0]["falha"]["erro"] == "Parou"
+
+
+@pytest.mark.parametrize("guardada_em", ["ramo", "remoto", "reflog"])
+def test_trocar_de_ramo_com_outro_metodo_nao_reabre(registrado, monkeypatch, guardada_em):
+    git = registrado.git
+    aberto = git("rev-parse", "--abbrev-ref", "HEAD")
+    _falhar(registrado, monkeypatch)
+    com_marca = git("rev-parse", "HEAD")
+    git("checkout", "-q", "-b", "outro", registrado.congelado)
+    assert not (registrado.raiz / prova.ABERTURA).exists()
+    if guardada_em != "ramo":
+        git("branch", "-q", "-D", aberto)
+    if guardada_em == "remoto":
+        git("update-ref", "refs/remotes/origin/aberto", com_marca)
+        git("reflog", "expire", "--expire=now", "--all")
+    (registrado.raiz / "lab/metodo.py").write_text("PARAMETRO = 2\n", encoding="utf-8")
+    git("commit", "-q", "-am", "outro método")
+    (registrado.raiz / "docs").mkdir(exist_ok=True)  # o Git não guarda pasta vazia
+    _registrar(registrado.raiz, git, git("rev-parse", "HEAD"))
+    monkeypatch.setattr(canonico, "construir", parar)
+    with pytest.raises(lacre.ProvaLacrada, match="já foi aberta.*difere em: commit_congelado"):
+        prova.abrir(CAPTURA, registrado.raiz)
+    assert not (registrado.raiz / prova.ABERTURA).exists()
+
+
+def test_sem_poder_fazer_commit_a_prova_nao_abre_nem_se_gasta(registrado, monkeypatch):
+    monkeypatch.setattr(canonico, "construir", parar)
+    gancho = registrado.raiz / ".git/hooks/pre-commit"
+    gancho.parent.mkdir(exist_ok=True)
+    gancho.write_text("#!/bin/sh\necho recusado >&2\nexit 1\n", encoding="utf-8")
+    gancho.chmod(0o755)
+    with pytest.raises(lacre.ProvaLacrada, match="em commit: recusado"):
+        prova.abrir(CAPTURA, registrado.raiz)
+    assert nada_aconteceu(registrado) and registrado.git("status", "--porcelain") == ""
+
+
+def test_historico_incompleto_nao_abre(registrado, monkeypatch, tmp_path):
+    monkeypatch.setattr(canonico, "construir", parar)
+    _falhar(registrado, monkeypatch)
+    raso = tmp_path / "raso"
+    registrado.git("clone", "-q", "--depth", "1", f"file://{registrado.raiz}", str(raso))
+    with pytest.raises(lacre.ProvaLacrada, match="unshallow"):
+        prova.abrir(CAPTURA, raso)
+
+
+def test_marca_ilegivel_nao_abre(registrado, monkeypatch):
+    monkeypatch.setattr(canonico, "construir", parar)
+    (registrado.raiz / "relatorios").mkdir()
+    (registrado.raiz / prova.ABERTURA).write_text('{"captura": "20', encoding="utf-8")
+    with pytest.raises(lacre.ProvaLacrada, match="ilegível"):
+        prova.abrir(CAPTURA, registrado.raiz)
+
+
+# --- o que uma falha deixa no disco ------------------------------------------------------
+
+
+def _previsoes(p) -> list[str]:
+    pasta = p.raiz / "dados/previsoes" / CAPTURA / "prova"
+    return sorted(a.relative_to(pasta).as_posix() for a in pasta.rglob("*.parquet"))
+
+
+def test_falha_em_h3_nao_deixa_previsao_no_disco(registrado, monkeypatch):
+    original = prova.rodar_horizonte
+    monkeypatch.setattr(prova, "rodar_horizonte", lambda base, r, h: parar() if h == "H3" else original(base, r, h))
+    with pytest.raises(Parou):
+        prova.abrir(CAPTURA, registrado.raiz)
+    assert _previsoes(registrado) == []
+    marca = json.loads(registrado.git("show", f"HEAD:{prova.ABERTURA}"))
+    assert marca["tentativas"][0]["falha"] == {"erro": "Parou", "previsoes_no_disco": {}}
+
+
+def test_previsoes_deixadas_por_uma_falha_ficam_na_marca_e_no_relatorio(registrado, monkeypatch):
+    previsao_minima = pd.DataFrame({coluna: ["x"] for coluna in rodada.COLUNAS})
+    monkeypatch.setattr(prova, "rodar_horizonte", lambda base, r, h: ({"veredito": "não vence"}, {"regra-1": previsao_minima}))
+    with monkeypatch.context() as m:
+        _encher_o_disco(m, "prova.json")
+        with pytest.raises(OSError):
+            prova.abrir(CAPTURA, registrado.raiz)
+    assert _previsoes(registrado) == [f"{h}/regra-1.parquet" for h in tempo.HORIZONTES]
+    marca = json.loads(registrado.git("show", f"HEAD:{prova.ABERTURA}"))
+    deixadas = marca["tentativas"][0]["falha"]["previsoes_no_disco"]
+    assert {h: list(arquivos) for h, arquivos in deixadas.items()} == {h: ["regra-1.parquet"] for h in tempo.HORIZONTES}
+    # processo morto não anota a falha: a tentativa seguinte olha o disco do mesmo jeito
+    saida = json.loads(prova.abrir(CAPTURA, registrado.raiz).read_text(encoding="utf-8"))
+    assert saida["abertura"]["tentativas"][0] == marca["tentativas"][0]
+    assert saida["abertura"]["tentativas"][1]["previsoes_que_ja_existiam"] == deixadas
+
+
 # --- a prova de ponta a ponta ------------------------------------------------------------
 
 
@@ -219,6 +473,9 @@ def test_percurso_inteiro_da_prova(aberta):
     assert saida["abertura"] == abertura and abertura["commit_congelado"] == aberta.congelado
     assert abertura["sha256_do_registro"] == hashlib.sha256((aberta.raiz / lacre.REGISTRO_DE_ABERTURA).read_bytes()).hexdigest()
     assert saida["versoes"]["dependencias"]["pandas"] == pd.__version__ and saida["execucao"]["segundos"] > 0
+    assert abertura["tentativas"] == [{"inicio": saida["execucao"]["inicio"], "previsoes_que_ja_existiam": {}}]
+    assert json.loads(aberta.git("show", f"{saida['commit']}:{prova.ABERTURA}")) == abertura
+    assert saida["conferencia_do_desenvolvimento"]["erro"] is None
     assert set(saida["horizontes"]) == set(saida["vereditos"]) == set(tempo.HORIZONTES)
     texto = aberta.destino.read_text(encoding="utf-8")
     assert texto == json.dumps(saida, ensure_ascii=False, indent=1, sort_keys=True) + "\n"
@@ -267,6 +524,22 @@ def test_a_referencia_e_a_regra_de_menor_log_loss_do_teste(aberta, monkeypatch):
     base = tempo.Base(canonico.construir(aberta.bruto, incluir_prova=True))
     with pytest.raises(ValueError, match="menor log loss"):
         prova.rodar_horizonte(base, prova.RODADA_DA_PROVA, "H1")
+
+
+def test_o_veredito_e_contra_a_regra_de_menor_log_loss(aberta, monkeypatch):
+    # Na base sintética todas as comparações dão o mesmo veredito, e um veredito contra a regra
+    # errada passaria. Aqui o veredito é o nome da regra comparada.
+    monkeypatch.setattr(prova.medidas, "comparar", lambda modelo, regra: {"veredito": regra["metodo"].iloc[0]})
+    base = tempo.Base(canonico.construir(aberta.bruto, incluir_prova=True))
+    melhores = set()
+    for horizonte in tempo.HORIZONTES:
+        bloco, previsoes = prova.rodar_horizonte(base, prova.RODADA_DA_PROVA, horizonte)
+        alvos = {nome: medidas.alvo_voto(t) for nome, t in previsoes.items() if nome.startswith("regra-")}
+        perdas = {nome: medidas.log_loss(a["p_sim"], a["sim"]) for nome, a in alvos.items()}
+        melhor = min(perdas, key=perdas.get)
+        assert bloco["veredito"] == bloco["comparacao"]["veredito"] == melhor, horizonte
+        melhores.add(melhor)
+    assert len(melhores) > 1  # nenhuma regra fixa acertaria as três
 
 
 # --- o teste não entra no ajuste ---------------------------------------------------------
@@ -330,6 +603,65 @@ def test_conferencia_conta_as_unidades_que_diferem(aberta):
     adulteradas = {**gravadas, "votos": pd.concat([votos, a_mais], ignore_index=True)}
     dos_votos = prova.conferir_desenvolvimento(em_uso, adulteradas)["por_tabela"]["votos"]
     assert (dos_votos["com_conteudo_diferente"], dos_votos["so_na_base_em_uso"], dos_votos["so_no_desenvolvimento_gravado"], dos_votos["diferem"]) == (1, 1, 1, 3)
+
+
+def test_conferencia_diz_se_a_diferenca_atinge_o_que_o_metodo_le(aberta):
+    gravadas = lacre.carregar_desenvolvimento(aberta.raiz / "dados/canonico" / CAPTURA)
+
+    def conferir(nome: str, linhas, coluna: str, valor) -> tuple[int, int, bool]:
+        outra = gravadas[nome].copy()
+        assert linhas(outra).any()
+        outra.loc[linhas(outra), coluna] = valor
+        saida = prova.conferir_desenvolvimento({**gravadas, nome: outra}, gravadas)
+        lidas = saida["no_que_o_metodo_le"]
+        assert lidas["unidades_que_diferem"] == sum(t["diferem"] for t in lidas["por_tabela"].values())
+        return saida["unidades_que_diferem"], lidas["unidades_que_diferem"], saida["atinge_o_que_o_metodo_le"]
+
+    da_100 = lambda t: t["id_proposicao"] == 100
+    assert conferir("proposicoes", da_100, "ementa_inicial", "outra") == (1, 0, False)  # tabela que ninguém lê
+    assert conferir("votos", lambda t: t["id_votacao"] == "100-1", "uf", "ZZ") == (1, 0, False)  # coluna que ninguém lê
+    assert conferir("autores_de_proposicao", lambda t: da_100(t) & ~t["primeiro_signatario"].astype(bool), "partido", "ZZ") == (1, 0, False)  # coautor
+    assert conferir("autores_de_proposicao", lambda t: da_100(t) & t["primeiro_signatario"].astype(bool), "partido", "ZZ") == (1, 1, True)
+    assert conferir("votos", lambda t: t["id_votacao"] == "100-1", "escolha", "ZZ") == (1, 1, True)
+
+
+def _texto(valor) -> str:
+    return "" if pd.isna(valor) else str(valor)
+
+
+def test_o_metodo_nao_le_nada_fora_do_declarado(aberta):
+    """Adultera tudo que `LIDO_PELO_METODO` não declara: nenhuma previsão pode mudar."""
+    tabelas = canonico.construir(aberta.bruto, incluir_prova=True)
+    votadas = set(tabelas["votacoes"]["id_proposicao"].dropna())
+    estrutura = {"publico_em", *{c for t in contratos.TABELAS for c in t.chave}}  # sem data e chave a `Base` nem se monta
+    adulteradas, mudadas = {}, set()
+    for nome, tabela in tabelas.items():
+        nova, lidas = tabela.copy(), prova.LIDO_PELO_METODO.get(nome, ())
+        for coluna in set(tabela.columns) - set(lidas) - estrutura:
+            embaralhada = tabela[coluna].iloc[::-1].to_numpy(dtype=object)
+            nova[coluna] = pd.Series([f"adulterado {i} {_texto(v)}" for i, v in enumerate(embaralhada)], index=tabela.index, dtype=object)
+            mudadas.add((nome, coluna))
+        adulteradas[nome] = nova if nome in prova.LIDO_PELO_METODO else nova.iloc[: len(nova) // 2]
+    autores = adulteradas["autores_de_proposicao"]
+    fora = ~(autores["primeiro_signatario"].astype(bool) & autores["id_proposicao"].isin(votadas))
+    assert fora.any() and ("votos", "uf") in mudadas
+    adulteradas["autores_de_proposicao"] = autores[~fora]
+    limpa, suja = tempo.Base(tabelas), tempo.Base(adulteradas)
+    for horizonte in tempo.HORIZONTES:
+        antes, depois = (prova.rodar_horizonte(base, prova.RODADA_DA_PROVA, horizonte)[1] for base in (limpa, suja))
+        for metodo, tabela in antes.items():
+            pd.testing.assert_frame_equal(tabela, depois[metodo])
+
+
+def test_erro_na_conferencia_nao_derruba_a_prova(registrado, monkeypatch):
+    def falhar(*_):
+        raise KeyError("coluna")
+
+    monkeypatch.setattr(prova.registro, "impressoes", falhar)
+    monkeypatch.setattr(prova, "rodar_horizonte", lambda base, r, h: ({"veredito": "não vence"}, {}))
+    saida = json.loads(prova.abrir(CAPTURA, registrado.raiz).read_text(encoding="utf-8"))
+    assert saida["conferencia_do_desenvolvimento"] == {"atinge_o_que_o_metodo_le": None, "erro": "KeyError: 'coluna'"}
+    assert set(saida["vereditos"]) == set(tempo.HORIZONTES)
 
 
 # --- ensaio ------------------------------------------------------------------------------

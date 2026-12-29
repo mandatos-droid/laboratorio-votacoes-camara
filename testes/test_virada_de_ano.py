@@ -4,6 +4,7 @@ Tudo sem rede: a base sintética do projeto é servida como se fosse a Câmara e
 cada captura simulada acontece no dia do seu nome.
 """
 import json
+from types import SimpleNamespace
 
 import pandas as pd
 import pytest
@@ -71,8 +72,14 @@ def test_estado_de_outra_captura_e_recusado(tmp_path, monkeypatch):
         incremental.capturar(JANEIRO, lambda _: [], tmp_path, tmp_path, tmp_path, segunda=_sem_rede, tamanho=_sem_rede, baixar=_sem_rede, catalogo=[("deputados.csv", "https://exemplo/deputados.csv")])
 
 
-def test_construcao_recusa_o_estado_de_outra_captura(bruto_2027, monkeypatch):
+def _abertura_anotada(monkeypatch) -> None:
+    """Faz `lacre.abrir_prova` ver um método congelado e a marca de abertura dele em commit."""
     monkeypatch.setattr(lacre, "commit_congelado", lambda raiz: "0" * 40)
+    monkeypatch.setattr(lacre, "_git", lambda *_: SimpleNamespace(returncode=0, stdout=json.dumps({"commit_congelado": "0" * 40})))
+
+
+def test_construcao_recusa_o_estado_de_outra_captura(bruto_2027, monkeypatch):
+    _abertura_anotada(monkeypatch)
     base = canonico.construir(bruto_2027)
     entradas = (lambda: canonico.construir(bruto_2027, incluir_posterior=True), lambda: lacre.abrir_prova(bruto_2027), lambda: legislativo.construir(bruto_2027, base))
     fontes.definir_captura(REFERENCIA)  # sem a conferência, as votações de 2027 sumiriam em silêncio
@@ -166,7 +173,7 @@ def test_ano_novo_nao_altera_desenvolvimento_nem_prova(bruto):
 
 
 def test_abrir_prova_nao_le_2027(bruto_2027, monkeypatch):
-    monkeypatch.setattr(lacre, "commit_congelado", lambda raiz: "0" * 40)
+    _abertura_anotada(monkeypatch)
     _legislatura_58(bruto_2027)
     prova_da_auditoria = lacre.tabelas_para_auditoria_estrutural(bruto_2027)[1]
     abertos = []

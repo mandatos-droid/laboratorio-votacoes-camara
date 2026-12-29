@@ -143,3 +143,67 @@ def test_manifesto_bate_com_os_arquivos_baixados():
     assert coleta.comparar_com_manifesto(manifesto, Path("dados/bruto") / captura) == []
     usados = json.loads(Path("relatorios/base.json").read_text(encoding="utf-8"))["arquivos"]
     assert {n: m["sha256"] for n, m in usados.items()} == {n: m["sha256"] for n, m in registrado.items()}
+
+
+# --- o lacre contra mescla e contra leitura sem anotação (repositório temporário) -----------
+
+
+def _dois_ramos(tmp_path):
+    """Repositório com o método em commit no ramo `principal` e um ramo `antigo`, com registro de abertura."""
+    from test_tempo import _registrar, _repositorio
+
+    git = _repositorio(tmp_path)
+    git("branch", "-M", "principal")
+    congelado = git("rev-parse", "HEAD")
+    git("checkout", "-q", "-b", "antigo")
+    _registrar(tmp_path, git, congelado)
+    git("checkout", "-q", "principal")
+    return git, congelado
+
+
+def test_mescla_nao_esconde_registro_reescrito(tmp_path):
+    from test_tempo import _registrar
+
+    git, _ = _dois_ramos(tmp_path)
+    (tmp_path / "lab" / "metodo.py").write_text("PARAMETRO = 2\n", encoding="utf-8")
+    git("commit", "-q", "-am", "outro método")
+    (tmp_path / "docs").mkdir(exist_ok=True)  # o Git não guarda pasta vazia
+    _registrar(tmp_path, git, git("rev-parse", "HEAD"))
+    git("merge", "-q", "-s", "ours", "-m", "mescla", "antigo")
+    assert len(git("log", "--format=%H", "--", lacre.REGISTRO_DE_ABERTURA).split()) == 1  # a busca simples não vê
+    with pytest.raises(lacre.ProvaLacrada, match="só abre uma vez"):
+        lacre.commit_congelado(tmp_path)
+
+
+def test_mescla_que_so_traz_o_registro_e_aceita(tmp_path):
+    git, congelado = _dois_ramos(tmp_path)
+    git("merge", "-q", "--no-ff", "-m", "mescla", "antigo")
+    assert lacre.commit_congelado(tmp_path) == congelado
+
+
+def test_mescla_que_altera_o_registro_e_recusada(tmp_path):
+    git, congelado = _dois_ramos(tmp_path)
+    git("merge", "-q", "--no-ff", "--no-commit", "antigo")
+    (tmp_path / lacre.REGISTRO_DE_ABERTURA).write_text(f"outro texto\ncommit do método congelado: `{congelado}`\n", encoding="utf-8")
+    git("add", "-A")
+    git("commit", "-q", "-m", "mescla que edita")
+    with pytest.raises(lacre.ProvaLacrada, match="só abre uma vez"):
+        lacre.commit_congelado(tmp_path)
+
+
+def test_abrir_prova_exige_a_marca_em_commit(tmp_path, monkeypatch):
+    git, congelado = _dois_ramos(tmp_path)
+    git("checkout", "-q", "antigo")
+    monkeypatch.setattr(lacre.canonico, "construir", lambda *_, **__: "tabelas")
+    marca = tmp_path / lacre.MARCA_DE_ABERTURA
+    marca.parent.mkdir()
+    for commit, em_commit in ((congelado, False), ("0" * 40, True)):  # só no disco; de outro método
+        marca.write_text(json.dumps({"commit_congelado": commit}), encoding="utf-8")
+        if em_commit:
+            git("add", "-A")
+            git("commit", "-q", "-m", "marca")
+        with pytest.raises(lacre.ProvaLacrada, match="não está anotada em commit"):
+            lacre.abrir_prova(tmp_path / "bruto", tmp_path)
+    marca.write_text(json.dumps({"commit_congelado": congelado}), encoding="utf-8")
+    git("commit", "-q", "-am", "marca certa")
+    assert lacre.abrir_prova(tmp_path / "bruto", tmp_path) == "tabelas"

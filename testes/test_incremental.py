@@ -266,6 +266,8 @@ VAZIA = '<html><div class="boxMensagem info">Não existem votações.</div></htm
 def com_portal(camara, monkeypatch):
     """A captura do dia com a coleta verdadeira da segunda fonte e um portal que só devolve página vazia."""
     _com_horarios_distintos(camara, monkeypatch)
+    # a coleta verdadeira data o arquivo pelo relógio da máquina: duas capturas no mesmo segundo seriam recusadas
+    monkeypatch.setattr(sf.coleta, "_gravado_em", lambda caminho: f"{camara.dia}T13:02:00Z")
     pedidos = []
 
     def baixar(url, destino):
