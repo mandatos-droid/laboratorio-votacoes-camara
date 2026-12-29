@@ -58,5 +58,8 @@ make capturar
 | `lab/medidas.py`               | Log loss, calibração, intervalo por dias, comparação e veredito    |
 | `lab/placar_das_regras.py`     | Mede as regras no desenvolvimento e grava `relatorios/regras.json` |
 | `lab/exploracao.py`            | Votações de 2019–2024 por matéria e espaço, para a planilha e o painel |
+| `lab/contrato_dos_modelos.py`  | Contrato da etapa de modelos: variáveis por horizonte, modelo, ciclo |
+| `lab/variaveis.py`             | As variáveis de cada votação e deputado, calculadas só pela visão  |
+| `lab/modelos.py`, `lab/ciclo.py` | Candidatos de cada ciclo e o programa que ajusta, prevê e compara (`make ciclo`) |
 
 Código, documentos e mensagens de commit em português.

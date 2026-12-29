@@ -1,7 +1,7 @@
 # Um comando reproduz a base a partir dos arquivos públicos, em máquina limpa.
 PY := .venv/bin/python
 
-.PHONY: base testes ambiente capturar regras
+.PHONY: base testes ambiente capturar regras ciclo
 
 ambiente: .venv/pronto
 
@@ -27,3 +27,9 @@ testes: ambiente
 
 regras: ambiente
 	$(PY) -W ignore -m lab regras
+
+# Ciclo 1 de modelagem (docs/ciclos/ciclo-1.md). Usa as previsões gravadas por `make regras`
+# e as variáveis em dados/variaveis/. A espera passiva não muda resultado: só evita que o
+# ajuste das árvores fique dezenas de vezes mais lento se outro programa ocupar um núcleo.
+ciclo: ambiente
+	OMP_WAIT_POLICY=PASSIVE $(PY) -W ignore -m lab ciclo 1

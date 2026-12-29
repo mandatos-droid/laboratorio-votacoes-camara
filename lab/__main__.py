@@ -187,6 +187,9 @@ def main() -> None:
     k.add_argument("--captura", default=None, help="data da captura (AAAA-MM-DD). Padrão: hoje, em Brasília")
     r = comandos.add_parser("regras", help="mede as regras simples no desenvolvimento e grava relatorios/regras.json")
     r.add_argument("--captura", default=None, help="data da captura (AAAA-MM-DD). Padrão: a do manifesto mais recente")
+    m = comandos.add_parser("ciclo", help="roda um ciclo de modelagem no desenvolvimento e grava relatorios/ciclo-<n>.json")
+    m.add_argument("numero", type=int, help="número do ciclo; o registro docs/ciclos/ciclo-<n>.md tem de estar versionado")
+    m.add_argument("--captura", default=None, help="data da captura (AAAA-MM-DD). Padrão: a de referência")
     args = analisador.parse_args()
     if args.comando == "regras":
         from . import placar_das_regras, tempo
@@ -195,6 +198,17 @@ def main() -> None:
         tabelas = placar_das_regras.tabelas_de_desenvolvimento(captura)
         destino = placar_das_regras.gravar(placar_das_regras.medir(tempo.Base(tabelas), captura))
         print(f"medidas das regras simples em {destino}")
+    elif args.comando == "ciclo":
+        from . import ciclo, placar_das_regras, tempo
+
+        captura = args.captura or captura_padrao()
+        try:
+            ciclo.conferir_registro(args.numero)  # antes de carregar as tabelas
+            saida = ciclo.rodar(tempo.Base(placar_das_regras.tabelas_de_desenvolvimento(captura)), captura, args.numero)
+        except ciclo.CicloRecusado as erro:
+            raise SystemExit(f"ciclo {args.numero} recusado: {erro}")
+        destino = ciclo.gravar(saida)
+        print(f"ciclo {args.numero}: {'com' if saida['ganho_do_ciclo']['ganho'] else 'sem'} ganho; medidas em {destino}")
     elif args.comando == "base":
         base(args.captura or captura_padrao())
     elif args.comando == "capturar":
