@@ -4,7 +4,7 @@ import pandas as pd
 import pytest
 
 from lab import previsao, regras, rodada, tempo
-from test_regras import historico, muitas
+from test_regras import alinhar, historico, muitas
 
 # Na base mínima, o treino é o dia 05/03/2024 (100-1 e 100-2) e o teste é 100-9, de 2025.
 # São datas da base sintética: nada aqui toca o período lacrado.
@@ -78,13 +78,63 @@ def test_treino_e_contado_com_a_visao_do_proprio_horizonte(tabelas, horizonte, c
 def test_descida_passa_de_regra_em_regra():
     grupos = pd.DataFrame({1: ["todos"] * 3, 2: ["a", "a", None], 3: ["x", None, None], 4: ["novo", None, "z"]}, index=[10, 20, 30], dtype=object)
     indice = pd.MultiIndex.from_tuples([(1, "todos"), (2, "a"), (3, "x"), (4, "z")], names=["regra", "grupo"])
-    saida = rodada.descer(grupos, pd.DataFrame({"p_sim": [0.5, 0.6, 0.7, 0.8]}, index=indice))
+    saida = rodada.descer(grupos, pd.DataFrame({"p_sim": [0.5, 0.6, 0.7, 0.8]}, index=indice), rodada.descida_em("H2"))
     assert saida[2]["regra_que_valeu"].tolist() == [2, 2, 1]
     assert saida[3]["regra_que_valeu"].tolist() == [3, 2, 1]
     # 10 está em grupo que o treino não viu; 20 não tem sinal em 4 nem em 3
     assert saida[4]["regra_que_valeu"].tolist() == [3, 2, 4]
     assert saida[4]["p_sim"].tolist() == [0.7, 0.6, 0.8]
     assert saida[4]["grupo"].tolist() == ["x", "a", "z"]
+
+
+def test_cada_regra_sabe_para_qual_desce():
+    assert rodada.descida_em("H1") == {1: None, 2: 1, 3: 2, 7: 3}
+    assert rodada.descida_em("H2") == {1: None, 2: 1, 3: 2, 4: 3, 7: 4}
+    assert rodada.descida_em("H3") == {1: None, 2: 1, 3: 2, 4: 3, 5: 4, 6: 5, 7: 4}
+
+
+@pytest.mark.parametrize("horizonte, degrau", [("H1", 3), ("H2", 4), ("H3", 4)])
+def test_descida_da_regra_7(horizonte, degrau):
+    numeros = previsao.REGRAS_POR_HORIZONTE[horizonte]
+    # 10: tudo responde; 20: a 7 não tem sinal; 30: grupo da 7 que o treino não viu e degrau sem sinal
+    grupos = pd.DataFrame({n: [f"g{n}"] * 3 for n in numeros}, index=[10, 20, 30], dtype=object)
+    grupos[7] = ["g7", None, "novo"]
+    grupos.loc[30, degrau] = None
+    indice = pd.MultiIndex.from_tuples([(n, f"g{n}") for n in numeros], names=["regra", "grupo"])
+    contagem = pd.DataFrame({"p_sim": [n / 10 for n in numeros]}, index=indice)
+    saida = rodada.descer(grupos, contagem, rodada.descida_em(horizonte))[7]
+    assert saida["regra_que_valeu"].tolist() == [7, degrau, degrau - 1]
+    assert saida["p_sim"].tolist() == [0.7, degrau / 10, (degrau - 1) / 10]
+    assert saida["grupo"].tolist() == ["g7", f"g{degrau}", f"g{degrau - 1}"]
+
+
+def test_as_regras_5_e_6_nao_descem_para_a_7():
+    numeros = previsao.REGRAS_POR_HORIZONTE["H3"]
+    grupos = pd.DataFrame({n: [f"g{n}"] for n in numeros}, index=[10], dtype=object)
+    grupos[[5, 6]] = None
+    indice = pd.MultiIndex.from_tuples([(n, f"g{n}") for n in numeros], names=["regra", "grupo"])
+    saida = rodada.descer(grupos, pd.DataFrame({"p_sim": [n / 10 for n in numeros]}, index=indice), rodada.descida_em("H3"))
+    assert [saida[n]["regra_que_valeu"].iloc[0] for n in (5, 6, 7)] == [4, 4, 7]
+
+
+@pytest.mark.parametrize("horizonte", tempo.HORIZONTES)
+def test_a_regra_7_nao_muda_as_outras(tabelas, horizonte):
+    alinhar(tabelas, "a", 20, 0, deputado=1)
+    com = rodar(tabelas, horizonte)
+    sem = rodada.rodar(tempo.Base(tabelas), RODADA, horizonte, [r for r in regras_de(horizonte) if r.numero != 7])
+    assert (com["regra_que_valeu"] == 7).any()
+    pd.testing.assert_frame_equal(com[com["metodo"] != "regra-7"].reset_index(drop=True), sem)
+
+
+def test_regra_7_no_percurso_conferida_a_mao(tabelas):
+    alinhar(tabelas, "a", 20, 0, deputado=1)  # em 2023, sempre com o Governo
+    saida = rodar(tabelas, "H1")
+    # só 100-1 e 100-2 têm o PT com 20 votos na véspera; neles o deputado 1 disse Sim duas vezes
+    um = linha(saida, 7, 1)
+    assert (um["regra_que_valeu"], um["grupo"]) == (7, "alinhamento 90-100% | autor: deputado de partido alinhado")
+    assert um["p_sim"] == pytest.approx((2 + 1) / (2 + 0 + 2))
+    # o 3, do PL, não tem histórico no mandato e desce até a regra 1
+    assert linha(saida, 7, 3)["regra_que_valeu"] == 1
 
 
 def test_descida_no_percurso_inteiro(tabelas):
@@ -132,7 +182,9 @@ def _inverter(tabelas, id_votacao):
 
 @pytest.mark.parametrize("horizonte", tempo.HORIZONTES)
 def test_desfecho_da_propria_votacao_nao_muda_a_previsao(tabelas, horizonte):
+    alinhar(tabelas, "a", 20, 0, deputado=1)  # para a regra 7 responder por si
     antes, depois = rodar(tabelas, horizonte), rodar(_inverter(tabelas, "100-9"), horizonte)
+    assert horizonte != "H1" or (antes["regra_que_valeu"] == 7).any()
     pd.testing.assert_frame_equal(antes.drop(columns="voto"), depois.drop(columns="voto"))
     assert not antes["voto"].equals(depois["voto"])  # o desfecho mudou de fato
 
@@ -228,6 +280,10 @@ def test_recusa_pedido_sem_a_escada_inteira_ou_fora_do_horizonte(tabelas):
     base = tempo.Base(tabelas)
     with pytest.raises(ValueError, match="descida"):
         rodada.rodar(base, RODADA, "H3", [r for r in regras.REGRAS if r.numero in (1, 5, 6)])
+    for horizonte, numeros in (("H1", (1, 2, 7)), ("H2", (1, 2, 3, 7)), ("H3", (1, 2, 3, 5, 7)), ("H3", (1, 1, 2)), ("H3", (2, 3)), ("H3", ())):
+        with pytest.raises(ValueError, match="descida"):
+            rodada.rodar(base, RODADA, horizonte, [regras.REGRAS[n - 1] for n in numeros])
+    assert not rodada.rodar(base, RODADA, "H3", [regras.REGRAS[n - 1] for n in (1, 2, 3, 4, 7)]).empty  # a 7 não precisa da 5 e da 6
     with pytest.raises(ValueError, match="não existe em H1"):
         rodada.rodar(base, RODADA, "H1", regras.REGRAS)
     with pytest.raises(ValueError, match="treino"):
@@ -251,7 +307,7 @@ def test_recusa_regra_que_nao_responde_por_todos(tabelas):
 def test_grava_e_le_no_caminho_do_contrato(tabelas, tmp_path):
     saida = rodar(tabelas, "H2")
     gravados = rodada.gravar(saida, "2026-12-28", 9, pasta=tmp_path)
-    assert [str(g.relative_to(tmp_path)) for g in gravados] == [f"2026-12-28/rodada-9/H2/regra-{n}.parquet" for n in (1, 2, 3, 4)]
+    assert [str(g.relative_to(tmp_path)) for g in gravados] == [f"2026-12-28/rodada-9/H2/regra-{n}.parquet" for n in (1, 2, 3, 4, 7)]
     lida = rodada.ler("2026-12-28", 9, "H2", "regra-4", pasta=tmp_path)
     esperada = saida[saida["metodo"] == "regra-4"].reset_index(drop=True)
     pd.testing.assert_frame_equal(lida, esperada, check_dtype=False)

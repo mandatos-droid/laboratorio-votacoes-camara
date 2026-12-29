@@ -1,4 +1,4 @@
-"""As seis regras simples, conferidas à mão sobre a base sintética.
+"""As sete regras simples, conferidas à mão sobre a base sintética.
 
 Votações elegíveis da base mínima: 100-1 (10h00 a 10h30 de 05/03/2024),
 100-2 (11h00 a 11h35 do mesmo dia) e 100-9 (11/02/2025).
@@ -37,6 +37,23 @@ def muitas(tabelas, prefixo: str, quantas_sim: int, quantas_nao: int, deputado: 
         historico(tabelas, f"{prefixo}-{i}", str(H("2023-06-01 10:00") + pd.Timedelta(days=i)), [(deputado, voto, partido)], tipo)
 
 
+def orientar(tabelas, id_votacao: str, valor: str | None) -> None:
+    """Acrescenta a linha do Governo em uma votação já existente."""
+    encerrada = tabelas["resultados"].set_index("id_votacao").loc[id_votacao]
+    t = tabelas["orientacoes"]
+    molde = t[(t["id_votacao"] == "100-1") & (t["tipo_bancada"] == "governo")]
+    nova = molde.assign(id_votacao=id_votacao, data=encerrada["data"], publico_em=encerrada["publico_em"], orientacao=valor, orientacao_bruta=valor)
+    tabelas["orientacoes"] = pd.concat([t, nova], ignore_index=True).astype(t.dtypes.to_dict())
+
+
+def alinhar(tabelas, prefixo: str, iguais: int, diferentes: int, deputado: int = 77, partido: str = "PT", inicio: str = "2023-06-01 10:00") -> None:
+    """Uma votação por dia com orientação do Governo, que alterna Sim e Não, e um voto igual ou diferente dela."""
+    for i in range(iguais + diferentes):
+        orientacao, oposto = ("Sim", "Não") if i % 2 else ("Não", "Sim")
+        historico(tabelas, f"{prefixo}-{i}", str(H(inicio) + pd.Timedelta(days=i)), [(deputado, orientacao if i < iguais else oposto, partido)])
+        orientar(tabelas, f"{prefixo}-{i}", orientacao)
+
+
 def grupos(tabelas, numero: int, id_votacao: str, horizonte: str) -> dict:
     return POR_NUMERO[numero].grupos(tempo.Base(tabelas).visao(id_votacao, horizonte)).to_dict()
 
@@ -44,8 +61,8 @@ def grupos(tabelas, numero: int, id_votacao: str, horizonte: str) -> dict:
 # --- contrato ---------------------------------------------------------------------------
 
 
-def test_sao_seis_e_o_horizonte_minimo_bate_com_o_contrato():
-    assert [r.numero for r in regras.REGRAS] == [1, 2, 3, 4, 5, 6]
+def test_sao_sete_e_o_horizonte_minimo_bate_com_o_contrato():
+    assert [r.numero for r in regras.REGRAS] == [1, 2, 3, 4, 5, 6, 7]
     for regra in regras.REGRAS:
         permitidos = [h for h, numeros in previsao.REGRAS_POR_HORIZONTE.items() if regra.numero in numeros]
         assert regra.horizonte == permitidos[0] and regra.nome
@@ -268,6 +285,160 @@ def test_regra_6_orientacao_que_nao_e_sim_nem_nao_nao_e_sinal(tabelas, valor):
     assert grupos(tabelas, 6, "100-1", "H3") == {1: "Sim", 2: "Sim", 3: None, 4: "Não"}
 
 
+# --- regra 7 ----------------------------------------------------------------------------
+
+ALINHADO, NAO_ALINHADO, OUTRO = "deputado de partido alinhado", "deputado de partido não alinhado", "outro ou desconhecido"
+
+
+def _autoria(tabelas, proposicao=100, ordem=1, **valores):
+    """Muda a linha de autoria de uma proposição. Na base mínima o autor da 100 é o deputado 1, do PT."""
+    t = tabelas["autores_de_proposicao"]
+    linha = (t["id_proposicao"] == proposicao) & (t["ordem_assinatura"] == ordem)
+    assert linha.sum() == 1
+    for coluna, valor in valores.items():
+        t.loc[linha, coluna] = valor
+
+
+def _origem(tabelas, id_votacao="100-1", horizonte="H1"):
+    """A origem no grupo do deputado 1, cujo partido precisa ter alinhamento."""
+    return grupos(tabelas, 7, id_votacao, horizonte)[1].split(" | ")[1].removeprefix("autor: ")
+
+
+def test_regra_7_alinhamento_conferido_a_mao(tabelas):
+    alinhar(tabelas, "a", 15, 5, partido="PT")  # 75%
+    alinhar(tabelas, "b", 3, 17, partido="PL")  # 15%
+    alinhar(tabelas, "c", 19, 0, partido="PSDB")  # 19 votos: falta um
+    # 1 PT, 2 PSDB (na véspera), 3 PL, 4 PATRIOTA (sem nenhum voto)
+    assert grupos(tabelas, 7, "100-1", "H1") == {1: f"alinhamento 70-80% | autor: {ALINHADO}", 2: None, 3: f"alinhamento 10-20% | autor: {ALINHADO}", 4: None}
+
+
+def test_regra_7_minimo_so_conta_sim_e_nao_com_orientacao_sim_ou_nao(tabelas):
+    alinhar(tabelas, "a", 19, 0)
+    historico(tabelas, "obstrucao", "2023-09-01 10:00", [(77, "Obstrução", "PT")])
+    orientar(tabelas, "obstrucao", "Sim")
+    for nome, valor in (("liberado", "Liberado"), ("vazia", None)):
+        historico(tabelas, nome, "2023-09-02 10:00", [(77, "Sim", "PT")])
+        orientar(tabelas, nome, valor)
+    historico(tabelas, "sem-governo", "2023-09-03 10:00", [(77, "Sim", "PT")])
+    assert grupos(tabelas, 7, "100-1", "H1")[1] is None
+    historico(tabelas, "vigesimo", "2023-09-04 10:00", [(77, "Não", "PT")])
+    orientar(tabelas, "vigesimo", "Sim")
+    assert grupos(tabelas, 7, "100-1", "H1")[1].startswith("alinhamento 90-100% ")  # 19 de 20
+
+
+def test_regra_7_so_a_orientacao_do_governo_conta(tabelas):
+    alinhar(tabelas, "a", 20, 0)
+    t = tabelas["orientacoes"]
+    t.loc[t["id_votacao"].str.startswith("a-"), "tipo_bancada"] = "maioria"
+    assert grupos(tabelas, 7, "100-1", "H1")[1] is None
+
+
+def test_regra_7_troca_de_mandato_zera_o_historico(tabelas):
+    alinhar(tabelas, "velho", 0, 30, inicio="2022-12-02 10:00")  # de 02/12/2022 a 31/12/2022
+    assert tabelas["votacoes"].query("id_votacao == 'velho-29'")["data"].iloc[0] == H("2022-12-31")
+    assert grupos(tabelas, 7, "100-1", "H1")[1] is None
+    alinhar(tabelas, "novo", 20, 0, inicio="2023-01-01 10:00")  # o primeiro dia do mandato já conta
+    assert grupos(tabelas, 7, "100-1", "H1")[1].startswith("alinhamento 90-100% ")
+
+
+def test_mandato_em_curso_e_dia_sem_mandato():
+    assert regras.mandato_em(H("2022-12-31")) == (H("2019-01-01"), H("2022-12-31"))
+    assert regras.mandato_em(H("2023-01-01")) == (H("2023-01-01"), H("2026-12-31"))
+    with pytest.raises(ValueError, match="mandato"):
+        regras.mandato_em(H("2018-12-31"))
+
+
+def test_regra_7_deputado_sem_partido_nao_tem_sinal(tabelas):
+    alinhar(tabelas, "a", 20, 0, partido="S.PART.")
+    eventos = tabelas["eventos_de_mandato"]
+    eventos.loc[eventos["id_deputado"] == 1, "partido"] = "S.PART."
+    assert grupos(tabelas, 7, "100-1", "H1")[1] is None
+
+
+def test_regra_7_segue_o_partido_atual(tabelas):
+    alinhar(tabelas, "a", 20, 0, partido="MDB")
+    assert grupos(tabelas, 7, "100-2", "H1")[2] is None  # na véspera o deputado 2 ainda é do PSDB
+    assert grupos(tabelas, 7, "100-2", "H2")[2].startswith("alinhamento 90-100% ")
+
+
+@pytest.mark.parametrize("iguais, diferentes, esperada", [(15, 5, ALINHADO), (10, 10, ALINHADO), (9, 11, NAO_ALINHADO), (3, 17, NAO_ALINHADO), (19, 0, OUTRO)])
+def test_regra_7_origem_em_deputado_depende_do_partido_do_autor(tabelas, iguais, diferentes, esperada):
+    alinhar(tabelas, "a", 20, 0)  # dá sinal ao deputado 1
+    alinhar(tabelas, "b", iguais, diferentes, partido="PL")
+    _autoria(tabelas, partido="PL")
+    assert _origem(tabelas) == esperada
+
+
+@pytest.mark.parametrize(
+    "mudanca, esperada",
+    [
+        ({"tipo_autor": "Órgão do Poder Executivo", "id_deputado": None, "partido": None}, "Executivo"),
+        ({"tipo_autor": "Senador(a)", "id_deputado": None}, OUTRO),  # do PT, que é alinhado: o que conta é não ser deputado
+        ({"tipo_autor": "COMISSÃO PERMANENTE", "id_deputado": None, "partido": None}, OUTRO),
+        ({"partido": None}, OUTRO),
+        ({"partido": "S.PART."}, OUTRO),
+        ({"partido": "PFL"}, OUTRO),
+    ],
+)
+def test_regra_7_origem_de_cada_tipo_de_autor(tabelas, mudanca, esperada):
+    alinhar(tabelas, "a", 20, 0)
+    alinhar(tabelas, "b", 20, 0, partido="S.PART.")
+    _autoria(tabelas, **mudanca)
+    assert _origem(tabelas) == esperada
+
+
+def test_regra_7_vale_o_primeiro_autor(tabelas):
+    alinhar(tabelas, "a", 20, 0)
+    _autoria(tabelas, ordem=2, tipo_autor="Órgão do Poder Executivo")
+    # a ordem das linhas na tabela não decide
+    tabelas["autores_de_proposicao"] = tabelas["autores_de_proposicao"].iloc[::-1].reset_index(drop=True)
+    assert _origem(tabelas) == ALINHADO
+    # sem a linha do primeiro signatário, o coautor não ocupa o lugar dele
+    t = tabelas["autores_de_proposicao"]
+    tabelas["autores_de_proposicao"] = t[~((t["id_proposicao"] == 100) & (t["ordem_assinatura"] == 1))]
+    assert _origem(tabelas) == OUTRO
+
+
+def test_regra_7_proposicao_sem_autor_publico_ou_votacao_sem_proposicao(tabelas):
+    alinhar(tabelas, "a", 20, 0)
+    _autoria(tabelas, publico_em=H("2024-03-05 10:30"))  # entre a véspera e a abertura de 100-2
+    assert _origem(tabelas, "100-2", "H1") == OUTRO
+    assert _origem(tabelas, "100-2", "H2") == ALINHADO
+    tabelas["votacoes"]["id_proposicao"] = tabelas["votacoes"]["id_proposicao"].mask(tabelas["votacoes"]["id_votacao"] == "100-2")
+    assert _origem(tabelas, "100-2", "H2") == OUTRO
+
+
+@pytest.mark.parametrize("objeto", ["texto_base", "emenda", "destaque", "requerimento", "outro", "nao_identificado"])
+def test_regra_7_objeto_so_de_h2_em_diante(tabelas, objeto):
+    alinhar(tabelas, "a", 20, 0)
+    t = tabelas["objeto_previo"]
+    t.loc[t["id_votacao"] == "100-1", "grupo_do_objeto"] = objeto
+    assert "objeto" not in grupos(tabelas, 7, "100-1", "H1")[1]
+    for horizonte in ("H2", "H3"):
+        assert grupos(tabelas, 7, "100-1", horizonte)[1] == f"alinhamento 90-100% | autor: {ALINHADO} | objeto: {objeto}"
+
+
+def test_regra_7_objeto_com_evidencia_posterior_ao_corte_nao_e_identificado(tabelas):
+    alinhar(tabelas, "a", 20, 0)
+    t = tabelas["objeto_previo"]
+    t.loc[t["id_votacao"] == "100-1", ["grupo_do_objeto", "evidencia_em"]] = ["destaque", H("2024-03-05 10:00")]
+    assert grupos(tabelas, 7, "100-1", "H2")[1].endswith("objeto: nao_identificado")
+
+
+def test_regra_7_em_h3_nao_usa_a_orientacao_da_propria_votacao(tabelas, monkeypatch):
+    alinhar(tabelas, "a", 19, 0)
+    # com a orientação de 100-1 o PT só chegaria a 20 votos depois de ela encerrar
+    assert grupos(tabelas, 7, "100-1", "H3")[1] is None
+    assert grupos(tabelas, 7, "100-2", "H3")[1].startswith("alinhamento 90-100% ")
+
+    def proibida(self):
+        raise AssertionError("a regra 7 leu a orientação da própria votação")
+
+    monkeypatch.setattr(tempo.Visao, "orientacoes_da_votacao", proibida)
+    monkeypatch.setattr(tempo.Visao, "orientacao_por_partido_da_votacao", proibida)
+    assert grupos(tabelas, 7, "100-2", "H3") == grupos(tabelas, 7, "100-2", "H2")
+
+
 # --- vazamento --------------------------------------------------------------------------
 
 
@@ -281,6 +452,10 @@ def com_passado(tabelas):
         dia = H("2024-04-01 10:00") + pd.Timedelta(days=i)
         historico(tabelas, f"f-{i}", str(dia), [(1, "Não", "PT"), (3, "Sim", "PL")], tipo)
     historico(tabelas, "f-dia", "2024-03-05 12:00", [(1, "Não", "PT"), (3, "Não", "PL")], tipo)
+    # orientação do Governo no passado e no futuro, para a regra 7 ter sinal e o que ler de proibido
+    for id_votacao in tabelas["votacoes"]["id_votacao"]:
+        if id_votacao[:2] in ("a-", "b-", "f-"):
+            orientar(tabelas, id_votacao, "Sim")
     return tabelas
 
 
@@ -303,7 +478,15 @@ class _FimDosTempos:
         return self._visao._base._tabelas[nome]
 
 
-@pytest.mark.parametrize("numero", [2, 3, 4])
+@pytest.mark.parametrize("horizonte", tempo.HORIZONTES)
+def test_a_regra_7_tem_sinal_no_teste_de_vazamento(com_passado, horizonte):
+    # sem isto o teste acima poderia passar por a regra não responder a ninguém
+    for id_votacao in ("100-1", "100-2", "100-9"):
+        saida = grupos(com_passado, 7, id_votacao, horizonte)
+        assert saida[1] and saida[3]
+
+
+@pytest.mark.parametrize("numero", [2, 3, 4, 7])
 def test_o_teste_de_vazamento_pega_a_regra_que_le_a_tabela_inteira(com_passado, numero):
     trapaca = lambda visao: POR_NUMERO[numero].grupos(_FimDosTempos(visao))
     assert not vazamento.conferir(com_passado, "100-2", "H2", trapaca)

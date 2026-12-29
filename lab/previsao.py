@@ -5,7 +5,7 @@ segue o que está aqui; quem muda o que está aqui é o coordenador.
 
 Três peças, cada uma em seu módulo:
 
-    lab/regras.py     as seis regras simples do protocolo (seção 6)
+    lab/regras.py     as regras simples do protocolo (seções 6, 6.1 e 6.2)
     lab/rodada.py     percorre as votações de uma rodada, pede as previsões e as guarda
     lab/medidas.py    recebe previsões e desfechos e devolve as medidas (seção 7)
 
@@ -54,7 +54,7 @@ COLUNAS_DA_PREVISAO = (
     "id_votacao",
     "id_deputado",
     "horizonte",  # H1, H2 ou H3
-    "metodo",  # "regra-1" ... "regra-6", ou o nome de um modelo
+    "metodo",  # "regra-1" ... "regra-7", ou o nome de um modelo
     "p_sim",  # probabilidade de Sim, dado que o voto é Sim ou Não; estritamente entre 0 e 1
     "grupo",  # rótulo do grupo que deu a probabilidade (texto); vazio em modelo
     "regra_que_valeu",  # número da regra que de fato respondeu, depois da descida; vazio em modelo
@@ -95,7 +95,8 @@ class Regra(Protocol):
     fato ocorreram. Não há outro parâmetro ajustado.
 
     Onde `grupos` devolve SEM_SINAL, vale a regra de número imediatamente menor, e assim
-    por diante. A regra 1 sempre tem sinal.
+    por diante. A regra 1 sempre tem sinal. A regra 7 é a exceção: fica fora da escada das
+    seis e desce para a regra de `DESCIDA_DA_REGRA_7`.
     """
 
     numero: int
@@ -120,7 +121,7 @@ REGRAS_POR_HORIZONTE = {"H1": (1, 2, 3, 7), "H2": (1, 2, 3, 4, 7), "H3": (1, 2, 
 # medidas e fica fora da escada delas: as regras 1 a 6 descem como antes, sem passar por
 # ela, e ela desce para a regra abaixo indicada em cada horizonte.
 DESCIDA_DA_REGRA_7 = {"H1": 3, "H2": 4, "H3": 4}
-MANDATOS_PRESIDENCIAIS = "lab/referencia/mandatos_presidenciais.csv"
+# Os mandatos presidenciais são lidos por `canonico.ler_mandatos_presidenciais`.
 
 # ---------------------------------------------------------------------------------------
 # Onde ficam os resultados

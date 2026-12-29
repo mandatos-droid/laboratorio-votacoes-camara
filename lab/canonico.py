@@ -351,6 +351,14 @@ def ler_referencia_de_bancadas(caminho: Path = REFERENCIA) -> pd.DataFrame:
     return ref
 
 
+MANDATOS_PRESIDENCIAIS = REFERENCIA.parent / "mandatos_presidenciais.csv"
+
+
+def ler_mandatos_presidenciais(caminho: Path = MANDATOS_PRESIDENCIAIS) -> pd.DataFrame:
+    """Início e fim de cada mandato presidencial. É referência fixa, não dado da captura."""
+    return pd.read_csv(caminho, parse_dates=["inicio", "fim"])
+
+
 def construir_orientacoes(pasta: Path, votacoes: pd.DataFrame, resultados: pd.DataFrame, partidos_conhecidos: set[str], correcoes: dict[str, pd.DataFrame], referencia: pd.DataFrame | None = None, *, incluir_prova: bool = False, incluir_posterior: bool = False) -> dict[str, pd.DataFrame]:
     """Linhas de orientação e a orientação que vale para cada partido.
 

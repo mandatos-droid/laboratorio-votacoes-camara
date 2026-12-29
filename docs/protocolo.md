@@ -125,6 +125,14 @@ O grupo de cada deputado é a combinação de:
 - Sem sinal (partido sem 20 votos no mandato, deputado sem partido) ou grupo que não apareceu no treino: vale a regra 3 em H1 e a regra 4 em H2 e H3. A regra 7 não desce para as regras 5 e 6, e estas não descem para ela: as seis regras ficam exatamente como foram medidas.
 - Os mandatos presidenciais vêm de `lab/referencia/mandatos_presidenciais.csv`.
 - A regra 7 é medida nos três horizontes. Em H3 ela não usa a orientação da própria votação.
+- **Leituras fixadas na implementação, antes de qualquer medida:**
+  - Mandato em curso é o que contém o dia da sessão prevista; só contam votações passadas dentro dele. No começo de um mandato a regra não tem sinal até o partido somar 20 votos.
+  - Votos do partido são os de quem estava nele no momento do voto, como na regra 3.
+  - Primeiro autor é o signatário de ordem 1. Se a linha dele não é pública no corte, a origem é desconhecida.
+  - Executivo é o autor do tipo "Órgão do Poder Executivo".
+  - O partido do deputado autor é o que consta na autoria, isto é, o de quando assinou. Se esse partido tem menos de 20 votos no mandato, a origem é desconhecida. Alinhamento de exatamente 50% conta como alinhado.
+  - "Outra ou desconhecida" é um grupo só: Senado, comissões, Mesa, tribunais e proposição sem autor na visão.
+  - O objeto tem seis valores: texto-base, emenda, destaque, requerimento, outro e não identificado.
 
 ## 7. Medidas
 

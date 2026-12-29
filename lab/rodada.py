@@ -21,7 +21,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from .previsao import COLUNAS_DA_PREVISAO, COLUNAS_DE_RECORTE, COLUNAS_DO_DESFECHO, PASTA_DAS_PREVISOES, REGRAS_POR_HORIZONTE, VOTOS_DO_ALVO, Regra, Rodada
+from .previsao import COLUNAS_DA_PREVISAO, COLUNAS_DE_RECORTE, COLUNAS_DO_DESFECHO, DESCIDA_DA_REGRA_7, PASTA_DAS_PREVISOES, REGRAS_POR_HORIZONTE, VOTOS_DO_ALVO, Regra, Rodada
 from .regras import partido_atual
 from .tempo import Base, Visao
 
@@ -75,6 +75,17 @@ def desfechos(base: Base, ids: Sequence[str]) -> pd.DataFrame:
 # ---------------------------------------------------------------------------------------
 
 
+def descida_em(horizonte: str) -> dict[int, int | None]:
+    """Para qual regra cada uma desce quando não responde. A regra 1 não desce.
+
+    As regras 1 a 6 formam a escada: cada uma desce para a de número imediatamente
+    menor. A 7 entra na escada pelo degrau que o contrato indica, e nenhuma desce
+    para ela (protocolo, seção 6.2). É o único lugar que sabe disso.
+    """
+    descida = {numero: numero - 1 if numero > 1 else None for numero in REGRAS_POR_HORIZONTE[horizonte]}
+    return {**descida, 7: DESCIDA_DA_REGRA_7[horizonte]}
+
+
 def _conferir_pedido(rodada: Rodada, horizonte: str, regras: Sequence[Regra]) -> list[Regra]:
     if pd.Timestamp(rodada.treino[1]) >= pd.Timestamp(rodada.teste[0]):
         raise ValueError("o treino tem de terminar antes do primeiro dia do teste")
@@ -83,8 +94,10 @@ def _conferir_pedido(rodada: Rodada, horizonte: str, regras: Sequence[Regra]) ->
     fora = set(numeros) - set(REGRAS_POR_HORIZONTE[horizonte])
     if fora:
         raise ValueError(f"regra que não existe em {horizonte}: {sorted(fora)}")
-    if not numeros or numeros != list(range(1, numeros[-1] + 1)):
-        raise ValueError(f"a descida passa por todas as regras de número menor, uma de cada; recebi {numeros}")
+    descida = descida_em(horizonte)
+    faltam = {descida[n] for n in numeros} - {None} - set(numeros)
+    if not numeros or faltam or len(set(numeros)) != len(numeros):
+        raise ValueError(f"a descida precisa de toda regra para a qual outra desce, uma de cada; recebi {numeros}")
     return em_ordem
 
 
@@ -132,25 +145,25 @@ def contar_grupos(base: Base, ids: Sequence[str], horizonte: str, regras: Sequen
     return contagem
 
 
-def descer(grupos: pd.DataFrame, contagem: pd.DataFrame) -> dict[int, pd.DataFrame]:
+def descer(grupos: pd.DataFrame, contagem: pd.DataFrame, descida: dict[int, int | None]) -> dict[int, pd.DataFrame]:
     """Aplica a descida: para cada regra, o grupo, a probabilidade e a regra que valeu.
 
-    Desce quem não tem sinal e quem caiu em grupo que o treino não viu.
+    Desce quem não tem sinal e quem caiu em grupo que o treino não viu. `descida`
+    diz para qual regra, sempre de número menor: quando chega a vez de uma regra,
+    a resposta daquela para a qual ela desce já está pronta.
     """
     saida = {}
-    anterior = None
     for numero in sorted(grupos.columns):
         p = contagem["p_sim"].xs(numero, level="regra").to_dict() if numero in contagem.index.get_level_values("regra") else {}
         proprio = grupos[numero].to_numpy()
         p_sim = np.array([p.get(g, np.nan) for g in proprio], dtype=float)
         vale = ~np.isnan(p_sim)
         atual = pd.DataFrame({"p_sim": p_sim, "grupo": proprio, "regra_que_valeu": numero}, index=grupos.index)
-        if anterior is not None:
-            atual = atual.where(pd.Series(vale, index=grupos.index), anterior)
+        if descida[numero] is not None:
+            atual = atual.where(pd.Series(vale, index=grupos.index), saida[descida[numero]])
         elif not vale.all():
             raise ValueError("a regra 1 tem de responder sempre: o treino não tem nenhum voto Sim ou Não")
         saida[numero] = atual
-        anterior = atual
     return saida
 
 
@@ -177,10 +190,11 @@ def _recortes(visao: Visao) -> dict[str, object]:
 
 
 def _prever_votacoes(base: Base, ids: Sequence[str], horizonte: str, regras: Sequence[Regra], contagem: pd.DataFrame) -> Iterator[pd.DataFrame]:
+    descida = descida_em(horizonte)
     for id_votacao in ids:
         visao = _visao(base, id_votacao, horizonte)
         recortes = _recortes(visao)
-        for numero, previsao in descer(_grupos(regras, visao), contagem).items():
+        for numero, previsao in descer(_grupos(regras, visao), contagem, descida).items():
             yield previsao.reset_index().assign(id_votacao=id_votacao, metodo=f"regra-{numero}", **recortes)
 
 
@@ -209,8 +223,8 @@ def juntar_desfecho(base: Base, previsoes: pd.DataFrame) -> pd.DataFrame:
 def rodar(base: Base, rodada: Rodada, horizonte: str, regras: Sequence[Regra]) -> pd.DataFrame:
     """Uma linha por (votação de teste, deputado em exercício no corte, regra), com o desfecho.
 
-    `regras` tem de trazer todas as de número menor que a maior pedida, porque a
-    descida passa por elas.
+    `regras` tem de trazer toda regra para a qual alguma das pedidas desce
+    (`descida_em`), até a regra 1.
     """
     return juntar_desfecho(base, prever(base, rodada, horizonte, regras))
 

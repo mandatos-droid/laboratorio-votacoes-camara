@@ -8,7 +8,7 @@ Antes de qualquer trabalho, leia nesta ordem:
 
 ## Onde o projeto está
 
-Etapa de base concluída em 28/12/2026 (`docs/revisoes/`): três lacunas das Fases 0 e 1, segunda fonte de votos, quatro revisões independentes corrigidas, virada de ano preparada e reprodução do zero em máquina limpa (`docs/revisoes/base-reproducao.md`). Uma tarefa agendada faz a captura diária no branch `capturas`. Pendências abertas estão em D-054 e em `docs/notas/`. Etapa atual: regras simples. `make regras` mede as seis regras no desenvolvimento e grava `relatorios/regras.json`; os grupos de cada regra estão na seção 6.1 do protocolo. Nenhum modelo antes de as regras estarem medidas e revistas.
+Etapa de base concluída em 28/12/2026 (`docs/revisoes/`): três lacunas das Fases 0 e 1, segunda fonte de votos, quatro revisões independentes corrigidas, virada de ano preparada e reprodução do zero em máquina limpa (`docs/revisoes/base-reproducao.md`). Uma tarefa agendada faz a captura diária no branch `capturas`. Pendências abertas estão em D-054 e em `docs/notas/`. Etapa atual: regras simples. `make regras` mede as sete regras no desenvolvimento e grava `relatorios/regras.json`; os grupos de cada regra estão nas seções 6.1 e 6.2 do protocolo. Nenhum modelo antes de as regras estarem medidas e revistas.
 
 ## O que não pode acontecer
 
@@ -54,7 +54,7 @@ make capturar
 | `lab/qualidade.py`             | Medidas estruturais (dois lados) e de comportamento (só desenvolvimento) |
 | `lab/relatorio.py`, `lab/graficos.py` | Documentos e gráficos gerados                               |
 | `lab/previsao.py`              | Contrato das previsões, das regras simples e das medidas           |
-| `lab/regras.py`, `lab/rodada.py` | As seis regras simples e o percurso que as mede                  |
+| `lab/regras.py`, `lab/rodada.py` | As regras simples e o percurso que as mede                       |
 | `lab/medidas.py`               | Log loss, calibração, intervalo por dias, comparação e veredito    |
 | `lab/placar_das_regras.py`     | Mede as regras no desenvolvimento e grava `relatorios/regras.json` |
 

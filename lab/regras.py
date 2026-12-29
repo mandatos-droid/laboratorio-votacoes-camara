@@ -1,11 +1,14 @@
-"""As seis regras simples do protocolo (seções 6 e 6.1).
+"""As sete regras simples do protocolo (seções 6, 6.1 e 6.2).
 
 Cada regra só separa os deputados em exercício em grupos. A probabilidade de
 Sim de cada grupo é contada no treino por `lab/rodada.py`, igual para todas.
-Onde a regra devolve `SEM_SINAL`, vale a de número imediatamente menor.
+Onde a regra devolve `SEM_SINAL`, vale a de número imediatamente menor; a regra 7
+desce para `previsao.DESCIDA_DA_REGRA_7`, e nenhuma desce para ela.
 
 As regras leem apenas a visão recebida. Nenhuma lê o desfecho, a descrição ou a
-classe do objeto da votação que se prevê.
+classe do objeto lida da descrição da votação que se prevê. O objeto que a regra 7
+usa é o identificado só com registros anteriores ao voto. A única referência de
+fora da visão é a lista de mandatos presidenciais, que é fixa.
 
 Leituras adotadas onde a seção 6.1 não entra em detalhe:
 
@@ -18,18 +21,38 @@ Leituras adotadas onde a seção 6.1 não entra em detalhe:
   última inclui 100%. A conta é em inteiros, sem arredondamento.
 - Regra 4: "última" é a que encerrou por último. "Outro registro" é ter linha
   de voto que não seja Sim nem Não; "sem voto" é não ter linha.
+
+Leituras adotadas na regra 7, onde a seção 6.2 não entra em detalhe:
+
+- Mandato em curso é o que contém o dia da sessão que se prevê. Só contam as
+  votações passadas com dia da sessão dentro dele.
+- Os votos do partido são os de quem estava nele no momento do voto, como na
+  regra 3. Voto que não é Sim nem Não fica fora da conta.
+- Primeiro autor é o primeiro signatário (ordem de assinatura 1). Se a linha dele
+  ainda não é pública no corte, a origem é desconhecida, mesmo que haja coautor.
+- Executivo é o tipo de autor "Órgão do Poder Executivo".
+- O partido do deputado autor é o que consta da autoria (o de quando assinou). Se
+  ele não tem 20 votos no mandato, ou não há partido, a origem é desconhecida.
+- Senador, comissão, tribunal, Ministério Público e qualquer outro autor são
+  "outra ou desconhecida", um grupo só com a proposição sem autor na visão.
+- Objeto "outro" e objeto "não identificado" são grupos separados.
 """
 from __future__ import annotations
+
+from functools import lru_cache
 
 import numpy as np
 import pandas as pd
 
+from .canonico import ler_mandatos_presidenciais
 from .previsao import SEM_SINAL, VOTOS_DO_ALVO, Regra
 from .tempo import HORIZONTES, ErroDeHorizonte, Visao, partido_em
 
 FAIXAS = 10  # de dez pontos percentuais; fixo por convenção (protocolo, seção 6.1)
 MINIMO_DE_VOTOS = 20  # Sim ou Não anteriores; fixo por convenção (protocolo, seção 6.1)
 SEM_PARTIDO = "S.PART."
+AUTOR_EXECUTIVO = "Órgão do Poder Executivo"
+AUTOR_DEPUTADO = "Deputado(a)"
 
 
 def partido_atual(visao: Visao) -> pd.Series:
@@ -58,14 +81,22 @@ def faixa(sim: int, total: int) -> str | None:
     return f"{numero * passo}-{(numero + 1) * passo}%"
 
 
+def _contar_por(chave: pd.Series, a_favor: np.ndarray, contra: np.ndarray) -> pd.DataFrame:
+    """Quantas linhas `a_favor` e quantas ao todo (`a_favor` ou `contra`) em cada valor da chave."""
+    # Duas somas por inteiro: roda milhares de vezes sobre a tabela de votos inteira.
+    codigos, valores = pd.factorize(chave)
+    favor, contrario = (np.bincount(codigos[linhas & (codigos >= 0)], minlength=len(valores)) for linhas in (a_favor, contra))
+    return pd.DataFrame({"favor": favor, "total": favor + contrario}, index=valores)
+
+
+def _em_faixas(contagem: pd.DataFrame) -> pd.Series:
+    return pd.Series([faixa(f, t) for f, t in zip(contagem["favor"], contagem["total"])], index=contagem.index, dtype=object)
+
+
 def _faixa_por(chave: pd.Series, escolha: pd.Series) -> pd.Series:
     """Faixa da taxa de Sim de cada valor da chave, só com votos Sim ou Não."""
-    # Duas comparações e uma soma por inteiro: roda milhares de vezes sobre a tabela de votos inteira.
-    codigos, valores = pd.factorize(chave)
-    e_sim, e_nao = ((escolha == valor).to_numpy(dtype=bool) & (codigos >= 0) for valor in VOTOS_DO_ALVO)
-    sim = np.bincount(codigos[e_sim], minlength=len(valores))
-    nao = np.bincount(codigos[e_nao], minlength=len(valores))
-    return pd.Series([faixa(s, s + n) for s, n in zip(sim, nao)], index=valores, dtype=object)
+    e_sim, e_nao = ((escolha == valor).to_numpy(dtype=bool) for valor in VOTOS_DO_ALVO)
+    return _em_faixas(_contar_por(chave, e_sim, e_nao))
 
 
 class _RegraBase:
@@ -150,4 +181,72 @@ class OrientacaoDoPartido(_RegraBase):
         return _rotulos(visao, partido_atual(visao).map(por_partido).to_numpy())
 
 
-REGRAS: tuple[Regra, ...] = (TaxaDoPeriodo(), HistoricoDoDeputado(), HistoricoDoPartidoPorTipo(), ContinuidadeNoDia(), OrientacaoDoGoverno(), OrientacaoDoPartido())
+@lru_cache(maxsize=1)
+def _mandatos() -> tuple[tuple[pd.Timestamp, pd.Timestamp], ...]:
+    """Primeiro e último dia de cada mandato presidencial, inclusive. Referência fixa, lida uma vez."""
+    tabela = ler_mandatos_presidenciais()
+    return tuple(zip(tabela["inicio"], tabela["fim"]))
+
+
+def mandato_em(dia: pd.Timestamp) -> tuple[pd.Timestamp, pd.Timestamp]:
+    """O mandato presidencial em curso no dia."""
+    for inicio, fim in _mandatos():
+        if inicio <= dia <= fim:
+            return inicio, fim
+    raise ValueError(f"nenhum mandato presidencial da tabela de referência contém o dia {dia:%Y-%m-%d}")
+
+
+class LadoDoGoverno(_RegraBase):
+    numero, horizonte, nome = 7, "H1", "Lado do Governo"
+
+    def grupos(self, visao: Visao) -> pd.Series:
+        alinhamento = self._alinhamento(visao)
+        resto = f" | autor: {self._origem(visao, alinhamento)}"
+        if visao.horizonte != "H1":
+            resto += f" | objeto: {self._objeto(visao)}"
+        rotulo = {partido: f"alinhamento {f}{resto}" for partido, f in _em_faixas(alinhamento).items() if f is not SEM_SINAL}
+        return _rotulos(visao, partido_atual(visao).map(rotulo).to_numpy())
+
+    @staticmethod
+    def _alinhamento(visao: Visao) -> pd.DataFrame:
+        """Por partido, votos iguais à orientação do Governo e total, no mandato em curso.
+
+        Só votações já encerradas: em H3 a orientação da própria votação existe, mas não é lida.
+        """
+        inicio, fim = mandato_em(visao.alvo["data"])
+        orientacoes = visao.tabela("orientacoes")
+        orientacoes = orientacoes[(orientacoes["tipo_bancada"] == "governo").to_numpy(dtype=bool) & orientacoes["data"].between(inicio, fim).to_numpy(dtype=bool)]
+        votos = visao.tabela("votos")
+        do_governo = [votos["id_votacao"].isin(orientacoes.loc[(orientacoes["orientacao"] == v).to_numpy(dtype=bool, na_value=False), "id_votacao"]).to_numpy(dtype=bool) for v in VOTOS_DO_ALVO]
+        do_partido = [(votos["escolha"] == v).to_numpy(dtype=bool, na_value=False) for v in VOTOS_DO_ALVO]
+        igual = (do_governo[0] & do_partido[0]) | (do_governo[1] & do_partido[1])
+        diferente = (do_governo[0] & do_partido[1]) | (do_governo[1] & do_partido[0])
+        return _contar_por(votos["partido"], igual, diferente).drop(SEM_PARTIDO, errors="ignore")
+
+    @staticmethod
+    def _origem(visao: Visao, alinhamento: pd.DataFrame) -> str:
+        """De onde vem a proposição, pelo primeiro signatário já público no corte."""
+        desconhecida = "outro ou desconhecido"
+        autores = visao.tabela("autores_de_proposicao")
+        # Votação sem proposição não casa com linha nenhuma.
+        primeiro = autores[(autores["id_proposicao"] == visao.alvo["id_proposicao"]).to_numpy(dtype=bool, na_value=False) & autores["primeiro_signatario"].to_numpy(dtype=bool)]
+        if primeiro.empty:
+            return desconhecida
+        tipo, partido = primeiro[["tipo_autor", "partido"]].iloc[0]
+        if tipo == AUTOR_EXECUTIVO:
+            return "Executivo"
+        if tipo != AUTOR_DEPUTADO or pd.isna(partido) or partido not in alinhamento.index:
+            return desconhecida
+        favor, total = alinhamento.loc[partido, ["favor", "total"]]
+        if total < MINIMO_DE_VOTOS:
+            return desconhecida
+        return "deputado de partido alinhado" if 2 * favor >= total else "deputado de partido não alinhado"
+
+    @staticmethod
+    def _objeto(visao: Visao) -> str:
+        """Texto-base, emenda, destaque, requerimento, outro ou não identificado, só com registros anteriores ao corte."""
+        objeto = visao.objeto_previo_da_votacao()["grupo_do_objeto"].dropna()
+        return "nao_identificado" if objeto.empty else str(objeto.iloc[0])
+
+
+REGRAS: tuple[Regra, ...] = (TaxaDoPeriodo(), HistoricoDoDeputado(), HistoricoDoPartidoPorTipo(), ContinuidadeNoDia(), OrientacaoDoGoverno(), OrientacaoDoPartido(), LadoDoGoverno())
