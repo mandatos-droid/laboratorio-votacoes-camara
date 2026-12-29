@@ -1,6 +1,6 @@
 # Protocolo do experimento
 
-**Versão 1.4 — 28/12/2026.** A 1.4 define como cada regra simples separa os votos em grupos (seção 6.1), antes de qualquer medida. A 1.3 incorpora as correções da segunda e da terceira revisão independente; todas apertam o que a previsão pode ver.
+**Versão 1.5 — 29/12/2026.** A 1.5 acrescenta a regra 7, uma régua mais dura para H1 e H2, depois de vistas as medidas das seis regras no desenvolvimento (seção 6.2). A 1.4 define como cada regra simples separa os votos em grupos (seção 6.1), antes de qualquer medida. A 1.3 incorpora as correções da segunda e da terceira revisão independente; todas apertam o que a previsão pode ver.
 
 Versões anteriores: A versão 1.0 foi aprovada no Portão 1. A 1.1 incorporou as correções da revisão independente da base. A 1.2 eleva de 1% para 3% o limite da parada 1, por decisão do responsável, depois de a medida dar 1,52%. É a única mudança que afrouxa um critério, e é de qualidade da base, não de sucesso da previsão. A partir daqui, mudança no protocolo é registrada na seção 11 e em `docs/decisoes.md`, com data e motivo. Nenhuma mudança é feita depois de aberta a prova.
 
@@ -112,6 +112,20 @@ A tabela acima diz o nome de cada regra, mas não como ela separa os votos em gr
 - **Regra 4:** "última" é a que encerrou por último. "Outro registro" é qualquer linha que não seja Sim nem Não; "sem voto" é não ter linha.
 - **Contagem no treino:** cada regra conta só os deputados a quem ela mesma deu sinal.
 
+### 6.2 Regra 7, "lado do Governo": régua adicional de H1 e H2
+
+**Acrescentada depois de vistas as medidas das seis regras no desenvolvimento** (decisão D-065). As seis ficam perto do acaso em H1 e H2, e vencer uma régua assim prova pouco. A regra 7 só pode dificultar a vida do modelo: ela se soma às seis, e a melhor regra de cada horizonte continua sendo a de menor log loss. A definição abaixo foi escrita antes de a regra 7 ser medida.
+
+O grupo de cada deputado é a combinação de:
+
+1. **Alinhamento do partido atual ao Governo:** parcela dos votos Sim ou Não do partido iguais à orientação do Governo, nas votações já encerradas em que o Governo orientou Sim ou Não, contando só o mandato presidencial em curso. Dez faixas de dez pontos e mínimo de 20 votos, como na seção 6.1.
+2. **Origem da proposição:** Executivo; deputado de partido com alinhamento de 50% ou mais; deputado de partido abaixo disso; outra ou desconhecida. Vale o primeiro autor.
+3. **Só a partir de H2, o objeto da votação:** texto-base, emenda, destaque, requerimento, outro ou não identificado, como a base o identifica antes do voto.
+
+- Sem sinal (partido sem 20 votos no mandato, deputado sem partido) ou grupo que não apareceu no treino: vale a regra 3 em H1 e a regra 4 em H2 e H3. A regra 7 não desce para as regras 5 e 6, e estas não descem para ela: as seis regras ficam exatamente como foram medidas.
+- Os mandatos presidenciais vêm de `lab/referencia/mandatos_presidenciais.csv`.
+- A regra 7 é medida nos três horizontes. Em H3 ela não usa a orientação da própria votação.
+
 ## 7. Medidas
 
 - **Principal:** log loss.
@@ -190,6 +204,7 @@ A tabela acima diz o nome de cada regra, mas não como ela separa os votos em gr
 | 1.1    | 28/12/2026 | Parada 1 acionada: a medida passa a contar votações que a fonte entrega sem voto individual (seção 8)     | Revisão da base, achado 1       |
 | 1.2    | 28/12/2026 | Objeto da votação identificado só com registros anteriores ao voto passa a existir como entrada (seção 3) | Lacuna 1 do roteiro, D-035      |
 | 1.2    | 28/12/2026 | Votos, orientações e horário de abertura corrigidos pelas páginas de votação do portal, por regra igual dos dois lados do lacre (seções 3 e 8) | Segunda fonte, D-037 a D-039    |
+| 1.5    | 29/12/2026 | Regra 7, "lado do Governo", como régua adicional (seção 6.2). Mudança feita depois de ver resultados do desenvolvimento; só endurece a régua | Revisão da medição das regras; aprovação do responsável, D-065 |
 | 1.4    | 28/12/2026 | Grupos de cada regra simples, com as leituras de borda (seção 6.1) | Aprovação do responsável, D-064 |
 | 1.3    | 28/12/2026 | A visão entrega o catálogo de votações passadas; em H1 não entrega nada da própria votação além da premissa; a data do encerramento sai das entregas; a régua do objeto sai da visão (seção 3) | Revisões 2 e 3, D-041, D-048 a D-050 |
 | 1.3    | 28/12/2026 | Lacre: registro em um único commit; método é tudo que está versionado, menos documentos e relatórios (seção 5) | Revisão 2, D-052 |

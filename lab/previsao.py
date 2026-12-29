@@ -114,7 +114,13 @@ class Regra(Protocol):
 
 # Uma regra de número N medida em um horizonte usa a visão desse horizonte. O protocolo
 # compara, em cada horizonte, o modelo contra a melhor regra disponível nele:
-REGRAS_POR_HORIZONTE = {"H1": (1, 2, 3), "H2": (1, 2, 3, 4), "H3": (1, 2, 3, 4, 5, 6)}
+REGRAS_POR_HORIZONTE = {"H1": (1, 2, 3, 7), "H2": (1, 2, 3, 4, 7), "H3": (1, 2, 3, 4, 5, 6, 7)}
+
+# A regra 7 ("lado do Governo", protocolo, seção 6.2) entrou depois de as seis estarem
+# medidas e fica fora da escada delas: as regras 1 a 6 descem como antes, sem passar por
+# ela, e ela desce para a regra abaixo indicada em cada horizonte.
+DESCIDA_DA_REGRA_7 = {"H1": 3, "H2": 4, "H3": 4}
+MANDATOS_PRESIDENCIAIS = "lab/referencia/mandatos_presidenciais.csv"
 
 # ---------------------------------------------------------------------------------------
 # Onde ficam os resultados
