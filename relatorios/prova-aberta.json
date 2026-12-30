@@ -7,6 +7,37 @@
  "sha256_do_registro": "8afcbc54611f4d1303999ce52730a911e94f208a1d866f05f0a56a74a82d54e1",
  "tentativas": [
   {
+   "fim": {
+    "previsoes": {
+     "H1": {
+      "modelo-regras.parquet": "4c69f717c53d10a58b00c0fa6e2a26fa34f94d7187b47fb5ba6d0313c8e72346",
+      "regra-1.parquet": "01e485e1c37ecad4e3463fc6b3d36f6b4fe1d7742ca75ba10d30cfa69e233d2d",
+      "regra-2.parquet": "b9f363ab19eec74901082148e81226b58a6b997d2844707150c44494ee66010d",
+      "regra-3.parquet": "7b0160ed637bf1277d37d71a4caf3fa17d0f1a051746b5b6a7f919e1c1f483b9",
+      "regra-7.parquet": "0cbd417a8c740562f9bd2d756d77eaab83eef0e31ba95e02afab3de7c46afcd4"
+     },
+     "H2": {
+      "modelo-regras.parquet": "7730d676eb6fa4b58a1e4c987f0adf3a385dba549e932cf0ad4c60b291df15d3",
+      "regra-1.parquet": "08b1622fdd83531dd79009d2296f858063ebd26bd58d67ead29a393926f2fcfe",
+      "regra-2.parquet": "d72d18ec59bdcd062987980a77aec50008c8232bbd95e6c7cfd607dd9f16e9f3",
+      "regra-3.parquet": "3a4c88bcac11b406069605a21bf94d36065d4de08bfeba016337bd738a74be1a",
+      "regra-4.parquet": "28ff1d14840fcd983465e5e30be29d809c36317a21cf5b7a2d3cbff897867cfd",
+      "regra-7.parquet": "0d0dedcbe0fe785e079b68bae3d100b7ca14c7bad61a5e6bc5c2367486a0c644"
+     },
+     "H3": {
+      "modelo-arvores.parquet": "643fe0060453ea000b9bf152ff0851fda6319272142e23e45b233d1a4b90ed04",
+      "regra-1.parquet": "5e4e82388250b621f672bf6e0d19a2f7de7024d206f32fb08d18ec8d2a3286aa",
+      "regra-2.parquet": "112653fc4232bf0540d5cc321d8b17256ea6bab010dab6580b2bd828a5508352",
+      "regra-3.parquet": "e0cc8a31cb36b50963e3935e3fa24f5278161871487fbd4a72d057c6083f75ed",
+      "regra-4.parquet": "867d9a4d21d1e48094edd98389d299f82be5929ff23ccc51bf2c433795a7fc6d",
+      "regra-5.parquet": "3587d65459f3762c69c9e048d414764c021bff05d3a2694ddb87cdf81cda3a46",
+      "regra-6.parquet": "a27062439cb1872588fa619e1bbb447e9099333f15783520b672d19140ee4df8",
+      "regra-7.parquet": "bc30165b5b13780082b37864059afa69bafe4c9cc372f8230766266fea9e6311",
+      "regra-8.parquet": "bc66f64b3f0e7fa5c21469a6fd882132c86cddf1b57f36a6fde1025b015ae7a9"
+     }
+    },
+    "sha256_do_resultado": "9c0471fc9f2a0f8fed3139762291f71e54483b7f3b1449293473b7599104d88b"
+   },
    "inicio": "2026-12-30T10:12:01-03:00",
    "metodo": "74fc9dbdf0021fdb8eb1d89fcfb31ef1f3af6d08",
    "previsoes_que_ja_existiam": {}
