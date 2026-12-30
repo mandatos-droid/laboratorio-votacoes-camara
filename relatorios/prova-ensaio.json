@@ -3,7 +3,7 @@
  "abertura_em_duas_etapas": false,
  "alteracoes_fora_do_commit": [],
  "captura": "2026-12-28",
- "commit": "4c2e27ed8937ab5b10b33499871c0cc7b1f9c7ee",
+ "commit": "6fd41f4f1442a26f5f8507a33d9014f67351af85",
  "conferencia_do_desenvolvimento": {
   "atinge_o_que_o_metodo_le": false,
   "erro": null,
@@ -206,8 +206,8 @@
   "unidades_que_diferem": 0
  },
  "execucao": {
-  "inicio": "2026-12-30T00:15:35-03:00",
-  "segundos": 1654.3
+  "inicio": "2026-12-30T02:25:50-03:00",
+  "segundos": 1775.0
  },
  "horizontes": {
   "H1": {
@@ -30102,6 +30102,34 @@
  },
  "ln2": 0.693147,
  "modo": "ensaio",
+ "previsoes": {
+  "H1": {
+   "modelo-regras.parquet": "d2400bac89ec1ee70d5193a99147503dd0c895d3f7dc79bc752932a6fdfe5721",
+   "regra-1.parquet": "7bf722b7e8064c4ed108de40c9c4e37ebcb3075d7e7a43fc199fc662f0c0fee8",
+   "regra-2.parquet": "ff9a77cff439c71e58f527b3b84bdceadf7216bd917f3b3ad36a9f9973c934dd",
+   "regra-3.parquet": "b4ce9f780aa04d1577f550210ed608122eeadbe6594ffea71b9ed226e7e17f28",
+   "regra-7.parquet": "8defd1367031fdc7637ce342063630d187be7787f46ba50970be64c0b3c113ee"
+  },
+  "H2": {
+   "modelo-regras.parquet": "667562975f10a2b33398e7ea3aa3f7bf89f21a8aa04791ad0fa93a2ed4fb6be3",
+   "regra-1.parquet": "32b0cf87b8b72adcb9c253be32c3cf5d214e3bc44084f3e9e7a502121a3933df",
+   "regra-2.parquet": "e62aedac2052ba32f00da5330c3c07005efdbae22fa910b366efb2ef687c1251",
+   "regra-3.parquet": "0c67622b7bfdb4bb3901807bd2a79484136bd86d8f7fe932aa40ab66e42343ce",
+   "regra-4.parquet": "1523ef1fff21743b9dd717cbd6156c5f7d7fdd071c6855a06650ffe2547920e3",
+   "regra-7.parquet": "843e80168e195f7e6ee29b4e710909ad815c71f36f361137d193152fb9c6070a"
+  },
+  "H3": {
+   "modelo-arvores.parquet": "ad120e8759dfe4b8f996aa776ccf0d21247fd9b204043b1f45dbd1431bd1ac26",
+   "regra-1.parquet": "ae2fe74c3f8149977330b1ac0ad73f7f9d104db17aaa5561e6f47872c8bcdcd9",
+   "regra-2.parquet": "4b33092e068bc6d755c38ca181ab3f9ecf2013c2b62163d77dec8f6ab1fde6b9",
+   "regra-3.parquet": "b6814a49168a04cb0b8f47f4233c389a9368b6612a59f326eb0a10bf806ff693",
+   "regra-4.parquet": "9187988a3d9328e94df33c2cee1f7222a92de8eee5af635c49e71655634b605b",
+   "regra-5.parquet": "a6696bdfafe2c598d7efbd21955d950d74da54b7ee1b22e7038fe98b57675c7f",
+   "regra-6.parquet": "2e8db9781020f6127cc22d176ac343916249853012dc1cc350c2b68a96e2b91e",
+   "regra-7.parquet": "027d6d5b6d2bb919424d4fc434aa53fb03c68f35561b1fdd514b0a5039d7f282",
+   "regra-8.parquet": "2a2110da0f86c0c4159cec38a923470d9e070ec1be7a72d3ed31e94c6fa2d5dc"
+  }
+ },
  "vereditos": {
   "H1": "não vence",
   "H2": "não vence",
