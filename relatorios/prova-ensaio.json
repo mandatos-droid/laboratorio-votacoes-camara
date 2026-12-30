@@ -1,8 +1,9 @@
 {
  "abertura": null,
+ "abertura_em_duas_etapas": false,
  "alteracoes_fora_do_commit": [],
  "captura": "2026-12-28",
- "commit": "a6066dbf5b23965abd183080495a85dedd25a2b2",
+ "commit": "4c2e27ed8937ab5b10b33499871c0cc7b1f9c7ee",
  "conferencia_do_desenvolvimento": {
   "atinge_o_que_o_metodo_le": false,
   "erro": null,
@@ -205,8 +206,8 @@
   "unidades_que_diferem": 0
  },
  "execucao": {
-  "inicio": "2026-12-29T18:37:36-03:00",
-  "segundos": 1971.4
+  "inicio": "2026-12-30T00:15:35-03:00",
+  "segundos": 1654.3
  },
  "horizontes": {
   "H1": {
@@ -16190,6 +16191,14 @@
        ],
        "valor": 0.205292
       },
+      "ordenacao": {
+       "descritivo": true,
+       "divergencias": 19058,
+       "entra_no_veredito": false,
+       "proporcao_no_topo_de_10_pct": 0.56464,
+       "proporcao_no_topo_de_1_pct": 0.918765,
+       "proporcao_nos_n_primeiros": 0.579547
+      },
       "probabilidade_media_de_divergir": 0.077973,
       "taxa_de_divergencia": 0.095567,
       "votos": 199421
@@ -17742,6 +17751,14 @@
        ],
        "valor": 0.679393
       },
+      "ordenacao": {
+       "descritivo": true,
+       "divergencias": 19058,
+       "entra_no_veredito": false,
+       "proporcao_no_topo_de_10_pct": 0.110705,
+       "proporcao_no_topo_de_1_pct": 0.110705,
+       "proporcao_nos_n_primeiros": 0.110705
+      },
       "probabilidade_media_de_divergir": 0.490868,
       "taxa_de_divergencia": 0.095567,
       "votos": 199421
@@ -19288,6 +19305,14 @@
         0.681563
        ],
        "valor": 0.674124
+      },
+      "ordenacao": {
+       "descritivo": true,
+       "divergencias": 19058,
+       "entra_no_veredito": false,
+       "proporcao_no_topo_de_10_pct": 0.118032,
+       "proporcao_no_topo_de_1_pct": 0.118339,
+       "proporcao_nos_n_primeiros": 0.118058
       },
       "probabilidade_media_de_divergir": 0.486101,
       "taxa_de_divergencia": 0.095567,
@@ -20837,6 +20862,14 @@
        ],
        "valor": 0.658531
       },
+      "ordenacao": {
+       "descritivo": true,
+       "divergencias": 19058,
+       "entra_no_veredito": false,
+       "proporcao_no_topo_de_10_pct": 0.11295,
+       "proporcao_no_topo_de_1_pct": 0.101093,
+       "proporcao_nos_n_primeiros": 0.113176
+      },
       "probabilidade_media_de_divergir": 0.464668,
       "taxa_de_divergencia": 0.095567,
       "votos": 199421
@@ -22385,6 +22418,14 @@
         0.670358
        ],
        "valor": 0.657262
+      },
+      "ordenacao": {
+       "descritivo": true,
+       "divergencias": 19058,
+       "entra_no_veredito": false,
+       "proporcao_no_topo_de_10_pct": 0.137144,
+       "proporcao_no_topo_de_1_pct": 0.082716,
+       "proporcao_nos_n_primeiros": 0.136876
       },
       "probabilidade_media_de_divergir": 0.472654,
       "taxa_de_divergencia": 0.095567,
@@ -23936,6 +23977,14 @@
        ],
        "valor": 0.561888
       },
+      "ordenacao": {
+       "descritivo": true,
+       "divergencias": 19058,
+       "entra_no_veredito": false,
+       "proporcao_no_topo_de_10_pct": 0.111791,
+       "proporcao_no_topo_de_1_pct": 0.118546,
+       "proporcao_nos_n_primeiros": 0.112786
+      },
       "probabilidade_media_de_divergir": 0.350186,
       "taxa_de_divergencia": 0.095567,
       "votos": 199421
@@ -25486,6 +25535,14 @@
         0.351004
        ],
        "valor": 0.325152
+      },
+      "ordenacao": {
+       "descritivo": true,
+       "divergencias": 19058,
+       "entra_no_veredito": false,
+       "proporcao_no_topo_de_10_pct": 0.110705,
+       "proporcao_no_topo_de_1_pct": 0.110705,
+       "proporcao_nos_n_primeiros": 0.110705
       },
       "probabilidade_media_de_divergir": 0.058742,
       "taxa_de_divergencia": 0.095567,
@@ -27039,6 +27096,14 @@
        ],
        "valor": 0.649315
       },
+      "ordenacao": {
+       "descritivo": true,
+       "divergencias": 19058,
+       "entra_no_veredito": false,
+       "proporcao_no_topo_de_10_pct": 0.09199,
+       "proporcao_no_topo_de_1_pct": 0.078077,
+       "proporcao_nos_n_primeiros": 0.089618
+      },
       "probabilidade_media_de_divergir": 0.430674,
       "taxa_de_divergencia": 0.095567,
       "votos": 199421
@@ -28564,6 +28629,14 @@
         0.264311
        ],
        "valor": 0.243721
+      },
+      "ordenacao": {
+       "descritivo": true,
+       "divergencias": 19058,
+       "entra_no_veredito": false,
+       "proporcao_no_topo_de_10_pct": 0.494188,
+       "proporcao_no_topo_de_1_pct": 0.819431,
+       "proporcao_nos_n_primeiros": 0.509419
       },
       "probabilidade_media_de_divergir": 0.071279,
       "taxa_de_divergencia": 0.095567,
