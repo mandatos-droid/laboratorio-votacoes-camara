@@ -1,6 +1,6 @@
 # Protocolo do experimento
 
-**Versão 1.9 — 29/12/2026.** A 1.9 escreve, antes de a prova ser aberta, o que se faz se o programa falhar depois da abertura (seção 8.1), como a abertura fica anotada (seção 5) e uma medida descritiva de ordenação da divergência (seção 7). Nenhuma regra, variável, modelo ou critério de sucesso muda. A 1.8 registra mais uma leitura estrutural do período lacrado, feita na preparação da abertura (seção 5); não muda regra nem medida. A 1.7 acrescenta a regra 8, uma régua mais dura para H3, depois de visto o resultado do ciclo 1 (seção 6.4). A 1.6 define o que é um ciclo de modelagem e o que conta como ganho (seção 6.3), antes de qualquer modelo. A 1.5 acrescenta a regra 7, uma régua mais dura para H1 e H2, depois de vistas as medidas das seis regras no desenvolvimento (seção 6.2). A 1.4 define como cada regra simples separa os votos em grupos (seção 6.1), antes de qualquer medida. A 1.3 incorpora as correções da segunda e da terceira revisão independente; todas apertam o que a previsão pode ver.
+**Versão 1.10 — 30/12/2026.** A 1.10 fecha os vazios que a segunda revisão do programa da prova achou na regra de falha (seções 5 e 8.1): o resultado entra em commit ao terminar, processo interrompido conta como falha, a correção não toca no lacre e cita o revisor, e há regra para um segundo defeito. Nenhuma regra, variável, modelo ou critério de sucesso muda. A 1.9 escreve, antes de a prova ser aberta, o que se faz se o programa falhar depois da abertura (seção 8.1), como a abertura fica anotada (seção 5) e uma medida descritiva de ordenação da divergência (seção 7). Nenhuma regra, variável, modelo ou critério de sucesso muda. A 1.8 registra mais uma leitura estrutural do período lacrado, feita na preparação da abertura (seção 5); não muda regra nem medida. A 1.7 acrescenta a regra 8, uma régua mais dura para H3, depois de visto o resultado do ciclo 1 (seção 6.4). A 1.6 define o que é um ciclo de modelagem e o que conta como ganho (seção 6.3), antes de qualquer modelo. A 1.5 acrescenta a regra 7, uma régua mais dura para H1 e H2, depois de vistas as medidas das seis regras no desenvolvimento (seção 6.2). A 1.4 define como cada regra simples separa os votos em grupos (seção 6.1), antes de qualquer medida. A 1.3 incorpora as correções da segunda e da terceira revisão independente; todas apertam o que a previsão pode ver.
 
 Versões anteriores: A versão 1.0 foi aprovada no Portão 1. A 1.1 incorporou as correções da revisão independente da base. A 1.2 eleva de 1% para 3% o limite da parada 1, por decisão do responsável, depois de a medida dar 1,52%. É a única mudança que afrouxa um critério, e é de qualidade da base, não de sucesso da previsão. A partir daqui, mudança no protocolo é registrada na seção 11 e em `docs/decisoes.md`, com data e motivo. Nenhuma mudança é feita depois de aberta a prova.
 
@@ -63,10 +63,12 @@ O modo estrito (só o que o sistema já tinha capturado) é impossível para o p
 
 - A divisão é pelo dia da sessão. Votações do mesmo dia ficam do mesmo lado.
 - Dentro de cada teste, as variáveis são recalculadas a cada votação, só com o passado. A cadência de reajuste dos parâmetros é escolhida no desenvolvimento e congelada.
-- A prova é aberta uma única vez, com o método congelado em commit. O código só monta a prova se `docs/abertura-da-prova.md` estiver versionado no Git, tiver entrado em um único commit, citar um commit do histórico, e nada do que está versionado tiver mudado desde então, fora documentos, relatórios, registro e manifestos. Este protocolo e os registros dos ciclos (`docs/ciclos/`) contam como método: não mudam depois do congelamento.
+- A prova é aberta uma única vez, com o método congelado em commit. O código só monta a prova se `docs/abertura-da-prova.md` estiver versionado no Git, tiver entrado em um único commit, citar um commit do histórico, e nada do que está versionado tiver mudado desde então, fora documentos, relatórios, registro, manifestos e o `README.md`. Este protocolo e os registros dos ciclos (`docs/ciclos/`) contam como método: não mudam depois do congelamento.
 - As tabelas do período lacrado não ficam em disco. São montadas em memória na auditoria estrutural e na abertura.
 - Antes de abrir, o programa confere os arquivos brutos com o manifesto do commit congelado e as bibliotecas instaladas com `requirements.txt`. Qualquer diferença impede a abertura, sem gastá-la.
-- A abertura fica anotada antes de qualquer leitura do período lacrado: o programa grava `relatorios/prova-aberta.json` e o põe em um commit só dele. A partir desse commit a prova conta como aberta, mesmo que o programa falhe. Cada tentativa fica anotada, com o que deixou em disco.
+- A abertura fica anotada antes de qualquer leitura do período lacrado: o programa grava `relatorios/prova-aberta.json` e o põe em um commit só dele. A partir desse commit a prova conta como aberta, mesmo que o programa falhe. Cada tentativa fica anotada: o começo sempre; o que deixou em disco, quando o programa consegue anotar a falha. O commit da marca é enviado ao repositório remoto assim que existe, por quem opera a abertura.
+- Antes de abrir, o programa confere também que o commit congelado traz o ensaio no desenvolvimento gerado pelo próprio método congelado, sem alteração pendente. Sem isso nenhuma correção poderia ser aceita depois (seção 8.1).
+- Ao terminar, o programa põe `relatorios/prova.json` e a marca, com o SHA-256 do resultado e das previsões, em um commit. Com o resultado em commit não há repetição nem correção.
 - As previsões da prova trazem o voto de cada deputado. Ficam em disco, fora do Git, na máquina em que a prova rodar, e só são gravadas depois de os três horizontes terminarem.
 - **Já visto do período lacrado:**
   - Na sondagem inicial: contagens, taxa de Sim e acerto das regras de orientação por ano. Esses números saíram do README.
@@ -200,17 +202,26 @@ O grupo de cada deputado é a combinação de:
 
 ### 8.1 Falha depois da abertura
 
-Regra escrita antes da abertura e aprovada pelo responsável (decisão D-077). Em todos os casos, ninguém lê previsão nem medida da prova antes de o problema estar registrado em `docs/decisoes.md`.
+Regra escrita antes da abertura e aprovada pelo responsável (decisões D-077 e D-079). Em todos os casos, ninguém lê previsão nem medida da prova antes de o problema estar registrado em `docs/decisoes.md`.
 
 | Caso | O que se faz | Como se publica |
 | --- | --- | --- |
 | **A. Falha de ambiente** (memória, disco, processo interrompido) | Repete-se o mesmo comando, com o mesmo commit congelado, os mesmos dados e as mesmas versões. O programa confere os três | Resultado normal. As tentativas ficam no relatório |
-| **B. Defeito de código que impede o programa de terminar** | Correção mínima, que não muda regra, variável, parâmetro, modelo nem medida. O ensaio no desenvolvimento tem de dar as mesmas medidas de antes. Um revisor independente lê a diferença. Um segundo registro, `docs/abertura-da-prova-correcao.md`, cita o commit congelado original e o commit corrigido. Só é aceita uma correção | Com a ressalva de abertura em duas etapas, a lista dos arquivos corrigidos e o relatório do revisor |
+| **B. Defeito de código que impede o programa de terminar** | Correção mínima, que não muda regra, variável, parâmetro, modelo nem medida. Um revisor independente lê a diferença e refaz o ensaio. Um segundo registro, `docs/abertura-da-prova-correcao.md`, cita o commit congelado original, o commit corrigido e o relatório do revisor. Só é aceita uma correção | Com a ressalva de abertura em duas etapas, a lista dos arquivos corrigidos e o relatório do revisor |
 | **C. A correção muda o método, ou alguém viu previsão ou medida da prova antes de corrigir** | A prova não pode ser refeita como prova | Como contaminado |
 | **D. Defeito achado depois de o resultado existir** | O resultado original não é apagado nem substituído | O original e, ao lado, o corrigido, marcado como posterior |
+| **E. Segundo defeito de código, ou defeito em `lab/lacre.py`** | Não há segunda correção, e uma correção não pode tocar no lacre | Publica-se que a prova foi aberta e não produziu resultado válido. Qualquer número obtido depois sai como contaminado |
 
-- No caso B, o programa só aceita o segundo registro se já houver uma tentativa que falhou anotada em commit, se não houver resultado e se o ensaio do commit corrigido for igual, medida a medida, ao do commit congelado.
-- O protocolo e os registros dos ciclos não podem ser alterados por uma correção.
+**O que o programa confere no caso B.** Ele só aceita o segundo registro se:
+
+- o registro entrou em um único commit, cita o commit congelado do primeiro registro e um commit corrigido que descende dele;
+- a correção muda algum arquivo do método e não toca em `lab/lacre.py`, neste protocolo nem nos registros dos ciclos;
+- o relatório do revisor citado está versionado;
+- não há resultado da prova, em disco ou em commit;
+- a última tentativa feita com o método congelado não chegou ao fim: ou tem a falha anotada, ou foi interrompida sem desfecho (processo morto);
+- o ensaio do commit corrigido é igual, medida a medida, ao do commit congelado.
+
+**O que cabe ao revisor, porque o programa não vê.** Que a correção é mínima. Que ela não muda o que só existe na prova e por isso não aparece no ensaio: os períodos de treino e de teste da prova, o modelo de cada horizonte e os parâmetros. Que o ensaio foi de fato refeito no commit corrigido. Que o defeito era de código, e não de ambiente.
 
 ## 9. Vazamento
 
@@ -257,6 +268,7 @@ Regra escrita antes da abertura e aprovada pelo responsável (decisão D-077). E
 | 1.8    | 29/12/2026 | Registro de mais uma leitura estrutural do período lacrado: linhas de orientação vazias por bancada (seção 5) | Revisão do programa da prova, achado 8; D-075 |
 | 1.8    | 29/12/2026 | Lacre: o protocolo e os registros dos ciclos passam a contar como método; alteração que o Git foi configurado para não mostrar impede a abertura (seção 5) | Revisão do programa da prova, achados 10 e 11; D-076 |
 | 1.9    | 29/12/2026 | Regra de falha depois da abertura (seção 8.1); abertura anotada em commit, conferência de dados e de bibliotecas, previsões fora do Git (seção 5); leituras de H3 por origem da orientação e por ano (seção 8); medida descritiva de ordenação da divergência (seção 7) | Revisão do programa da prova, achados 1 a 8; aprovação do responsável, D-077 |
+| 1.10   | 30/12/2026 | Regra de falha: caso E para um segundo defeito ou defeito no lacre; a correção não toca no lacre e cita o revisor; processo interrompido conta como falha; o que o programa confere e o que cabe ao revisor (seção 8.1). O resultado entra em commit ao terminar; o ensaio do commit congelado é conferido antes de abrir; a marca é enviada ao remoto assim que existe (seção 5) | Segunda revisão do programa da prova, achados 1 a 7; D-079 |
 | 1.6    | 29/12/2026 | Ciclo de modelagem e ganho de um ciclo (seção 6.3) | Início da etapa de modelos, D-069 |
 | 1.5    | 29/12/2026 | Regra 7, "lado do Governo", como régua adicional (seção 6.2). Mudança feita depois de ver resultados do desenvolvimento; só endurece a régua | Revisão da medição das regras; aprovação do responsável, D-065 |
 | 1.4    | 28/12/2026 | Grupos de cada regra simples, com as leituras de borda (seção 6.1) | Aprovação do responsável, D-064 |
