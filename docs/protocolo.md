@@ -1,6 +1,6 @@
 # Protocolo do experimento
 
-**Versão 1.8 — 29/12/2026.** A 1.8 registra mais uma leitura estrutural do período lacrado, feita na preparação da abertura (seção 5); não muda regra nem medida. A 1.7 acrescenta a regra 8, uma régua mais dura para H3, depois de visto o resultado do ciclo 1 (seção 6.4). A 1.6 define o que é um ciclo de modelagem e o que conta como ganho (seção 6.3), antes de qualquer modelo. A 1.5 acrescenta a regra 7, uma régua mais dura para H1 e H2, depois de vistas as medidas das seis regras no desenvolvimento (seção 6.2). A 1.4 define como cada regra simples separa os votos em grupos (seção 6.1), antes de qualquer medida. A 1.3 incorpora as correções da segunda e da terceira revisão independente; todas apertam o que a previsão pode ver.
+**Versão 1.9 — 29/12/2026.** A 1.9 escreve, antes de a prova ser aberta, o que se faz se o programa falhar depois da abertura (seção 8.1), como a abertura fica anotada (seção 5) e uma medida descritiva de ordenação da divergência (seção 7). Nenhuma regra, variável, modelo ou critério de sucesso muda. A 1.8 registra mais uma leitura estrutural do período lacrado, feita na preparação da abertura (seção 5); não muda regra nem medida. A 1.7 acrescenta a regra 8, uma régua mais dura para H3, depois de visto o resultado do ciclo 1 (seção 6.4). A 1.6 define o que é um ciclo de modelagem e o que conta como ganho (seção 6.3), antes de qualquer modelo. A 1.5 acrescenta a regra 7, uma régua mais dura para H1 e H2, depois de vistas as medidas das seis regras no desenvolvimento (seção 6.2). A 1.4 define como cada regra simples separa os votos em grupos (seção 6.1), antes de qualquer medida. A 1.3 incorpora as correções da segunda e da terceira revisão independente; todas apertam o que a previsão pode ver.
 
 Versões anteriores: A versão 1.0 foi aprovada no Portão 1. A 1.1 incorporou as correções da revisão independente da base. A 1.2 eleva de 1% para 3% o limite da parada 1, por decisão do responsável, depois de a medida dar 1,52%. É a única mudança que afrouxa um critério, e é de qualidade da base, não de sucesso da previsão. A partir daqui, mudança no protocolo é registrada na seção 11 e em `docs/decisoes.md`, com data e motivo. Nenhuma mudança é feita depois de aberta a prova.
 
@@ -65,6 +65,9 @@ O modo estrito (só o que o sistema já tinha capturado) é impossível para o p
 - Dentro de cada teste, as variáveis são recalculadas a cada votação, só com o passado. A cadência de reajuste dos parâmetros é escolhida no desenvolvimento e congelada.
 - A prova é aberta uma única vez, com o método congelado em commit. O código só monta a prova se `docs/abertura-da-prova.md` estiver versionado no Git, tiver entrado em um único commit, citar um commit do histórico, e nada do que está versionado tiver mudado desde então, fora documentos, relatórios, registro e manifestos. Este protocolo e os registros dos ciclos (`docs/ciclos/`) contam como método: não mudam depois do congelamento.
 - As tabelas do período lacrado não ficam em disco. São montadas em memória na auditoria estrutural e na abertura.
+- Antes de abrir, o programa confere os arquivos brutos com o manifesto do commit congelado e as bibliotecas instaladas com `requirements.txt`. Qualquer diferença impede a abertura, sem gastá-la.
+- A abertura fica anotada antes de qualquer leitura do período lacrado: o programa grava `relatorios/prova-aberta.json` e o põe em um commit só dele. A partir desse commit a prova conta como aberta, mesmo que o programa falhe. Cada tentativa fica anotada, com o que deixou em disco.
+- As previsões da prova trazem o voto de cada deputado. Ficam em disco, fora do Git, na máquina em que a prova rodar, e só são gravadas depois de os três horizontes terminarem.
 - **Já visto do período lacrado:**
   - Na sondagem inicial: contagens, taxa de Sim e acerto das regras de orientação por ano. Esses números saíram do README.
   - Na etapa de base: só estrutura. Nomes de colunas, contagens, chaves, reconciliação de placar, horários, cobertura de campos, nomes das bancadas, origem da orientação e tamanho do universo em exercício.
@@ -164,6 +167,7 @@ O grupo de cada deputado é a combinação de:
 - **Recortes, todos definidos pelo que se sabe antes do voto:** ano, partido, tipo de proposição, origem da orientação (partido, federação, bloco, nenhuma).
 - **Recortes descritivos, definidos pelo resultado:** votações disputadas (40% a 60% de Sim). Servem para entender o erro e não entram no critério de sucesso.
 - **Divergência como evento (H3):** entre os votos Sim ou Não que têm orientação Sim ou Não, o evento é "votou diferente da orientação". Ele é avaliado sobre todos esses votos, com log loss e Brier da probabilidade de divergir. Não se mede acerto só dentro dos votos que divergiram: esse grupo é definido pelo próprio resultado.
+- **Divergência, ordenação (H3, descritiva):** os votos com orientação Sim ou Não são ordenados da maior para a menor probabilidade prevista de divergir. Mede-se a proporção de divergências reais em três cortes do topo dessa ordem: os N primeiros, sendo N o número de divergências que ocorreram; o 1% do topo; e os 10% do topo. Cada proporção aparece ao lado da taxa geral de divergência. Votos empatados na probabilidade que atravessam o corte contam em proporção. Não tem intervalo e não entra no veredito. Foi definida na versão 1.9, antes de ser medida em qualquer base, para responder a uma pergunta de uso: quem o método aponta como provável dissidente diverge de fato?
 - **Placar:** erro absoluto no número de Sim e cobertura do intervalo.
 - **Incerteza:** intervalo de 95% por reamostragem de dias de votação.
 
@@ -180,6 +184,7 @@ O grupo de cada deputado é a combinação de:
 - "A calibração não piora": o erro de calibração do modelo é no máximo o da melhor regra mais 0,01.
 - São três horizontes e três comparações, sem correção para comparações múltiplas. O relatório mostra as três.
 - Qualquer que seja o veredito, é ele que se publica.
+- O veredito de H3 é o geral. O relatório traz também H3 por origem da orientação e por ano, porque em 2025 a maior parte dos votos não tem orientação do partido (seção 5 e decisão D-075). Essas leituras não mudam o veredito.
 
 **Parada:**
 
@@ -192,6 +197,20 @@ O grupo de cada deputado é a combinação de:
    - **Ressalva:** o limite foi mudado depois de ver o número. Com a correção, a medida fica abaixo também do limite original, por margem pequena na prova; consultado, o responsável manteve os 3%.
 2. Dois ciclos seguidos de modelagem sem ganho no desenvolvimento: o trabalho segue para a prova com o que existe.
 3. Vazamento descoberto depois de aberta a prova: o resultado é publicado como contaminado.
+
+### 8.1 Falha depois da abertura
+
+Regra escrita antes da abertura e aprovada pelo responsável (decisão D-077). Em todos os casos, ninguém lê previsão nem medida da prova antes de o problema estar registrado em `docs/decisoes.md`.
+
+| Caso | O que se faz | Como se publica |
+| --- | --- | --- |
+| **A. Falha de ambiente** (memória, disco, processo interrompido) | Repete-se o mesmo comando, com o mesmo commit congelado, os mesmos dados e as mesmas versões. O programa confere os três | Resultado normal. As tentativas ficam no relatório |
+| **B. Defeito de código que impede o programa de terminar** | Correção mínima, que não muda regra, variável, parâmetro, modelo nem medida. O ensaio no desenvolvimento tem de dar as mesmas medidas de antes. Um revisor independente lê a diferença. Um segundo registro, `docs/abertura-da-prova-correcao.md`, cita o commit congelado original e o commit corrigido. Só é aceita uma correção | Com a ressalva de abertura em duas etapas, a lista dos arquivos corrigidos e o relatório do revisor |
+| **C. A correção muda o método, ou alguém viu previsão ou medida da prova antes de corrigir** | A prova não pode ser refeita como prova | Como contaminado |
+| **D. Defeito achado depois de o resultado existir** | O resultado original não é apagado nem substituído | O original e, ao lado, o corrigido, marcado como posterior |
+
+- No caso B, o programa só aceita o segundo registro se já houver uma tentativa que falhou anotada em commit, se não houver resultado e se o ensaio do commit corrigido for igual, medida a medida, ao do commit congelado.
+- O protocolo e os registros dos ciclos não podem ser alterados por uma correção.
 
 ## 9. Vazamento
 
@@ -237,6 +256,7 @@ O grupo de cada deputado é a combinação de:
 | 1.7    | 29/12/2026 | Regra 8, "orientação e afinidade", como régua adicional de H3 (seção 6.4). Mudança feita depois de ver o resultado do ciclo 1; só endurece a régua | Revisão do ciclo 1; aprovação do responsável, D-072 |
 | 1.8    | 29/12/2026 | Registro de mais uma leitura estrutural do período lacrado: linhas de orientação vazias por bancada (seção 5) | Revisão do programa da prova, achado 8; D-075 |
 | 1.8    | 29/12/2026 | Lacre: o protocolo e os registros dos ciclos passam a contar como método; alteração que o Git foi configurado para não mostrar impede a abertura (seção 5) | Revisão do programa da prova, achados 10 e 11; D-076 |
+| 1.9    | 29/12/2026 | Regra de falha depois da abertura (seção 8.1); abertura anotada em commit, conferência de dados e de bibliotecas, previsões fora do Git (seção 5); leituras de H3 por origem da orientação e por ano (seção 8); medida descritiva de ordenação da divergência (seção 7) | Revisão do programa da prova, achados 1 a 8; aprovação do responsável, D-077 |
 | 1.6    | 29/12/2026 | Ciclo de modelagem e ganho de um ciclo (seção 6.3) | Início da etapa de modelos, D-069 |
 | 1.5    | 29/12/2026 | Regra 7, "lado do Governo", como régua adicional (seção 6.2). Mudança feita depois de ver resultados do desenvolvimento; só endurece a régua | Revisão da medição das regras; aprovação do responsável, D-065 |
 | 1.4    | 28/12/2026 | Grupos de cada regra simples, com as leituras de borda (seção 6.1) | Aprovação do responsável, D-064 |
