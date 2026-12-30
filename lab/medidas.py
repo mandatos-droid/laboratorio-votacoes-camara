@@ -47,6 +47,7 @@ CORTE_DA_ACURACIA = 0.5
 RECORTES = tuple(c for c in COLUNAS_DE_RECORTE if c != "dia")
 DISPUTADA_EM_DECIMOS = (4, 6)  # 40% a 60% de Sim, com os dois extremos dentro
 TOPO_DA_DIVERGENCIA = {"1_pct": 0.01, "10_pct": 0.10}  # cortes do topo da ordem, além dos N primeiros
+CASAS_DO_EMPATE = 12  # probabilidades de divergir iguais até aqui contam como empatadas na ordenação
 Z_95 = 1.959963984540054  # quantil 97,5% da normal
 PERCENTIS = (2.5, 97.5)
 CASAS = 6
@@ -371,7 +372,8 @@ def _proporcao_no_topo(p_divergir: np.ndarray, divergiu: np.ndarray, quantos: fl
     """
     if quantos <= 0:
         return None
-    _, bloco = np.unique(p_divergir, return_inverse=True)
+    # empate é empate na conta, não no último bit: `1 - 0.9` e `0.1` diferem em ponto flutuante
+    _, bloco = np.unique(np.round(p_divergir, CASAS_DO_EMPATE), return_inverse=True)
     n, soma = np.bincount(bloco)[::-1], np.bincount(bloco, weights=divergiu)[::-1]  # maior probabilidade primeiro
     antes = np.concatenate(([0.0], np.cumsum(n)[:-1]))
     cabe = np.clip(quantos - antes, 0.0, n)

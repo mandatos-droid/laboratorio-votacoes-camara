@@ -318,6 +318,25 @@ def test_ordenacao_da_divergencia_a_mao():
     assert m.divergencia(t.assign(p_sim=[0.1, 0.2, 0.8, 0.9]))["ordenacao"]["proporcao_nos_n_primeiros"] == 1.0
 
 
+def test_ordenacao_trata_como_empate_o_que_so_difere_no_arredondamento():
+    # orientação Sim com p_sim 0,9 e orientação Não com p_sim 0,1: as duas dão 0,1 de divergir, mas 1 - 0,9 != 0,1 na máquina
+    assert 1 - 0.9 != 0.1
+    t = tabela([("a", n, "2021-02-01", 0.9, "Sim") for n in range(1, 10)] + [("a", 10, "2021-02-01", 0.1, "Sim")]).assign(orientacao=["Sim"] * 9 + ["Não"])
+    o = m.divergencia(t)["ordenacao"]
+    # um só bloco de dez votos empatados, com uma divergência: todo corte devolve 1/10
+    assert o["divergencias"] == 1 and o["proporcao_nos_n_primeiros"] == pytest.approx(0.1) and o["proporcao_no_topo_de_10_pct"] == pytest.approx(0.1)
+
+
+def test_cortes_da_ordenacao_sao_os_do_protocolo():
+    assert m.TOPO_DA_DIVERGENCIA == {"1_pct": 0.01, "10_pct": 0.10}
+    # 200 votos orientados Sim, do mais ao menos provável de divergir; divergem os 3 primeiros e o 20º
+    linhas = [("a", n, "2021-02-01", n / 1000, "Não" if n in (1, 2, 3, 20) else "Sim") for n in range(1, 201)]
+    o = m.divergencia(tabela(linhas).assign(orientacao="Sim"))["ordenacao"]
+    assert o["proporcao_no_topo_de_1_pct"] == pytest.approx(2 / 2)  # os 2 primeiros
+    assert o["proporcao_no_topo_de_10_pct"] == pytest.approx(4 / 20)  # os 20 primeiros
+    assert o["proporcao_nos_n_primeiros"] == pytest.approx(3 / 4)  # os 4 primeiros
+
+
 def test_ordenacao_sem_divergencia_ou_sem_informacao():
     t = tabela([("a", 1, "2021-02-01", 0.9, "Sim"), ("a", 2, "2021-02-02", 0.7, "Sim")]).assign(orientacao="Sim")
     o = m.divergencia(t)["ordenacao"]
