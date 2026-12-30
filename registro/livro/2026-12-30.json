@@ -1,0 +1,49 @@
+{
+ "captura": "2026-12-30",
+ "capturado_em": "2026-12-30T09:32:22Z",
+ "visto_de": "2026-12-30T06:32:22",
+ "primeira": false,
+ "codigo_da_base": "f899b704f039f0fc984452243498600460d934a4fb2051f45648db2e7484183a",
+ "codigo_mudou": false,
+ "unidades": 56215,
+ "mudancas": {
+  "nova": 3,
+  "alterada": 11,
+  "removida": 0
+ },
+ "mudancas_por_tabela": {
+  "autores_de_proposicao": {
+   "nova": 1,
+   "alterada": 1,
+   "removida": 0
+  },
+  "membros_de_orgao": {
+   "nova": 1,
+   "alterada": 0,
+   "removida": 0
+  },
+  "objetos_possiveis": {
+   "nova": 0,
+   "alterada": 3,
+   "removida": 0
+  },
+  "proposicoes": {
+   "nova": 1,
+   "alterada": 2,
+   "removida": 0
+  },
+  "temas_de_proposicao": {
+   "nova": 0,
+   "alterada": 5,
+   "removida": 0
+  }
+ },
+ "linhas_guardadas": {
+  "desenvolvimento": 89,
+  "posterior": 0
+ },
+ "so_impressao_digital": [
+  "prova"
+ ],
+ "sha256_do_livro": "4ebfab2c5c4d98fcfeab15678c2cc83f0d35ccc70d56a05b1d0a6d9ddd5a5ab7"
+}
