@@ -6,6 +6,10 @@
 2. Na abertura da prova, uma única vez, depois de existir no Git o registro
    de abertura com o commit do método congelado (regra 3 do experimento).
 
+Se um defeito de código impedir o programa de terminar depois de aberta a
+prova, uma única correção é aceita, por um segundo registro (`correcao`;
+protocolo, seção 8.1, caso B).
+
 O lacre é disciplina com alarme, não cofre: os arquivos brutos de 2025-2026
 estão no disco e quem escrever código para lê-los consegue. O que o projeto
 garante é que nenhum caminho normal chega lá: `canonico.construir` não lê o
@@ -14,6 +18,7 @@ construção da base que tente.
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import re
 import subprocess
@@ -24,12 +29,17 @@ import pandas as pd
 from . import canonico, contratos, fontes
 
 REGISTRO_DE_ABERTURA = "docs/abertura-da-prova.md"
+REGISTRO_DA_CORRECAO = "docs/abertura-da-prova-correcao.md"
 MARCA_DE_ABERTURA = "relatorios/prova-aberta.json"  # escrita e posta em commit por `lab/prova.py`, antes da leitura
+RESULTADO_DA_PROVA = "relatorios/prova.json"
+RESULTADO_DO_ENSAIO = "relatorios/prova-ensaio.json"
 CODIGO_DO_METODO = "lab"
 # O que pode mudar entre o congelamento e a abertura sem ser mudança de método.
 FORA_DO_METODO = (REGISTRO_DE_ABERTURA, "docs", "relatorios", "registro", "manifestos", "README.md")
 # Documentos que dizem o que é medido e como: mudar um deles depois do congelamento é mudar o método.
 DOCUMENTOS_DO_METODO = ("docs/protocolo.md", "docs/ciclos")
+# O que o ensaio do commit corrigido tem de repetir do ensaio do commit congelado.
+MEDIDAS_DO_ENSAIO = ("horizontes", "vereditos", "ln2")
 
 # Módulos que constroem a base e por isso podem ler arquivo bruto. Todo o
 # resto (regras, modelos, avaliação) só recebe tabelas de desenvolvimento.
@@ -50,6 +60,142 @@ def carregar_desenvolvimento(pasta_canonica: Path) -> dict[str, pd.DataFrame]:
     return {t.nome: pd.read_parquet(pasta / f"{t.nome}.parquet") for t in contratos.TABELAS}
 
 
+def commits_com(raiz: Path, arquivo: str) -> list[str]:
+    """Commits que mexeram no arquivo, em tudo que o repositório conhece: ramos, remotos, etiquetas e `reflog`."""
+    if _git(raiz, "rev-parse", "--is-shallow-repository").stdout.strip() != "false":
+        raise ProvaLacrada("o histórico do Git está incompleto e pode esconder uma abertura anterior: rode `git fetch --unshallow`")
+    busca = _git(raiz, "log", "--all", "--reflog", "--full-history", "--format=%H", "--", arquivo)
+    if busca.returncode != 0:
+        raise ProvaLacrada(f"não consegui ler o histórico do Git: {busca.stderr.strip()}")
+    return busca.stdout.split()
+
+
+def _ler_registro(raiz: Path, caminho: str, so_uma_vez: str) -> str:
+    """Texto de um registro que está no Git, sem alteração pendente, e que entrou em um único commit."""
+    if _git(raiz, "ls-files", "--error-unmatch", caminho).returncode != 0:
+        raise ProvaLacrada(f"{caminho} não está versionado no Git")
+    if _git(raiz, "status", "--porcelain", "--", caminho).stdout.strip():
+        raise ProvaLacrada(f"{caminho} tem alteração que ainda não foi para um commit")
+    # O `git log` de um arquivo esconde o ramo que uma mescla descartou; `--full-history` o mostra. As
+    # mesclas em si ficam fora da segunda busca, porque trazer o registro de um ramo não é reescrevê-lo;
+    # a que altera o registro ao mesclar aparece na primeira.
+    buscas = ((), ("--full-history", "--no-merges"))
+    historico = {c for opcoes in buscas for c in _git(raiz, "log", *opcoes, "--format=%H", "--", caminho).stdout.split()}
+    if len(historico) != 1:
+        raise ProvaLacrada(f"{caminho} foi alterado depois de criado ({len(historico)} commits): {so_uma_vez}")
+    return (raiz / caminho).read_text(encoding="utf-8")
+
+
+def _commit_original(raiz: Path) -> str:
+    """O commit congelado que o primeiro registro cita, sem olhar ainda se o método mudou."""
+    if not (raiz / REGISTRO_DE_ABERTURA).exists():
+        raise ProvaLacrada(f"a prova está lacrada: não existe {REGISTRO_DE_ABERTURA}")
+    achado = re.search(r"commit do método congelado:\s*`?([0-9a-f]{40})`?", _ler_registro(raiz, REGISTRO_DE_ABERTURA, "a prova só abre uma vez"))
+    if not achado:
+        raise ProvaLacrada(f"{REGISTRO_DE_ABERTURA} não traz o commit do método congelado")
+    commit = achado.group(1)
+    if _git(raiz, "merge-base", "--is-ancestor", commit, "HEAD").returncode != 0:
+        raise ProvaLacrada(f"o commit {commit} não está no histórico deste repositório")
+    return commit
+
+
+def _alcances_do_metodo() -> tuple[tuple[str, ...], ...]:
+    """Os dois conjuntos de caminhos do Git que, juntos, são o método: tudo menos as exceções, e os documentos."""
+    return (".", *(f":(exclude){caminho}" for caminho in FORA_DO_METODO)), DOCUMENTOS_DO_METODO
+
+
+def _json_do_commit(raiz: Path, commit: str, caminho: str) -> dict:
+    """O arquivo JSON como está no commit. Recusa se não existir ou não puder ser lido."""
+    visto = _git(raiz, "show", f"{commit}:{caminho}")
+    if visto.returncode != 0:
+        raise ProvaLacrada(f"correção recusada: não existe {caminho} no commit {commit[:10]}")
+    try:
+        return json.loads(visto.stdout)
+    except json.JSONDecodeError as erro:
+        raise ProvaLacrada(f"correção recusada: {caminho} está ilegível no commit {commit[:10]}") from erro
+
+
+def _conferir_tentativa_que_falhou(raiz: Path, congelado: str, corrigido: str) -> None:
+    """A correção só existe depois de uma tentativa do método congelado que falhou, anotada em commit.
+
+    Conta a última tentativa anterior à correção. As feitas já sob o commit corrigido ficam de fora: a
+    marca da que está em curso ainda não tem falha, e a que foi interrompida sem poder anotá-la pode ser
+    repetida como qualquer falha de ambiente.
+    """
+    marca = _json_do_commit(raiz, "HEAD", MARCA_DE_ABERTURA)
+    if marca.get("commit_congelado") != congelado:
+        raise ProvaLacrada(f"correção recusada: {MARCA_DE_ABERTURA} é de outro commit congelado")
+    antes = [tentativa for tentativa in marca.get("tentativas", []) if tentativa.get("metodo") != corrigido]
+    if not antes or "falha" not in antes[-1]:
+        raise ProvaLacrada(f"correção recusada: a última tentativa anotada em commit em {MARCA_DE_ABERTURA} não tem falha")
+
+
+def _conferir_ensaio(raiz: Path, congelado: str, corrigido: str) -> None:
+    """O ensaio tem de ter saído do commit corrigido, sem nada pendente, com as mesmas medidas do congelado."""
+    novo = _json_do_commit(raiz, "HEAD", RESULTADO_DO_ENSAIO)
+    if novo.get("modo") != "ensaio":
+        raise ProvaLacrada(f"correção recusada: {RESULTADO_DO_ENSAIO} não é de um ensaio")
+    if novo.get("commit") != corrigido:
+        raise ProvaLacrada(f"correção recusada: {RESULTADO_DO_ENSAIO} não saiu do commit corrigido {corrigido[:10]}")
+    if novo.get("alteracoes_fora_do_commit") != []:
+        raise ProvaLacrada(f"correção recusada: {RESULTADO_DO_ENSAIO} saiu de código com alteração fora do commit")
+    antigo = _json_do_commit(raiz, congelado, RESULTADO_DO_ENSAIO)
+    diferem = [campo for campo in MEDIDAS_DO_ENSAIO if campo not in novo or campo not in antigo or novo[campo] != antigo[campo]]
+    if diferem:
+        raise ProvaLacrada(f"correção recusada: o ensaio do commit corrigido não repete o do congelado; difere em: {', '.join(diferem)}")
+
+
+def correcao(raiz: Path = Path(".")) -> dict | None:
+    """Confere o registro da correção e diz o que foi corrigido. Sem esse registro, devolve `None`.
+
+    É o caso B da seção 8.1 do protocolo: um defeito de código impediu o programa de terminar depois de
+    aberta a prova. Exige, nesta ordem: o registro está no Git e entrou em um único commit; cita o commit
+    congelado do primeiro registro e um commit corrigido, que descende dele e está no histórico atual; a
+    correção muda algum arquivo do método e nenhum dos `DOCUMENTOS_DO_METODO`; não há resultado da prova;
+    a última tentativa antes da correção falhou; o ensaio do commit corrigido repete o do congelado.
+
+    Não julga se a correção é mínima nem se muda o método: isso cabe ao revisor.
+    """
+    raiz = Path(raiz)
+    registro = raiz / REGISTRO_DA_CORRECAO
+    if not registro.exists():
+        return None
+    congelado = _commit_original(raiz)
+    texto = _ler_registro(raiz, REGISTRO_DA_CORRECAO, "só é aceita uma correção")
+    original = re.search(r"corrige o commit do método congelado:\s*`?([0-9a-f]{40})`?", texto)
+    if not original:
+        raise ProvaLacrada(f"{REGISTRO_DA_CORRECAO} não diz qual commit do método congelado corrige")
+    if original.group(1) != congelado:
+        raise ProvaLacrada(f"{REGISTRO_DA_CORRECAO} corrige o commit {original.group(1)[:10]}, e o congelado em {REGISTRO_DE_ABERTURA} é {congelado[:10]}")
+    novo = re.search(r"commit do método corrigido:\s*`?([0-9a-f]{40})`?", texto)
+    if not novo:
+        raise ProvaLacrada(f"{REGISTRO_DA_CORRECAO} não traz o commit do método corrigido")
+    corrigido = novo.group(1)
+    if _git(raiz, "merge-base", "--is-ancestor", corrigido, "HEAD").returncode != 0:
+        raise ProvaLacrada(f"o commit corrigido {corrigido} não está no histórico deste repositório")
+    if _git(raiz, "merge-base", "--is-ancestor", congelado, corrigido).returncode != 0:
+        raise ProvaLacrada(f"o commit corrigido {corrigido[:10]} não descende do congelado {congelado[:10]}")
+    # `-z` e `--no-renames`: a lista vai para o relatório, com o nome certo e os dois lados de um arquivo renomeado
+    do_metodo, documentos = (
+        [nome for nome in _git(raiz, "diff", "--name-only", "--no-renames", "-z", congelado, corrigido, "--", *alcance).stdout.split("\0") if nome]
+        for alcance in _alcances_do_metodo()
+    )
+    if documentos:
+        raise ProvaLacrada(f"correção recusada: o protocolo e os registros dos ciclos não podem mudar: {', '.join(documentos[:5])}")
+    if not do_metodo:
+        raise ProvaLacrada(f"correção recusada: nada do método mudou entre {congelado[:10]} e {corrigido[:10]}")
+    if (raiz / RESULTADO_DA_PROVA).exists() or commits_com(raiz, RESULTADO_DA_PROVA):
+        raise ProvaLacrada(f"correção recusada: {RESULTADO_DA_PROVA} existe, no disco ou no histórico do Git, e um resultado não se corrige")
+    _conferir_tentativa_que_falhou(raiz, congelado, corrigido)
+    _conferir_ensaio(raiz, congelado, corrigido)
+    return {
+        "registro": REGISTRO_DA_CORRECAO,
+        "sha256_do_registro": hashlib.sha256(registro.read_bytes()).hexdigest(),
+        "commit_corrigido": corrigido,
+        "arquivos_corrigidos": sorted(do_metodo),
+    }
+
+
 def commit_congelado(raiz: Path = Path(".")) -> str:
     """Confere o registro de abertura e devolve o commit do método congelado.
 
@@ -62,33 +208,19 @@ def commit_congelado(raiz: Path = Path(".")) -> str:
     "Método" é tudo que está versionado, menos o que a própria abertura e o
     relatório produzem (lista em `FORA_DO_METODO`). O protocolo e os registros
     dos ciclos ficam em `docs/`, mas são método (`DOCUMENTOS_DO_METODO`).
+
+    Com uma correção válida (`correcao`), o método é o do commit corrigido, e é
+    entre ele e o atual que nada pode ter mudado. O commit devolvido continua
+    sendo o congelado original.
     """
     raiz = Path(raiz)
-    registro = raiz / REGISTRO_DE_ABERTURA
-    if not registro.exists():
-        raise ProvaLacrada(f"a prova está lacrada: não existe {REGISTRO_DE_ABERTURA}")
-    if _git(raiz, "ls-files", "--error-unmatch", REGISTRO_DE_ABERTURA).returncode != 0:
-        raise ProvaLacrada(f"{REGISTRO_DE_ABERTURA} não está versionado no Git")
-    if _git(raiz, "status", "--porcelain", "--", REGISTRO_DE_ABERTURA).stdout.strip():
-        raise ProvaLacrada(f"{REGISTRO_DE_ABERTURA} tem alteração que ainda não foi para um commit")
-    # O `git log` de um arquivo esconde o ramo que uma mescla descartou; `--full-history` o mostra. As
-    # mesclas em si ficam fora da segunda busca, porque trazer o registro de um ramo não é reescrevê-lo;
-    # a que altera o registro ao mesclar aparece na primeira.
-    buscas = ((), ("--full-history", "--no-merges"))
-    historico = {c for opcoes in buscas for c in _git(raiz, "log", *opcoes, "--format=%H", "--", REGISTRO_DE_ABERTURA).stdout.split()}
-    if len(historico) != 1:
-        raise ProvaLacrada(f"{REGISTRO_DE_ABERTURA} foi alterado depois de criado ({len(historico)} commits): a prova só abre uma vez")
-    achado = re.search(r"commit do método congelado:\s*`?([0-9a-f]{40})`?", registro.read_text(encoding="utf-8"))
-    if not achado:
-        raise ProvaLacrada(f"{REGISTRO_DE_ABERTURA} não traz o commit do método congelado")
-    commit = achado.group(1)
-    if _git(raiz, "merge-base", "--is-ancestor", commit, "HEAD").returncode != 0:
-        raise ProvaLacrada(f"o commit {commit} não está no histórico deste repositório")
-    excecoes = [f":(exclude){caminho}" for caminho in FORA_DO_METODO]
-    alcances = ((".", *excecoes), DOCUMENTOS_DO_METODO)
-    mudou = [nome for alcance in alcances for nome in _git(raiz, "diff", "--name-only", commit, "HEAD", "--", *alcance).stdout.split()]
+    commit = _commit_original(raiz)
+    corrigida = correcao(raiz)
+    vigente, qual = (corrigida["commit_corrigido"], "corrigido") if corrigida else (commit, "congelado")
+    alcances = _alcances_do_metodo()
+    mudou = [nome for alcance in alcances for nome in _git(raiz, "diff", "--name-only", vigente, "HEAD", "--", *alcance).stdout.split()]
     if mudou:
-        raise ProvaLacrada(f"o método mudou depois do commit congelado {commit[:10]}: {', '.join(mudou[:5])}")
+        raise ProvaLacrada(f"o método mudou depois do commit {qual} {vigente[:10]}: {', '.join(mudou[:5])}")
     # `--untracked-files=all` vale mesmo que a configuração do Git mande esconder arquivo novo
     if any(_git(raiz, "status", "--porcelain", "--untracked-files=all", "--", *alcance).stdout.strip() for alcance in alcances):
         raise ProvaLacrada("há alteração no método que não foi para um commit")
@@ -111,12 +243,16 @@ def abrir_prova(pasta_bruta: Path, raiz: Path = Path(".")) -> dict[str, pd.DataF
     mesma em qualquer captura, salvo correção da própria fonte.
 
     Exige também que a marca de abertura já esteja no commit atual, com o mesmo
-    commit congelado: ninguém lê o período lacrado sem que isso fique no Git.
+    commit congelado e a mesma correção, se houver: ninguém lê o período lacrado
+    sem que isso fique no Git.
     """
     commit = commit_congelado(raiz)
     marca = _git(Path(raiz), "show", f"HEAD:{MARCA_DE_ABERTURA}")
-    if marca.returncode != 0 or json.loads(marca.stdout)["commit_congelado"] != commit:
+    anotada = json.loads(marca.stdout) if marca.returncode == 0 else {}
+    if anotada.get("commit_congelado") != commit:
         raise ProvaLacrada(f"a abertura não está anotada em commit ({MARCA_DE_ABERTURA}): a prova se abre por `make prova`")
+    if anotada.get("correcao") != correcao(raiz):
+        raise ProvaLacrada(f"a correção não está anotada em commit ({MARCA_DE_ABERTURA}): a prova se abre por `make prova`")
     return canonico.construir(Path(pasta_bruta), incluir_prova=True)
 
 

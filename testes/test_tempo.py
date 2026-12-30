@@ -1,3 +1,7 @@
+import hashlib
+import json
+from types import SimpleNamespace
+
 import numpy as np
 import pandas as pd
 import pytest
@@ -373,3 +377,248 @@ def test_relatorio_e_documentos_podem_mudar_depois_do_congelamento(tmp_path):
     _registrar(tmp_path, git, congelado)
     assert lacre.commit_congelado(tmp_path) == congelado
 
+
+# --- a correção depois de aberta a prova (protocolo, seção 8.1, caso B) ------------------
+
+
+MEDIDAS = {"horizontes": {"H1": {"log_loss": 0.5}}, "vereditos": {"H1": "não vence"}, "ln2": 0.693147}
+FALHOU = {"inicio": "2027-01-04T10:00:00-03:00", "falha": {"erro": "KeyError", "previsoes_no_disco": {}}}
+INTERROMPIDA = {"inicio": "2027-01-04T10:00:00-03:00"}
+
+
+def _escrever(tmp_path, arquivos: dict) -> None:
+    """Grava cada arquivo; `None` apaga, dicionário vai como JSON."""
+    for caminho, conteudo in arquivos.items():
+        arquivo = tmp_path / caminho
+        arquivo.parent.mkdir(parents=True, exist_ok=True)
+        if conteudo is None:
+            arquivo.unlink()
+        else:
+            arquivo.write_text(json.dumps(conteudo) if isinstance(conteudo, dict) else conteudo, encoding="utf-8")
+
+
+def _em_commit(tmp_path, git, arquivos: dict, mensagem: str) -> str:
+    _escrever(tmp_path, arquivos)
+    git("add", "-A")
+    git("commit", "-q", "--allow-empty", "-m", mensagem)
+    return git("rev-parse", "HEAD")
+
+
+def _registro_da_correcao(congelado: str, corrigido: str) -> str:
+    return f"corrige o commit do método congelado: `{congelado}`\ncommit do método corrigido: {corrigido}\n"
+
+
+def _corrigido(tmp_path, *, ensaio_congelado=MEDIDAS, marca=None, muda=None, ensaio=None, registro=True):
+    """Repositório que passou por abertura, falha, correção, ensaio novo e segundo registro, cada passo em um commit.
+
+    Os argumentos trocam o que cada passo grava. Sem nenhum, a correção é válida.
+    """
+    git = _repositorio(tmp_path)
+    antes = {"docs/protocolo.md": "regra\n", "docs/ciclos/ciclo-1.md": "ciclo\n"}
+    if ensaio_congelado:
+        antes[lacre.RESULTADO_DO_ENSAIO] = {"modo": "ensaio", **ensaio_congelado}
+    congelado = _em_commit(tmp_path, git, antes, "congela")
+    _registrar(tmp_path, git, congelado)
+    _em_commit(tmp_path, git, {lacre.MARCA_DE_ABERTURA: {"commit_congelado": congelado, "tentativas": [FALHOU], **(marca or {})}}, "tentativa que falhou")
+    corrigido = _em_commit(tmp_path, git, {"lab/metodo.py": "PARAMETRO = 1  # corrigido\n"} if muda is None else muda, "corrige")
+    novo = {"modo": "ensaio", "commit": corrigido, "alteracoes_fora_do_commit": [], **MEDIDAS, **(ensaio or {})}
+    _em_commit(tmp_path, git, {lacre.RESULTADO_DO_ENSAIO: novo}, "ensaio do commit corrigido")
+    if registro:
+        _em_commit(tmp_path, git, {lacre.REGISTRO_DA_CORRECAO: _registro_da_correcao(congelado, corrigido)}, "registro da correção")
+    return SimpleNamespace(git=git, congelado=congelado, corrigido=corrigido)
+
+
+def _recusa(tmp_path, mensagem: str) -> None:
+    """As duas portas recusam pelo mesmo motivo."""
+    for conferir in (lacre.correcao, lacre.commit_congelado):
+        with pytest.raises(lacre.ProvaLacrada, match=mensagem):
+            conferir(tmp_path)
+
+
+def test_correcao_valida_passa_e_o_commit_congelado_continua_o_original(tmp_path):
+    r = _corrigido(tmp_path, muda={"lab/metodo.py": None, "lab/método novo.py": "PARAMETRO = 1\n", "docs/nota.md": "nota\n"})
+    assert lacre.commit_congelado(tmp_path) == r.congelado
+    assert lacre.correcao(tmp_path) == {
+        "registro": "docs/abertura-da-prova-correcao.md",
+        "sha256_do_registro": hashlib.sha256((tmp_path / lacre.REGISTRO_DA_CORRECAO).read_bytes()).hexdigest(),
+        "commit_corrigido": r.corrigido,
+        "arquivos_corrigidos": ["lab/metodo.py", "lab/método novo.py"],  # o renomeado aparece dos dois lados; o documento, não
+    }
+
+
+def test_sem_o_segundo_registro_nao_ha_correcao(tmp_path):
+    r = _corrigido(tmp_path, registro=False)
+    assert lacre.correcao(tmp_path) is None
+    with pytest.raises(lacre.ProvaLacrada) as recusa:
+        lacre.commit_congelado(tmp_path)
+    assert str(recusa.value) == f"o método mudou depois do commit congelado {r.congelado[:10]}: lab/metodo.py"
+
+
+def test_correcao_sem_o_registro_de_abertura_nao_abre(tmp_path):
+    r = _corrigido(tmp_path)
+    _em_commit(tmp_path, r.git, {lacre.REGISTRO_DE_ABERTURA: None}, "tira o primeiro registro")
+    _recusa(tmp_path, "não existe docs/abertura-da-prova.md")
+
+
+def test_registro_da_correcao_fora_do_git_ou_com_alteracao_nao_vale(tmp_path):
+    r = _corrigido(tmp_path, registro=False)
+    texto = _registro_da_correcao(r.congelado, r.corrigido)
+    _escrever(tmp_path, {lacre.REGISTRO_DA_CORRECAO: texto})
+    _recusa(tmp_path, "correcao.md não está versionado")
+    _em_commit(tmp_path, r.git, {}, "registro")
+    assert lacre.correcao(tmp_path)
+    _escrever(tmp_path, {lacre.REGISTRO_DA_CORRECAO: texto + "mais uma linha\n"})
+    _recusa(tmp_path, "correcao.md tem alteração")
+
+
+def test_segunda_correcao_e_recusada(tmp_path):
+    r = _corrigido(tmp_path)
+    de_novo = _em_commit(tmp_path, r.git, {"lab/metodo.py": "PARAMETRO = 1  # corrigido de novo\n"}, "corrige de novo")
+    novo = {"modo": "ensaio", "commit": de_novo, "alteracoes_fora_do_commit": [], **MEDIDAS}
+    _em_commit(tmp_path, r.git, {lacre.RESULTADO_DO_ENSAIO: novo, lacre.REGISTRO_DA_CORRECAO: _registro_da_correcao(r.congelado, de_novo)}, "segunda correção")
+    _recusa(tmp_path, r"\(2 commits\): só é aceita uma correção")
+
+
+def test_mescla_nao_esconde_a_primeira_correcao(tmp_path):
+    r = _corrigido(tmp_path, registro=False)
+    r.git("checkout", "-q", "-b", "antigo")
+    _em_commit(tmp_path, r.git, {lacre.REGISTRO_DA_CORRECAO: "primeira versão\n"}, "registro descartado")
+    r.git("checkout", "-q", "-")
+    _em_commit(tmp_path, r.git, {lacre.REGISTRO_DA_CORRECAO: _registro_da_correcao(r.congelado, r.corrigido)}, "registro")
+    assert lacre.correcao(tmp_path)
+    r.git("merge", "-q", "-s", "ours", "-m", "mescla", "antigo")
+    _recusa(tmp_path, "só é aceita uma correção")
+
+
+def test_registro_da_correcao_tem_de_citar_os_dois_commits_certos(tmp_path):
+    r = _corrigido(tmp_path, registro=False)
+    anterior = r.git("rev-parse", f"{r.congelado}~")
+    r.git("checkout", "-q", "-b", "outro", r.congelado)
+    de_fora = _em_commit(tmp_path, r.git, {"lab/metodo.py": "PARAMETRO = 5\n"}, "outra correção")
+    r.git("checkout", "-q", "-")
+    completo = _registro_da_correcao(r.congelado, r.corrigido)
+    casos = {
+        completo.splitlines()[1]: "não diz qual commit do método congelado corrige",
+        completo.splitlines()[0]: "não traz o commit do método corrigido",
+        _registro_da_correcao(r.corrigido, r.corrigido): "corrige o commit .*, e o congelado em docs/abertura-da-prova.md é",
+        _registro_da_correcao(r.congelado, "0" * 40): "o commit corrigido 0{40} não está no histórico",
+        _registro_da_correcao(r.congelado, de_fora): f"o commit corrigido {de_fora} não está no histórico",
+        _registro_da_correcao(r.congelado, anterior): "não descende do congelado",
+    }
+    antes = r.git("rev-parse", "HEAD")
+    for texto, mensagem in casos.items():
+        _em_commit(tmp_path, r.git, {lacre.REGISTRO_DA_CORRECAO: texto}, "registro")
+        _recusa(tmp_path, mensagem)
+        r.git("reset", "-q", "--hard", antes)
+
+
+def test_correcao_que_nao_muda_o_metodo_e_recusada(tmp_path):
+    _corrigido(tmp_path, muda={"docs/nota.md": "só um documento\n"})
+    _recusa(tmp_path, "nada do método mudou")
+
+
+@pytest.mark.parametrize("documento", ["docs/protocolo.md", "docs/ciclos/ciclo-1.md"])
+def test_correcao_nao_pode_tocar_no_protocolo_nem_nos_ciclos(tmp_path, documento):
+    _corrigido(tmp_path, muda={"lab/metodo.py": "PARAMETRO = 1  # corrigido\n", documento: "outra regra\n"})
+    _recusa(tmp_path, f"não podem mudar: {documento}")
+
+
+def test_correcao_exige_a_marca_de_abertura_no_commit_atual(tmp_path):
+    r = _corrigido(tmp_path)
+    marca = (tmp_path / lacre.MARCA_DE_ABERTURA).read_text(encoding="utf-8")
+    _em_commit(tmp_path, r.git, {lacre.MARCA_DE_ABERTURA: None}, "apaga a marca")
+    _escrever(tmp_path, {lacre.MARCA_DE_ABERTURA: marca})  # só no disco não basta
+    _recusa(tmp_path, "não existe relatorios/prova-aberta.json no commit")
+    _em_commit(tmp_path, r.git, {lacre.MARCA_DE_ABERTURA: marca[:20]}, "marca cortada")
+    _recusa(tmp_path, "relatorios/prova-aberta.json está ilegível")
+
+
+def test_correcao_exige_a_marca_do_mesmo_commit_congelado(tmp_path):
+    _corrigido(tmp_path, marca={"commit_congelado": "0" * 40})
+    _recusa(tmp_path, "é de outro commit congelado")
+
+
+@pytest.mark.parametrize("tentativas", [[], [INTERROMPIDA], [FALHOU, INTERROMPIDA]])
+def test_correcao_sem_tentativa_que_falhou_e_recusada(tmp_path, tentativas):
+    r = _corrigido(tmp_path, marca={"tentativas": tentativas})
+    _recusa(tmp_path, "não tem falha")
+    # a falha que só está no disco também não conta
+    _escrever(tmp_path, {lacre.MARCA_DE_ABERTURA: {"commit_congelado": r.congelado, "tentativas": [FALHOU]}})
+    _recusa(tmp_path, "não tem falha")
+
+
+def test_tentativa_ja_corrigida_e_interrompida_nao_invalida_a_correcao(tmp_path):
+    r = _corrigido(tmp_path)
+    for tentativas in ([FALHOU, {**INTERROMPIDA, "metodo": r.corrigido}], [{**FALHOU, "metodo": r.congelado}, {**INTERROMPIDA, "metodo": r.corrigido}]):
+        _em_commit(tmp_path, r.git, {lacre.MARCA_DE_ABERTURA: {"commit_congelado": r.congelado, "tentativas": tentativas}}, "segunda tentativa")
+        assert lacre.correcao(tmp_path)["commit_corrigido"] == r.corrigido
+    # mas a falha tem de ser do método congelado: a do corrigido não serve para justificar a correção
+    _em_commit(tmp_path, r.git, {lacre.MARCA_DE_ABERTURA: {"commit_congelado": r.congelado, "tentativas": [{**FALHOU, "metodo": r.corrigido}]}}, "só a do corrigido")
+    _recusa(tmp_path, "não tem falha")
+
+
+def test_correcao_com_resultado_existente_e_recusada(tmp_path):
+    r = _corrigido(tmp_path)
+    _escrever(tmp_path, {lacre.RESULTADO_DA_PROVA: "{}\n"})
+    _recusa(tmp_path, "prova.json existe, no disco ou no histórico")
+    _em_commit(tmp_path, r.git, {}, "resultado")
+    _em_commit(tmp_path, r.git, {lacre.RESULTADO_DA_PROVA: None}, "apaga o resultado")
+    _recusa(tmp_path, "prova.json existe, no disco ou no histórico")
+
+
+def test_correcao_exige_o_ensaio_no_commit_congelado(tmp_path):
+    r = _corrigido(tmp_path, ensaio_congelado=None)
+    _recusa(tmp_path, f"não existe relatorios/prova-ensaio.json no commit {r.congelado[:10]}")
+
+
+@pytest.mark.parametrize(
+    "ensaio, mensagem",
+    [
+        ({"modo": "prova"}, "não é de um ensaio"),
+        ({"commit": "0" * 40}, "não saiu do commit corrigido"),
+        ({"alteracoes_fora_do_commit": ["lab/metodo.py"]}, "alteração fora do commit"),
+        ({"horizontes": {"H1": {"log_loss": 0.500001}}}, "difere em: horizontes$"),
+        ({"vereditos": {"H1": "vence com relevância"}}, "difere em: vereditos$"),
+        ({"ln2": 0.7}, "difere em: ln2$"),
+    ],
+)
+def test_ensaio_do_commit_corrigido_tem_de_repetir_o_do_congelado(tmp_path, ensaio, mensagem):
+    r = _corrigido(tmp_path, ensaio=ensaio)
+    _recusa(tmp_path, mensagem)
+    # conta o que está em commit, não o que está no disco
+    _escrever(tmp_path, {lacre.RESULTADO_DO_ENSAIO: {"modo": "ensaio", "commit": r.corrigido, "alteracoes_fora_do_commit": [], **MEDIDAS}})
+    _recusa(tmp_path, mensagem)
+
+
+def test_medida_que_falta_nos_dois_ensaios_nao_conta_como_igual(tmp_path):
+    sem_ln2 = {campo: valor for campo, valor in MEDIDAS.items() if campo != "ln2"}
+    r = _corrigido(tmp_path, ensaio_congelado=sem_ln2)
+    _em_commit(tmp_path, r.git, {lacre.RESULTADO_DO_ENSAIO: {"modo": "ensaio", "commit": r.corrigido, "alteracoes_fora_do_commit": [], **sem_ln2}}, "ensaio sem ln2")
+    _recusa(tmp_path, "difere em: ln2$")
+
+
+def test_metodo_alterado_depois_da_correcao_nao_abre(tmp_path):
+    r = _corrigido(tmp_path)
+    _escrever(tmp_path, {"lab/metodo.py": "PARAMETRO = 2\n"})
+    with pytest.raises(lacre.ProvaLacrada, match="não foi para um commit"):
+        lacre.commit_congelado(tmp_path)
+    r.git("commit", "-q", "-am", "ajuste depois de corrigir")
+    with pytest.raises(lacre.ProvaLacrada, match=f"mudou depois do commit corrigido {r.corrigido[:10]}: lab/metodo.py"):
+        lacre.commit_congelado(tmp_path)
+
+
+def test_protocolo_alterado_depois_da_correcao_nao_abre(tmp_path):
+    r = _corrigido(tmp_path)
+    _em_commit(tmp_path, r.git, {"docs/protocolo.md": "outra regra\n"}, "muda o protocolo")
+    with pytest.raises(lacre.ProvaLacrada, match="mudou depois do commit corrigido .*: docs/protocolo.md"):
+        lacre.commit_congelado(tmp_path)
+
+
+def test_a_leitura_exige_a_correcao_anotada_na_marca(tmp_path, monkeypatch):
+    r = _corrigido(tmp_path)
+    monkeypatch.setattr(lacre.canonico, "construir", lambda *_, **__: "tabelas")
+    with pytest.raises(lacre.ProvaLacrada, match="a correção não está anotada em commit"):
+        lacre.abrir_prova(tmp_path / "bruto", tmp_path)
+    marca = {"commit_congelado": r.congelado, "correcao": lacre.correcao(tmp_path), "tentativas": [FALHOU, {**INTERROMPIDA, "metodo": r.corrigido}]}
+    _em_commit(tmp_path, r.git, {lacre.MARCA_DE_ABERTURA: marca}, "abre com a correção")
+    assert lacre.abrir_prova(tmp_path / "bruto", tmp_path) == "tabelas"

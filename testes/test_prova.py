@@ -18,7 +18,7 @@ from threadpoolctl import threadpool_limits
 
 from conftest import _votacao, _voto
 from lab import canonico, coleta, contratos, lacre, medidas, modelos, previsao, prova, regras, rodada, tempo
-from test_tempo import _registrar, _repositorio
+from test_tempo import _em_commit, _registrar, _registro_da_correcao, _repositorio
 
 CAPTURA = "2026-12-28"
 MANIFESTO = f"manifestos/captura-{CAPTURA}.json"
@@ -462,6 +462,185 @@ def test_previsoes_deixadas_por_uma_falha_ficam_na_marca_e_no_relatorio(registra
     assert saida["abertura"]["tentativas"][1]["previsoes_que_ja_existiam"] == deixadas
 
 
+# --- correção de um defeito depois de aberta a prova (protocolo, seção 8.1, caso B) -------
+
+
+DEFEITO, CORRIGIDO = "PARAMETRO = 1\n", "PARAMETRO = 1  # sem o defeito\n"
+
+
+def _plantar_defeito(p, monkeypatch) -> None:
+    """Na prova, e só nela, H3 falha enquanto o método em disco for o defeituoso. O ensaio não o mostra."""
+    original = prova.rodar_horizonte
+
+    def rodar(base, r, horizonte):
+        if r == prova.RODADA_DA_PROVA and horizonte == "H3" and (p.raiz / "lab/metodo.py").read_text(encoding="utf-8") == DEFEITO:
+            raise KeyError("coluna que só falta na prova")
+        return original(base, r, horizonte)
+
+    monkeypatch.setattr(prova, "rodar_horizonte", rodar)
+
+
+def _ensaio_em_commit(p) -> None:
+    prova.ensaiar(CAPTURA, p.raiz)
+    _em_commit(p.raiz, p.git, {}, "ensaio")
+
+
+def _congelar_com_ensaio(p):
+    """Ensaio em commit, método congelado e registro de abertura."""
+    _ensaio_em_commit(p)
+    p.congelado = p.git("rev-parse", "HEAD")
+    _registrar(p.raiz, p.git, p.congelado)
+    return p
+
+
+def _corrigir(p) -> str:
+    """Correção, ensaio do commit corrigido e segundo registro, cada um em seu commit."""
+    corrigido = _em_commit(p.raiz, p.git, {"lab/metodo.py": CORRIGIDO}, "corrige o defeito")
+    _ensaio_em_commit(p)
+    _em_commit(p.raiz, p.git, {lacre.REGISTRO_DA_CORRECAO: _registro_da_correcao(p.congelado, corrigido)}, "registro da correção")
+    return corrigido
+
+
+def _marca(p) -> dict:
+    return json.loads(p.git("show", f"HEAD:{prova.ABERTURA}"))
+
+
+def test_a_prova_termina_depois_de_uma_correcao(aberta, projeto, monkeypatch):
+    monkeypatch.setattr(prova, "RODADA_DO_ENSAIO", ENSAIO_SINTETICO)
+    _plantar_defeito(projeto, monkeypatch)
+    p = _congelar_com_ensaio(projeto)
+    with pytest.raises(KeyError):
+        prova.abrir(CAPTURA, p.raiz)
+    primeira = _marca(p)
+    assert primeira["correcao"] is None and primeira["tentativas"][0]["falha"]["erro"] == "KeyError" and _previsoes(p) == []
+
+    # o código corrigido, sozinho, continua recusado
+    corrigido = _em_commit(p.raiz, p.git, {"lab/metodo.py": CORRIGIDO}, "corrige o defeito")
+    with pytest.raises(lacre.ProvaLacrada, match="mudou depois do commit congelado"):
+        prova.abrir(CAPTURA, p.raiz)
+    _ensaio_em_commit(p)
+    texto = _registro_da_correcao(p.congelado, corrigido)
+    _em_commit(p.raiz, p.git, {lacre.REGISTRO_DA_CORRECAO: texto}, "registro da correção")
+
+    saida = json.loads(prova.abrir(CAPTURA, p.raiz).read_text(encoding="utf-8"))
+    correcao = {
+        "registro": lacre.REGISTRO_DA_CORRECAO,
+        "sha256_do_registro": hashlib.sha256(texto.encode()).hexdigest(),
+        "commit_corrigido": corrigido,
+        "arquivos_corrigidos": ["lab/metodo.py"],
+    }
+    assert saida["modo"] == "prova" and saida["abertura_em_duas_etapas"] is True
+    assert saida["abertura"] == _marca(p) and saida["abertura"]["correcao"] == correcao
+    assert {campo: valor for campo, valor in saida["abertura"].items() if campo not in ("correcao", "tentativas")} == {
+        campo: valor for campo, valor in primeira.items() if campo not in ("correcao", "tentativas")
+    }
+    tentativas = saida["abertura"]["tentativas"]
+    assert tentativas[:1] == primeira["tentativas"] and len(tentativas) == 2 and "falha" not in tentativas[1]
+    assert [t["metodo"] for t in tentativas] == [p.congelado, corrigido]
+    # as medidas são as de uma prova sem defeito
+    for campo in ("horizontes", "vereditos", "ln2", "conferencia_do_desenvolvimento"):
+        assert saida[campo] == aberta.saida[campo], campo
+    # e com o resultado gravado acabou
+    with pytest.raises(lacre.ProvaLacrada, match="já foi aberta"):
+        prova.abrir(CAPTURA, p.raiz)
+
+
+@pytest.fixture()
+def falhou_uma_vez(projeto, monkeypatch):
+    """Prova aberta e interrompida, com medidas de mentira no ensaio, que aqui não importam."""
+    monkeypatch.setattr(prova, "executar", lambda *_: {"horizontes": {}, "vereditos": {}, "ln2": 0.693147})
+    p = _congelar_com_ensaio(projeto)
+    _abrir_e_parar(p, monkeypatch)
+    return p
+
+
+def _abrir_e_parar(p, monkeypatch) -> None:
+    with monkeypatch.context() as m:
+        m.setattr(prova, "executar", parar)
+        with pytest.raises(Parou):
+            prova.abrir(CAPTURA, p.raiz)
+
+
+def test_correcao_recusada_nao_gasta_tentativa(falhou_uma_vez):
+    p = falhou_uma_vez
+    corrigido = _em_commit(p.raiz, p.git, {"lab/metodo.py": CORRIGIDO}, "corrige o defeito")
+    _em_commit(p.raiz, p.git, {lacre.REGISTRO_DA_CORRECAO: _registro_da_correcao(p.congelado, corrigido)}, "registro sem ensaio novo")
+    antes = p.git("rev-parse", "HEAD")
+    with pytest.raises(lacre.ProvaLacrada, match="não saiu do commit corrigido"):
+        prova.abrir(CAPTURA, p.raiz)
+    assert p.git("rev-parse", "HEAD") == antes and len(_marca(p)["tentativas"]) == 1
+
+
+def test_ensaio_do_corrigido_gerado_com_arvore_suja_e_recusado(falhou_uma_vez):
+    p = falhou_uma_vez
+    corrigido = _em_commit(p.raiz, p.git, {"lab/metodo.py": CORRIGIDO}, "corrige o defeito")
+    (p.raiz / "lab/metodo.py").write_text("PARAMETRO = 9\n", encoding="utf-8")
+    prova.ensaiar(CAPTURA, p.raiz)
+    p.git("checkout", "-q", "--", "lab/metodo.py")
+    _em_commit(p.raiz, p.git, {lacre.REGISTRO_DA_CORRECAO: _registro_da_correcao(p.congelado, corrigido)}, "registro da correção")
+    with pytest.raises(lacre.ProvaLacrada, match="alteração fora do commit"):
+        prova.abrir(CAPTURA, p.raiz)
+
+
+def test_falha_de_ambiente_depois_da_correcao_repete_com_a_mesma_correcao(falhou_uma_vez, monkeypatch):
+    p = falhou_uma_vez
+    corrigido = _corrigir(p)
+    _abrir_e_parar(p, monkeypatch)
+    # processo morto: a tentativa corrigida ficou sem a falha anotada
+    marca = _marca(p)
+    del marca["tentativas"][1]["falha"]
+    _em_commit(p.raiz, p.git, {prova.ABERTURA: marca}, "como se tivesse morrido")
+    saida = json.loads(prova.abrir(CAPTURA, p.raiz).read_text(encoding="utf-8"))
+    assert [t["metodo"] for t in saida["abertura"]["tentativas"]] == [p.congelado, corrigido, corrigido]
+    assert saida["abertura_em_duas_etapas"] is True
+
+
+def test_marca_de_antes_do_campo_correcao_aceita_a_correcao(falhou_uma_vez):
+    p = falhou_uma_vez
+    marca = _marca(p)
+    del marca["correcao"], marca["tentativas"][0]["metodo"]
+    _em_commit(p.raiz, p.git, {prova.ABERTURA: marca}, "marca no formato antigo")
+    corrigido = _corrigir(p)
+    saida = json.loads(prova.abrir(CAPTURA, p.raiz).read_text(encoding="utf-8"))
+    assert saida["abertura"]["correcao"]["commit_corrigido"] == corrigido and len(saida["abertura"]["tentativas"]) == 2
+
+
+def test_a_correcao_anotada_nao_muda_para_outra(falhou_uma_vez, monkeypatch):
+    p = falhou_uma_vez
+    antes = p.git("rev-parse", "HEAD")
+    _corrigir(p)
+    _abrir_e_parar(p, monkeypatch)
+    # em outro ramo, a partir da falha, uma correção diferente e válida em si
+    p.git("checkout", "-q", "-b", "outro", antes)
+    outra = _em_commit(p.raiz, p.git, {"lab/metodo.py": "PARAMETRO = 1  # outra correção\n"}, "corrige de outro jeito")
+    _ensaio_em_commit(p)
+    _em_commit(p.raiz, p.git, {lacre.REGISTRO_DA_CORRECAO: _registro_da_correcao(p.congelado, outra)}, "outro registro")
+    assert lacre.correcao(p.raiz)["commit_corrigido"] == outra
+    with pytest.raises(lacre.ProvaLacrada, match=r"já foi aberta.*difere em: correcao \("):
+        prova.abrir(CAPTURA, p.raiz)
+
+
+def test_depois_de_corrigida_a_prova_nao_volta_ao_metodo_sem_correcao(falhou_uma_vez, monkeypatch):
+    p = falhou_uma_vez
+    antes = p.git("rev-parse", "HEAD")
+    _corrigir(p)
+    _abrir_e_parar(p, monkeypatch)
+    p.git("checkout", "-q", "-b", "outro", antes)
+    assert lacre.commit_congelado(p.raiz) == p.congelado and lacre.correcao(p.raiz) is None
+    with pytest.raises(lacre.ProvaLacrada, match=r"já foi aberta.*difere em: correcao \("):
+        prova.abrir(CAPTURA, p.raiz)
+
+
+def test_a_correcao_nao_libera_mudanca_nos_outros_campos(falhou_uma_vez, monkeypatch):
+    p = falhou_uma_vez
+    _corrigir(p)
+    monkeypatch.setattr(prova, "_conferir_dados", lambda *_: "0" * 64)
+    monkeypatch.setattr(prova.platform, "python_version", lambda: "3.99.0")
+    with pytest.raises(lacre.ProvaLacrada, match=r"difere em: sha256_do_manifesto, versoes \("):
+        prova.abrir(CAPTURA, p.raiz)
+    assert len(_marca(p)["tentativas"]) == 1
+
+
 # --- a prova de ponta a ponta ------------------------------------------------------------
 
 
@@ -473,7 +652,8 @@ def test_percurso_inteiro_da_prova(aberta):
     assert saida["abertura"] == abertura and abertura["commit_congelado"] == aberta.congelado
     assert abertura["sha256_do_registro"] == hashlib.sha256((aberta.raiz / lacre.REGISTRO_DE_ABERTURA).read_bytes()).hexdigest()
     assert saida["versoes"]["dependencias"]["pandas"] == pd.__version__ and saida["execucao"]["segundos"] > 0
-    assert abertura["tentativas"] == [{"inicio": saida["execucao"]["inicio"], "previsoes_que_ja_existiam": {}}]
+    assert abertura["tentativas"] == [{"inicio": saida["execucao"]["inicio"], "metodo": aberta.congelado, "previsoes_que_ja_existiam": {}}]
+    assert saida["abertura_em_duas_etapas"] is False and abertura["correcao"] is None
     assert json.loads(aberta.git("show", f"{saida['commit']}:{prova.ABERTURA}")) == abertura
     assert saida["conferencia_do_desenvolvimento"]["erro"] is None
     assert set(saida["horizontes"]) == set(saida["vereditos"]) == set(tempo.HORIZONTES)
@@ -677,7 +857,7 @@ def test_o_ensaio_percorre_o_mesmo_codigo_sem_abrir_nada(aberta, projeto, monkey
     saida = json.loads(destino.read_text(encoding="utf-8"))
     assert destino == projeto.raiz / "relatorios/prova-ensaio.json"
     assert not (projeto.raiz / prova.ABERTURA).exists() and not (projeto.raiz / prova.RESULTADO).exists()
-    assert saida["modo"] == "ensaio" and saida["abertura"] is None
+    assert saida["modo"] == "ensaio" and saida["abertura"] is None and saida["abertura_em_duas_etapas"] is False
     assert saida["conferencia_do_desenvolvimento"]["unidades_que_diferem"] == 0
     assert sorted(p.name for p in (projeto.raiz / "dados/previsoes" / CAPTURA).iterdir()) == ["prova-ensaio"]
     # a mesma forma do resultado da prova

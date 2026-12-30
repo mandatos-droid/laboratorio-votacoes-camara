@@ -16,6 +16,10 @@ antes de gravar o resultado, o mesmo comando pode ser repetido, com o mesmo comm
 congelado, os mesmos dados e as mesmas versões: a conta é a mesma, e cada tentativa fica
 anotada. Com `relatorios/prova.json` gravado, não há como repetir.
 
+Se o que falhou foi o código, uma única correção é aceita, por um segundo registro que
+`lacre.correcao` confere (protocolo, seção 8.1, caso B). O mesmo comando roda então com o
+método corrigido, e o resultado sai marcado como abertura em duas etapas.
+
 A marca é procurada no disco e em todo o histórico que o repositório conhece: ramos locais e
 remotos, etiquetas e o diário de referências (`reflog`). Apagar o arquivo ou trocar de ramo
 não a esconde. É proteção contra descuido, não contra má-fé: quem controla a máquina pode
@@ -64,8 +68,8 @@ MODELO_POR_HORIZONTE = {
     "H3": modelos.ModeloArvores.nome,
 }
 
-RESULTADO = "relatorios/prova.json"
-RESULTADO_DO_ENSAIO = "relatorios/prova-ensaio.json"
+RESULTADO = lacre.RESULTADO_DA_PROVA
+RESULTADO_DO_ENSAIO = lacre.RESULTADO_DO_ENSAIO
 ABERTURA = lacre.MARCA_DE_ABERTURA
 MANIFESTOS = "manifestos"
 DEPENDENCIAS = Path(__file__).parents[1] / "requirements.txt"
@@ -332,24 +336,14 @@ def ensaiar(captura: str, raiz: Path | str = ".") -> Path:
     if (canonico.lado_de(gravadas["votacoes"]["data"]) != "desenvolvimento").any():
         raise lacre.ProvaLacrada("há votação de fora do desenvolvimento nas tabelas do ensaio")
     saida = executar(RODADA_DO_ENSAIO, lambda: gravadas, gravadas, raiz / PASTA_DAS_PREVISOES / captura / "prova-ensaio")
-    saida = {**procedencia, "modo": "ensaio", "abertura": None, "execucao": _tempo(inicio, relogio), **saida}
+    saida = {**procedencia, "modo": "ensaio", "abertura": None, "abertura_em_duas_etapas": False, "execucao": _tempo(inicio, relogio), **saida}
     return _gravar(saida, raiz / RESULTADO_DO_ENSAIO)
-
-
-def _commits_com(raiz: Path, arquivo: str) -> list[str]:
-    """Commits que mexeram no arquivo, em tudo que o repositório conhece: ramos, remotos, etiquetas e `reflog`."""
-    if _git(raiz, "rev-parse", "--is-shallow-repository").strip() != "false":
-        raise lacre.ProvaLacrada("o histórico do Git está incompleto e pode esconder uma abertura anterior: rode `git fetch --unshallow`")
-    busca = lacre._git(raiz, "log", "--all", "--reflog", "--full-history", "--format=%H", "--", arquivo)
-    if busca.returncode != 0:
-        raise lacre.ProvaLacrada(f"não consegui ler o histórico do Git: {busca.stderr.strip()}")
-    return busca.stdout.split()
 
 
 def _marcas_conhecidas(raiz: Path) -> list[dict]:
     """Toda versão da marca de abertura, a do disco e as do histórico."""
     textos = [(raiz / ABERTURA).read_text(encoding="utf-8")] if (raiz / ABERTURA).exists() else []
-    vistas = (lacre._git(raiz, "show", f"{commit}:{ABERTURA}") for commit in _commits_com(raiz, ABERTURA))
+    vistas = (lacre._git(raiz, "show", f"{commit}:{ABERTURA}") for commit in lacre.commits_com(raiz, ABERTURA))
     textos += [vista.stdout for vista in vistas if vista.returncode == 0]  # falha no commit que apagou o arquivo
     try:
         return [json.loads(texto) for texto in textos]
@@ -370,20 +364,38 @@ def _previsoes_no_disco(pasta: Path) -> dict[str, dict[str, str]]:
     return {h.name: {a.name: coleta.sha256_do_arquivo(a) for a in sorted(h.iterdir())} for h in sorted(pasta.glob("*")) if h.is_dir()}
 
 
+def _campos_que_diferem(marca: dict, identidade: dict) -> list[str]:
+    """Campos em que a marca anterior impede esta tentativa.
+
+    Só a `correcao` pode mudar entre tentativas, e só de nenhuma para uma. Marca sem o campo é
+    de antes de ele existir, e vale como nenhuma.
+    """
+    diferem = {campo for campo in identidade if campo != "correcao" and marca.get(campo) != identidade[campo]}
+    if marca.get("correcao") is not None and marca["correcao"] != identidade["correcao"]:
+        diferem.add("correcao")
+    return sorted(diferem)
+
+
 def _anotar_abertura(identidade: dict, raiz: Path, inicio: datetime, previsoes: Path) -> dict:
     """Grava a marca de abertura e a põe em commit. Repetição depois de falha acrescenta uma tentativa às anteriores.
 
-    `identidade` é o que não pode mudar entre tentativas. Se o commit falhar, a marca volta a
-    ser a que era: nada foi lido, e a prova não conta como aberta.
+    `identidade` é o que não pode mudar entre tentativas, salvo a correção que passa a existir
+    (`_campos_que_diferem`). Se o commit falhar, a marca volta a ser a que era: nada foi lido, e
+    a prova não conta como aberta.
     """
     arquivo, tentativas = raiz / ABERTURA, []
     for marca in _marcas_conhecidas(raiz):
-        diferem = sorted(campo for campo in identidade if marca.get(campo) != identidade[campo])
+        diferem = _campos_que_diferem(marca, identidade)
         if diferem:
             raise lacre.ProvaLacrada(f"a prova já foi aberta em {marca['tentativas'][0]['inicio']} com outro método, registro, dado ou ambiente; difere em: {', '.join(diferem)} ({ABERTURA})")
         # vale a que sabe mais: a do disco pode ter a falha que não chegou a um commit, e a do histórico, mais tentativas
         tentativas = max(tentativas, marca["tentativas"], key=lambda t: (len(t), sum("falha" in uma for uma in t)))
-    tentativa = {"inicio": inicio.isoformat(timespec="seconds"), "previsoes_que_ja_existiam": _previsoes_no_disco(previsoes)}
+    corrigida = identidade["correcao"]
+    tentativa = {
+        "inicio": inicio.isoformat(timespec="seconds"),
+        "metodo": corrigida["commit_corrigido"] if corrigida else identidade["commit_congelado"],
+        "previsoes_que_ja_existiam": _previsoes_no_disco(previsoes),
+    }
     abertura = {**identidade, "tentativas": [*tentativas, tentativa]}
     anterior = arquivo.read_bytes() if arquivo.exists() else None
     try:
@@ -414,7 +426,7 @@ def _anotar_falha(abertura: dict, erro: BaseException, raiz: Path, previsoes: Pa
 def abrir(captura: str, raiz: Path | str = ".") -> Path:
     """Abre a prova e grava `relatorios/prova.json`. Só acontece uma vez, e não há como forçar."""
     raiz, inicio, relogio = Path(raiz), _agora(), time.monotonic()
-    if (raiz / RESULTADO).exists() or _commits_com(raiz, RESULTADO):
+    if (raiz / RESULTADO).exists() or lacre.commits_com(raiz, RESULTADO):
         raise lacre.ProvaLacrada(f"a prova já foi aberta: {RESULTADO} existe, no disco ou no histórico do Git")
     commit = lacre.commit_congelado(raiz)
     # O que pode falhar sem abrir a prova falha aqui, antes de ela contar como aberta.
@@ -425,6 +437,7 @@ def abrir(captura: str, raiz: Path | str = ".") -> Path:
         "sha256_do_registro": hashlib.sha256((raiz / lacre.REGISTRO_DE_ABERTURA).read_bytes()).hexdigest(),
         "sha256_do_manifesto": _conferir_dados(captura, commit, raiz),
         "versoes": _conferir_versoes(),
+        "correcao": lacre.correcao(raiz),
     }
     fontes.definir_captura(captura)
     gravadas = _desenvolvimento(captura, raiz)
@@ -433,7 +446,7 @@ def abrir(captura: str, raiz: Path | str = ".") -> Path:
     try:
         procedencia = _procedencia(captura, raiz)  # o commit é o da marca, que vem depois do congelado
         saida = executar(RODADA_DA_PROVA, lambda: lacre.abrir_prova(bruto, raiz), gravadas, previsoes)
-        saida = {**procedencia, "modo": "prova", "abertura": abertura, "execucao": _tempo(inicio, relogio), **saida}
+        saida = {**procedencia, "modo": "prova", "abertura": abertura, "abertura_em_duas_etapas": abertura["correcao"] is not None, "execucao": _tempo(inicio, relogio), **saida}
         return _gravar(saida, raiz / RESULTADO)
     except BaseException as erro:
         _anotar_falha(abertura, erro, raiz, previsoes)
