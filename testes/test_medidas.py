@@ -299,6 +299,36 @@ def test_divergencia_a_mao():
     assert r["brier"]["valor"] == pytest.approx((0.01 + 0.49 + 0.64) / 3, abs=1e-6)
 
 
+def test_ordenacao_da_divergencia_a_mao():
+    # todos orientados Sim: p de divergir é 0,9 (divergiu), 0,5 (divergiu), 0,5 (seguiu) e 0,1 (seguiu)
+    t = tabela([("a", 1, "2021-02-01", 0.1, "Não"), ("a", 2, "2021-02-01", 0.5, "Não"), ("b", 1, "2021-02-02", 0.5, "Sim"),
+                ("b", 2, "2021-02-02", 0.9, "Sim")]).assign(orientacao="Sim")  # fmt: skip
+    o = m.divergencia(t)["ordenacao"]
+    assert o["descritivo"] is True and o["entra_no_veredito"] is False and o["divergencias"] == 2
+    # os 2 primeiros: o de 0,9 inteiro e metade do bloco empatado em 0,5, que divergiu em metade
+    assert o["proporcao_nos_n_primeiros"] == pytest.approx((1 + 0.5) / 2)
+    # 1% e 10% de 4 votos são 0,04 e 0,4 voto: só um pedaço do primeiro, que divergiu
+    assert o["proporcao_no_topo_de_1_pct"] == pytest.approx(1.0) and o["proporcao_no_topo_de_10_pct"] == pytest.approx(1.0)
+    # a ordem das linhas não muda nada
+    assert m.divergencia(t.iloc[::-1].reset_index(drop=True))["ordenacao"] == o
+    # ordem invertida: quem o método diz que diverge é quem segue
+    pior = m.divergencia(t.assign(p_sim=1 - t["p_sim"]))["ordenacao"]
+    assert pior["proporcao_nos_n_primeiros"] == pytest.approx((0 + 0.5) / 2) and pior["proporcao_no_topo_de_10_pct"] == 0.0
+    # ordem perfeita, sem empate
+    assert m.divergencia(t.assign(p_sim=[0.1, 0.2, 0.8, 0.9]))["ordenacao"]["proporcao_nos_n_primeiros"] == 1.0
+
+
+def test_ordenacao_sem_divergencia_ou_sem_informacao():
+    t = tabela([("a", 1, "2021-02-01", 0.9, "Sim"), ("a", 2, "2021-02-02", 0.7, "Sim")]).assign(orientacao="Sim")
+    o = m.divergencia(t)["ordenacao"]
+    assert o["divergencias"] == 0 and o["proporcao_nos_n_primeiros"] is None and o["proporcao_no_topo_de_10_pct"] == 0.0
+    # probabilidade igual para todos: qualquer corte devolve a taxa geral
+    t = tabela([("a", 1, "2021-02-01", 0.5, "Sim"), ("a", 2, "2021-02-01", 0.5, "Não"), ("b", 1, "2021-02-02", 0.5, "Sim"),
+                ("b", 2, "2021-02-02", 0.5, "Sim")]).assign(orientacao="Sim")  # fmt: skip
+    o = m.divergencia(t)["ordenacao"]
+    assert o["proporcao_nos_n_primeiros"] == o["proporcao_no_topo_de_1_pct"] == o["proporcao_no_topo_de_10_pct"] == pytest.approx(0.25)
+
+
 # --- placar -----------------------------------------------------------------------------
 
 

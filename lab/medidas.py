@@ -46,6 +46,7 @@ NAO_VENCE = "não vence"
 CORTE_DA_ACURACIA = 0.5
 RECORTES = tuple(c for c in COLUNAS_DE_RECORTE if c != "dia")
 DISPUTADA_EM_DECIMOS = (4, 6)  # 40% a 60% de Sim, com os dois extremos dentro
+TOPO_DA_DIVERGENCIA = {"1_pct": 0.01, "10_pct": 0.10}  # cortes do topo da ordem, além dos N primeiros
 Z_95 = 1.959963984540054  # quantil 97,5% da normal
 PERCENTIS = (2.5, 97.5)
 CASAS = 6
@@ -361,6 +362,37 @@ def disputadas(previsoes: pd.DataFrame) -> dict:
 # ---------------------------------------------------------------------------------------
 
 
+def _proporcao_no_topo(p_divergir: np.ndarray, divergiu: np.ndarray, quantos: float) -> float | None:
+    """Proporção de divergências entre os `quantos` votos de maior probabilidade prevista de divergir.
+
+    `quantos` pode ser fracionário. O bloco de votos empatados que atravessa o corte entra só
+    na parte que cabe, com a frequência do bloco inteiro: o resultado não depende da ordem das
+    linhas, e regra simples emite poucas probabilidades distintas.
+    """
+    if quantos <= 0:
+        return None
+    _, bloco = np.unique(p_divergir, return_inverse=True)
+    n, soma = np.bincount(bloco)[::-1], np.bincount(bloco, weights=divergiu)[::-1]  # maior probabilidade primeiro
+    antes = np.concatenate(([0.0], np.cumsum(n)[:-1]))
+    cabe = np.clip(quantos - antes, 0.0, n)
+    return float((cabe * soma / n).sum() / quantos)
+
+
+def _ordenacao_da_divergencia(p_divergir: np.ndarray, divergiu: np.ndarray) -> dict:
+    """Quem o método aponta como provável dissidente diverge de fato? (protocolo, seção 7)
+
+    Três cortes do topo da ordem: os N primeiros, com N igual ao número de divergências que
+    ocorreram, e as frações de `TOPO_DA_DIVERGENCIA`. Cada proporção se compara com a
+    `taxa_de_divergencia`. Sem intervalo e fora do veredito.
+    """
+    divergencias = int(divergiu.sum())
+    saida = {"descritivo": True, "entra_no_veredito": False, "divergencias": divergencias}
+    saida["proporcao_nos_n_primeiros"] = _r(_proporcao_no_topo(p_divergir, divergiu, divergencias))
+    for nome, fracao in TOPO_DA_DIVERGENCIA.items():
+        saida[f"proporcao_no_topo_de_{nome}"] = _r(_proporcao_no_topo(p_divergir, divergiu, fracao * len(divergiu)))
+    return saida
+
+
 def _divergencia(votos: pd.DataFrame) -> dict | None:
     if "orientacao" not in votos:
         return None
@@ -378,6 +410,7 @@ def _divergencia(votos: pd.DataFrame) -> dict | None:
         "taxa_de_divergencia": _r(divergiu.mean()),
         "probabilidade_media_de_divergir": _r(p_divergir.mean()),
         **{nome: _com_intervalo(v.mean(), intervalos[nome]) for nome, v in valores.items()},
+        "ordenacao": _ordenacao_da_divergencia(p_divergir, divergiu),
     }
 
 
@@ -387,7 +420,8 @@ def divergencia(previsoes: pd.DataFrame) -> dict | None:
     Usa a coluna `orientacao`; sem ela, ou sem nenhuma orientação Sim ou Não, devolve None.
     Trocar o evento "Sim" por "divergiu" só troca o nome dos dois lados: log loss e Brier
     são iguais aos do voto nessas mesmas linhas. O que a medida acrescenta é o conjunto de
-    linhas e a comparação entre a taxa de divergência prevista e a observada.
+    linhas e a comparação entre a taxa de divergência prevista e a observada. `ordenacao`
+    é descritiva: a proporção de divergências no topo da ordem de probabilidade de divergir.
     """
     return _divergencia(alvo_voto(previsoes))
 
