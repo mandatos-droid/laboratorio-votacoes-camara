@@ -8,13 +8,14 @@ tabelas: a prova usa `lacre.abrir_prova`; o ensaio lê as tabelas de desenvolvim
 disco, treina em 2019-2022 e testa em 2023-2024, e pode ser repetido à vontade. É ele que
 mostra que o programa chega ao fim antes de a prova ser gasta.
 
-Ordem da abertura: conferir o que pode ser conferido sem abrir nada, inclusive os arquivos
-brutos contra o manifesto e as bibliotecas contra `requirements.txt`; gravar a marca,
-`relatorios/prova-aberta.json`, e pô-la em um commit só dela; só então ler o período
-lacrado. Daí em diante a prova conta como aberta, mesmo que o programa falhe. Se falhar
-antes de gravar o resultado, o mesmo comando pode ser repetido, com o mesmo commit
-congelado, os mesmos dados e as mesmas versões: a conta é a mesma, e cada tentativa fica
-anotada. Com `relatorios/prova.json` gravado, não há como repetir.
+Ordem da abertura: conferir o que pode ser conferido sem abrir nada, inclusive o ensaio do
+commit congelado, os arquivos brutos contra o manifesto e as bibliotecas contra
+`requirements.txt`; gravar a marca, `relatorios/prova-aberta.json`, e pô-la em um commit só
+dela; só então ler o período lacrado. Daí em diante a prova conta como aberta, mesmo que o
+programa falhe. Se falhar antes de gravar o resultado, o mesmo comando pode ser repetido, com
+o mesmo commit congelado, os mesmos dados e as mesmas versões: a conta é a mesma, e cada
+tentativa fica anotada. No fim, `relatorios/prova.json` e a marca, com o hash dele, vão para
+um commit só dos dois. Com o resultado gravado, não há como repetir.
 
 Se o que falhou foi o código, uma única correção é aceita, por um segundo registro que
 `lacre.correcao` confere (protocolo, seção 8.1, caso B). O mesmo comando roda então com o
@@ -38,9 +39,12 @@ import json
 import os
 import platform
 import re
+import signal
 import subprocess
+import threading
 import time
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Iterator, Sequence
+from contextlib import contextmanager
 from datetime import date, datetime, timedelta
 from importlib import metadata
 from pathlib import Path
@@ -72,6 +76,7 @@ RESULTADO = lacre.RESULTADO_DA_PROVA
 RESULTADO_DO_ENSAIO = lacre.RESULTADO_DO_ENSAIO
 ABERTURA = lacre.MARCA_DE_ABERTURA
 MANIFESTOS = "manifestos"
+SINAIS = (signal.SIGTERM, signal.SIGHUP)
 DEPENDENCIAS = Path(__file__).parents[1] / "requirements.txt"
 
 
@@ -335,8 +340,9 @@ def ensaiar(captura: str, raiz: Path | str = ".") -> Path:
     procedencia, gravadas = _procedencia(captura, raiz), _desenvolvimento(captura, raiz)
     if (canonico.lado_de(gravadas["votacoes"]["data"]) != "desenvolvimento").any():
         raise lacre.ProvaLacrada("há votação de fora do desenvolvimento nas tabelas do ensaio")
-    saida = executar(RODADA_DO_ENSAIO, lambda: gravadas, gravadas, raiz / PASTA_DAS_PREVISOES / captura / "prova-ensaio")
-    saida = {**procedencia, "modo": "ensaio", "abertura": None, "abertura_em_duas_etapas": False, "execucao": _tempo(inicio, relogio), **saida}
+    previsoes = raiz / PASTA_DAS_PREVISOES / captura / "prova-ensaio"
+    saida = executar(RODADA_DO_ENSAIO, lambda: gravadas, gravadas, previsoes)
+    saida = {**procedencia, "modo": "ensaio", "abertura": None, "abertura_em_duas_etapas": False, "execucao": _tempo(inicio, relogio), "previsoes": _previsoes_no_disco(previsoes), **saida}
     return _gravar(saida, raiz / RESULTADO_DO_ENSAIO)
 
 
@@ -351,12 +357,44 @@ def _marcas_conhecidas(raiz: Path) -> list[dict]:
         raise lacre.ProvaLacrada(f"há uma marca de abertura ilegível em {ABERTURA}: a prova já foi aberta e é preciso ver o que houve") from erro
 
 
-def _versionar_marca(raiz: Path, mensagem: str) -> None:
-    """Põe a marca em um commit só dela, sem levar junto o que mais estiver preparado."""
-    for comando in (("add", "--", ABERTURA), ("commit", "-q", "--only", "-m", mensagem, "--", ABERTURA)):
+class ResultadoForaDoGit(Exception):
+    """A prova terminou e o resultado está no disco, mas não foi para um commit."""
+
+
+class Interrompida(BaseException):
+    """O processo recebeu um sinal para terminar. Não é `Exception`, para ninguém no caminho a engolir."""
+
+
+@contextmanager
+def _sinais_como_excecao() -> Iterator[None]:
+    """`SIGTERM` e `SIGHUP` viram exceção, para a falha ser anotada como a de um Ctrl-C.
+
+    Só o primeiro sinal conta: os seguintes não interrompem a anotação. Sinal que já estava
+    ignorado continua ignorado, ou o `nohup` deixaria de proteger o processo.
+    """
+
+    def interromper(numero, _):
+        for sinal in anteriores:
+            signal.signal(sinal, signal.SIG_IGN)
+        raise Interrompida(signal.Signals(numero).name)
+
+    na_principal = threading.current_thread() is threading.main_thread()  # só ela pode instalar tratador
+    anteriores = {s: signal.getsignal(s) for s in SINAIS if na_principal and signal.getsignal(s) not in (signal.SIG_IGN, None)}
+    try:
+        for sinal in anteriores:
+            signal.signal(sinal, interromper)
+        yield
+    finally:
+        for sinal, tratador in anteriores.items():
+            signal.signal(sinal, tratador)
+
+
+def _por_em_commit(raiz: Path, mensagem: str, *arquivos: str) -> None:
+    """Põe os arquivos em um commit só deles, sem levar junto o que mais estiver preparado."""
+    for comando in (("add", "--", *arquivos), ("commit", "-q", "--only", "-m", mensagem, "--", *arquivos)):
         feito = lacre._git(raiz, *comando)
         if feito.returncode != 0:
-            raise lacre.ProvaLacrada(f"não consegui pôr {ABERTURA} em commit: {(feito.stderr or feito.stdout).strip()}")
+            raise lacre.ProvaLacrada(f"não consegui pôr {' e '.join(arquivos)} em commit: {(feito.stderr or feito.stdout).strip()}")
 
 
 def _previsoes_no_disco(pasta: Path) -> dict[str, dict[str, str]]:
@@ -388,8 +426,8 @@ def _anotar_abertura(identidade: dict, raiz: Path, inicio: datetime, previsoes: 
         diferem = _campos_que_diferem(marca, identidade)
         if diferem:
             raise lacre.ProvaLacrada(f"a prova já foi aberta em {marca['tentativas'][0]['inicio']} com outro método, registro, dado ou ambiente; difere em: {', '.join(diferem)} ({ABERTURA})")
-        # vale a que sabe mais: a do disco pode ter a falha que não chegou a um commit, e a do histórico, mais tentativas
-        tentativas = max(tentativas, marca["tentativas"], key=lambda t: (len(t), sum("falha" in uma for uma in t)))
+        # vale a que sabe mais: a do disco pode ter o desfecho que não chegou a um commit, e a do histórico, mais tentativas
+        tentativas = max(tentativas, marca["tentativas"], key=lambda t: (len(t), sum("fim" in uma for uma in t), sum("falha" in uma for uma in t)))
     corrigida = identidade["correcao"]
     tentativa = {
         "inicio": inicio.isoformat(timespec="seconds"),
@@ -400,7 +438,7 @@ def _anotar_abertura(identidade: dict, raiz: Path, inicio: datetime, previsoes: 
     anterior = arquivo.read_bytes() if arquivo.exists() else None
     try:
         _gravar(abertura, arquivo)
-        _versionar_marca(raiz, f"Abre a prova lacrada: tentativa {len(abertura['tentativas'])}")
+        _por_em_commit(raiz, f"Abre a prova lacrada: tentativa {len(abertura['tentativas'])}", ABERTURA)
     except BaseException:
         lacre._git(raiz, "reset", "-q", "--", ABERTURA)
         arquivo.unlink(missing_ok=True)
@@ -414,22 +452,54 @@ def _anotar_falha(abertura: dict, erro: BaseException, raiz: Path, previsoes: Pa
     """Acrescenta à marca o que a tentativa que falhou deixou no disco. Nunca esconde o erro original.
 
     Só o tipo do erro: a mensagem poderia trazer dado do período lacrado para o repositório público.
+    Sem conseguir listar as previsões, a falha é anotada com `None` no lugar da lista.
     """
-    abertura["tentativas"][-1]["falha"] = {"erro": type(erro).__name__, "previsoes_no_disco": _previsoes_no_disco(previsoes)}
+    try:
+        no_disco = _previsoes_no_disco(previsoes)
+    except Exception as outro:
+        no_disco = None
+        erro.add_note(f"não consegui listar as previsões que ficaram em {previsoes}: {outro}")
+    abertura["tentativas"][-1]["falha"] = {"erro": type(erro).__name__, "previsoes_no_disco": no_disco}
     try:
         _gravar(abertura, raiz / ABERTURA)
-        _versionar_marca(raiz, f"Prova lacrada: a tentativa {len(abertura['tentativas'])} falhou")
+        _por_em_commit(raiz, f"Prova lacrada: a tentativa {len(abertura['tentativas'])} falhou", ABERTURA)
     except (OSError, lacre.ProvaLacrada) as outro:
         erro.add_note(f"a falha não ficou anotada em commit em {ABERTURA}: {outro}")
 
 
+def _instrucao_do_commit() -> str:
+    return f"a prova terminou e {RESULTADO} está no disco, mas não em commit. Não apague nem repita: rode `git add -- {ABERTURA} {RESULTADO}` e `git commit --only -m 'Prova lacrada: resultado' -- {ABERTURA} {RESULTADO}`"
+
+
+def _anotar_fim(abertura: dict, previsoes: dict, raiz: Path) -> None:
+    """Anota na marca que a tentativa chegou ao fim, com os hashes, e põe a marca e o resultado em um commit só deles.
+
+    Vem depois de o resultado existir: o que falhar aqui não é falha da prova e não se anota como tal.
+    """
+    try:
+        abertura["tentativas"][-1]["fim"] = {"sha256_do_resultado": coleta.sha256_do_arquivo(raiz / RESULTADO), "previsoes": previsoes}
+        _gravar(abertura, raiz / ABERTURA)
+        _por_em_commit(raiz, "Prova lacrada: resultado", ABERTURA, RESULTADO)
+    except Exception as erro:
+        raise ResultadoForaDoGit(f"{_instrucao_do_commit()} ({erro})") from erro
+    except BaseException as erro:  # Ctrl-C ou sinal
+        erro.add_note(_instrucao_do_commit())
+        raise
+
+
 def abrir(captura: str, raiz: Path | str = ".") -> Path:
     """Abre a prova e grava `relatorios/prova.json`. Só acontece uma vez, e não há como forçar."""
+    with _sinais_como_excecao():
+        return _abrir(captura, raiz)
+
+
+def _abrir(captura: str, raiz: Path | str) -> Path:
     raiz, inicio, relogio = Path(raiz), _agora(), time.monotonic()
     if (raiz / RESULTADO).exists() or lacre.commits_com(raiz, RESULTADO):
         raise lacre.ProvaLacrada(f"a prova já foi aberta: {RESULTADO} existe, no disco ou no histórico do Git")
     commit = lacre.commit_congelado(raiz)
     # O que pode falhar sem abrir a prova falha aqui, antes de ela contar como aberta.
+    lacre.ensaio_do_congelado(raiz, commit)
     identidade = {
         "captura": captura,
         "commit_congelado": commit,
@@ -446,8 +516,14 @@ def abrir(captura: str, raiz: Path | str = ".") -> Path:
     try:
         procedencia = _procedencia(captura, raiz)  # o commit é o da marca, que vem depois do congelado
         saida = executar(RODADA_DA_PROVA, lambda: lacre.abrir_prova(bruto, raiz), gravadas, previsoes)
+        saida["previsoes"] = _previsoes_no_disco(previsoes)
         saida = {**procedencia, "modo": "prova", "abertura": abertura, "abertura_em_duas_etapas": abertura["correcao"] is not None, "execucao": _tempo(inicio, relogio), **saida}
-        return _gravar(saida, raiz / RESULTADO)
+        destino = _gravar(saida, raiz / RESULTADO)
     except BaseException as erro:
-        _anotar_falha(abertura, erro, raiz, previsoes)
+        if (raiz / RESULTADO).exists():  # interrompida logo depois da gravação: terminou, não falhou
+            erro.add_note(_instrucao_do_commit())
+        else:
+            _anotar_falha(abertura, erro, raiz, previsoes)
         raise
+    _anotar_fim(abertura, saida["previsoes"], raiz)
+    return destino
