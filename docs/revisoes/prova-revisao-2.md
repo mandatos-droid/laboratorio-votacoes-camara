@@ -128,3 +128,75 @@ Em cópia sem `dados/`: 797 passaram e 28 foram pulados. Das 18 regras que desli
 ## 9. Como reproduzir
 
 Programas em `/tmp/claude-0/s/303690888829/scratchpad/revisao8/`, pasta temporária: `atq/testes/test_zz_r8.py` (casos E; saída em `ataques.log`), `real.sh` (casos F), `sinal.py`, `sim_prova.py` (prova simulada; saída em `sim.log`), `determinismo.py`, `ordenacao.py` e `mutar.py` (saída em `mutar.log`).
+
+## 10. Verificação das correções (commit 6fd41f4)
+
+Data: 30/12/2026. Testei um clone do `6949eed`, que só acrescenta uma nota em `docs/notas/` ao `6fd41f4`.
+
+**Veredito:** pode abrir, desde que o roteiro garanta uma única execução por vez (achado 17) e o `git push` da marca (achado 7). Nenhum achado que bloqueia continua, e nenhum apareceu.
+
+O veredito trata do programa. A aprovação do registro de abertura, inclusive do caso E, continua sendo do responsável.
+
+### Situação dos achados 1 a 16
+
+| Nº | Situação | Desfecho de agora |
+| --- | --- | --- |
+| 1 | **Fechado** | E4 e E5, que abriam e depois travavam, são recusados antes de abrir: "não existe relatorios/prova-ensaio.json no commit" e "saiu do commit […], de outro método" |
+| 2 | **Fechado** | E3a e E17, que travavam, aceitam a correção. `SIGTERM` e `SIGHUP` de verdade, no meio da execução, deixam a falha em commit. `SIGKILL` deixa a tentativa sem desfecho, que vale como falha |
+| 3 | **Fechado no caso normal** | E1b, que passava, é recusado: o resultado já está em commit. Resta uma janela curta: processo morto entre gravar o resultado e o commit, resultado apagado e correção feita passa (E27b). Exige apagar o resultado de propósito |
+| 4 | Fechado em parte, com o limite declarado | O segundo registro cita o relatório do revisor, e o resultado leva o hash dele. F1 e F2 continuam passando: o protocolo 1.10 diz que isso cabe ao revisor |
+| 5 | Fechado contra descuido | Correção com registro que toca no lacre é recusada: "ela muda lab/lacre.py". F3, que afrouxa o lacre e não registra nada, continua passando, porque quem confere é o arquivo alterado. É burla deliberada e aparece no histórico |
+| 6 | **Fechado** | Caso E do protocolo. E15 continua recusado, como deve |
+| 7 | **Continua (Importante), no roteiro** | O protocolo manda enviar a marca assim que ela existe, mas o programa não envia nem confere. O roteiro precisa trazer o passo e quem o faz |
+| 8 | Continua (Menor), declarado | E6b e E7b passam. E7a também passa agora, porque tentativa sem desfecho vale como falha |
+| 9 | Continua (Menor) | E9b, E11 e E12 com um só ramo passam. O E10 também passou, mas o `stash` ficou vazio, porque o resultado já estava em commit; virou o mesmo caso do E9b |
+| 10 | Continua (Menor) | E8 passa |
+| 11 | Continua (Menor) | E16: mesmo desfecho. A linha do revisor é mais um rótulo que pode sair errado |
+| 12 | Continua (Menor) | E13 é recusado sem gastar a abertura, com a mesma mensagem |
+| 13 | **Fechado** | Os 20 hashes das previsões estão no resultado e na marca (E19) |
+| 14 | **Fechado** | E18: a falha é anotada com o erro original |
+| 15 | **Fechado** | O empate é decidido em 12 casas |
+| 16 | Não refiz as duas mutações | Li testes novos sobre o commit só dos arquivos nomeados. O corte de 10% não conferi |
+
+O E2 (Ctrl-C vale como falha) continua passando e está declarado na D-080.
+
+### Achados novos
+
+| Nº | Gravidade | Arquivo e linha | O que é | Como reproduzir | O que proponho |
+| --- | --- | --- | --- | --- | --- |
+| 17 | Importante | `lab/prova.py`, `_abrir` e `_anotar_fim` | **Nada impede duas execuções ao mesmo tempo, e a última a terminar troca o resultado da outra.** O programa só procura `prova.json` no começo. Alguém pode achar que o processo morreu e repetir com ele ainda vivo. Com o mesmo código, os números são os mesmos, mas o arquivo é trocado e a segunda tentativa some da marca atual. Com uma correção no meio é pior: ela é aceita com a original viva, porque tentativa em curso parece tentativa morta. No teste, a original terminou depois, trocou o resultado corrigido, e a versão final diz que não houve duas etapas. As duas versões ficam no histórico. Antes desta mudança, a correção seria recusada nesse caso | E25, E26 | Sem mexer no código: o roteiro manda confirmar que não há processo `lab prova` vivo antes de repetir ou corrigir. No código: trava de arquivo durante a execução e nova busca de `prova.json` antes de gravar |
+| 18 | Menor | `lab/lacre.py`, `correcao` | O hash do relatório do revisor entra na identidade da correção. Se o relatório ganhar uma nota entre duas tentativas corrigidas, a repetição é recusada: "difere em: correcao". Desfazer a nota resolve | E24 | Escrever no roteiro: depois do segundo registro, o relatório do revisor não muda |
+| 19 | Menor | `lab/prova.py`, `_anotar_fim` | Sinal durante o commit do resultado deixa `.git/index.lock`. O resultado fica no disco e a mensagem diz o que fazer, mas os comandos dela falham enquanto a trava existir | `test_zz_sinal.py`, caso "fim" | Dizer no roteiro: conferir que não há Git rodando e apagar a trava |
+
+### O plano P, F, R
+
+**`prova.abrir` aceita, e uma correção legítima é aceita depois.** Montei o plano em repositório sintético, com o programa inteiro e medidas calculadas de verdade:
+
+1. **P:** árvore limpa; o ensaio roda nele.
+2. **F:** só `relatorios/prova-ensaio.json`, `docs/decisoes.md` e um arquivo em `docs/revisoes/`.
+3. **R:** só `docs/abertura-da-prova.md`, citando F.
+
+| Caso | Desfecho |
+| --- | --- |
+| E21, sem defeito | Abre, termina, põe o resultado e a marca em um commit e deixa a árvore limpa |
+| E22, defeito em H3 | Falha anotada; correção, ensaio novo e segundo registro aceitos; termina com duas tentativas |
+| E23, F também muda `CLAUDE.md` | Recusado sem gastar a abertura: "de outro método: CLAUDE.md" |
+
+**Cuidado:** qualquer mudança em `lab/`, `testes/`, `CLAUDE.md`, `Makefile` ou no protocolo depois de P invalida o ensaio e obriga a refazê-lo.
+
+### Protocolo 1.10 e código
+
+Não achei divergência que deixe passar algo que o protocolo proíbe. Em dois pontos o código é mais estrito que o texto:
+
+- **Tentativas:** o protocolo fala da última tentativa feita com o método congelado. O código recusa se **qualquer** tentativa chegou ao fim.
+- **Repetição:** o protocolo diz que não há repetição com o resultado em commit. O código recusa também com ele só no disco.
+
+Um terceiro ponto depende de pessoa: o envio da marca ao remoto (achado 7). Não recomendo mudar o protocolo só por isso.
+
+### Testes
+
+Na cópia sem `dados/`, os quatro arquivos de teste ligados à mudança (`test_prova`, `test_tempo`, `test_medidas` e `test_base_real`): 227 passaram e 12 foram pulados. Não refiz a prova simulada em tamanho real, porque o caminho das medidas só mudou no arredondamento da `ordenacao`.
+
+A prova não foi aberta, e nenhum dado real de 2025–2026 foi lido.
+
+Programas em `/tmp/claude-0/s/303690888829/scratchpad/revisao9/`: `atq/testes/test_zz_r9.py` (casos E; saída em `ataques.log`), `real.sh` (casos F), `atq/testes/test_zz_sinal.py` e `sinal9.py` (sinais). Em `ataques.log` o E3 aparece como falha: é o meu roteiro, que ainda tentava a saída antiga depois de a correção já ter sido aceita.
