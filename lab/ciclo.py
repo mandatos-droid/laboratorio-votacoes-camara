@@ -3,7 +3,7 @@
     python -m lab ciclo 1    ->    relatorios/ciclo-1.json
 
 O que o ciclo faz está em `docs/ciclos/ciclo-<n>.md`, escrito antes de qualquer medida.
-Sem esse registro versionado o programa não roda. Em cada rodada e horizonte:
+Sem esse registro versionado, ou com o resultado já gravado, o programa não roda. Em cada rodada e horizonte:
 
     modelo-arvores   ajusta com as variáveis das votações de treino e prevê as de teste
     modelo-regras    parte o treino pelo dia do meio, conta as regras na primeira metade,
@@ -36,7 +36,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from . import medidas, modelos, placar_das_regras, regras, rodada
+from . import lacre, medidas, modelos, placar_das_regras, regras, rodada
 from .contrato_dos_modelos import CHAVE, REGRAS_DO_MODELO_REGRAS, VARIAVEIS_POR_HORIZONTE
 from .previsao import ARQUIVO_DAS_MEDIDAS, COLUNAS_DE_RECORTE, PASTA_DAS_PREVISOES, REGRAS_POR_HORIZONTE, RODADAS, VOTOS_DO_ALVO, Rodada
 from .tempo import HORIZONTES, Base
@@ -63,8 +63,20 @@ def _git(raiz: Path | str, *argumentos: str) -> subprocess.CompletedProcess:
     return subprocess.run(["git", *argumentos], cwd=raiz, capture_output=True, text=True)
 
 
+def recusar_ja_medido(numero: int, raiz: Path | str = ".") -> None:
+    """Um ciclo é medido uma vez: recusa se o resultado existe no disco ou em qualquer ponto do histórico do Git."""
+    resultado = f"relatorios/ciclo-{numero}.json"
+    try:
+        existe = (Path(raiz) / resultado).exists() or bool(lacre.commits_com(Path(raiz), resultado))
+    except lacre.ProvaLacrada as erro:  # histórico incompleto ou ilegível
+        raise CicloRecusado(f"não dá para saber se já foi medido: {erro}") from erro
+    if existe:
+        fim = "o resultado é do primeiro experimento e não se refaz" if numero == 1 else "o resultado não se refaz"
+        raise CicloRecusado(f"o ciclo {numero} já foi medido ({resultado} existe, no disco ou no histórico do Git); {fim}")
+
+
 def conferir_registro(numero: int, raiz: Path | str = ".") -> dict:
-    """Recusa o ciclo sem registro versionado. Devolve o registro, o commit e o que está fora dele."""
+    """Recusa o ciclo já medido ou sem registro versionado. Devolve o registro, o commit e o que está fora dele."""
     registro = f"docs/ciclos/ciclo-{numero}.md"
     if not (Path(raiz) / registro).is_file():
         raise CicloRecusado(f"{registro} não existe: o ciclo é escrito antes de ser medido")
@@ -72,6 +84,7 @@ def conferir_registro(numero: int, raiz: Path | str = ".") -> dict:
         raise CicloRecusado(f"{registro} não está versionado")
     if _git(raiz, "status", "--porcelain", "--", registro).stdout.strip():
         raise CicloRecusado(f"{registro} foi alterado e a alteração não está em commit")
+    recusar_ja_medido(numero, raiz)
     if numero not in modelos.CANDIDATOS:
         raise CicloRecusado(f"o ciclo {numero} não tem candidatos em lab/modelos.py")
     commit = _git(raiz, "rev-parse", "HEAD")

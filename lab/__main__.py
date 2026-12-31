@@ -90,6 +90,11 @@ def coleta_instavel(erro: segunda_fonte.ColetaInstavel) -> NoReturn:
 
 
 def base(captura: str) -> dict:
+    """Coleta, monta e mede a base de uma captura.
+
+    A função aceita captura de 2027 em diante, em que mede também a estrutura do lado da prova. Quem
+    recusa é o comando (`main`): a base é de uso de laboratório (protocolo 2.0, seção 7).
+    """
     fontes.definir_captura(captura)
     bruto = DADOS / "bruto" / captura
     canonica = DADOS / "canonico" / captura
@@ -210,14 +215,14 @@ def main() -> None:
     analisador = argparse.ArgumentParser(prog="python -m lab", description="Laboratório de votações da Câmara")
     comandos = analisador.add_subparsers(dest="comando", required=True)
     c = comandos.add_parser("base", help="coleta, tabelas canônicas, qualidade, dicionário e gráficos")
-    c.add_argument("--captura", default=None, help="data da captura (AAAA-MM-DD). Padrão: a do manifesto mais recente; sem manifesto, hoje")
+    c.add_argument("--captura", default=None, help="data da captura (AAAA-MM-DD), anterior a 2027. Padrão: a de referência")
     k = comandos.add_parser("capturar", help="captura do dia: coleta, manifesto e registro de quando cada dado foi visto")
     k.add_argument("--captura", default=None, help="data da captura (AAAA-MM-DD). Padrão: hoje, em Brasília")
     r = comandos.add_parser("regras", help="mede as regras simples no desenvolvimento e grava relatorios/regras.json")
-    r.add_argument("--captura", default=None, help="data da captura (AAAA-MM-DD). Padrão: a do manifesto mais recente")
+    r.add_argument("--captura", default=None, help="data da captura (AAAA-MM-DD), anterior a 2027. Padrão: a de referência")
     m = comandos.add_parser("ciclo", help="roda um ciclo de modelagem no desenvolvimento e grava relatorios/ciclo-<n>.json")
     m.add_argument("numero", type=int, help="número do ciclo; o registro docs/ciclos/ciclo-<n>.md tem de estar versionado")
-    m.add_argument("--captura", default=None, help="data da captura (AAAA-MM-DD). Padrão: a de referência")
+    m.add_argument("--captura", default=None, help="data da captura (AAAA-MM-DD), anterior a 2027. Padrão: a de referência")
     p = comandos.add_parser("prova", help="programa da primeira prova, já aberta: sem opção, recusa")
     modo = p.add_mutually_exclusive_group()
     modo.add_argument("--ensaio", action="store_true", help="o mesmo percurso sobre o desenvolvimento, sem abrir nada; grava relatorios/prova-ensaio.json")
@@ -229,17 +234,22 @@ def main() -> None:
     n.add_argument("--horizonte", action="append", choices=("H1", "H2", "H3"), help="com --campeao, só este horizonte; pode repetir")
     comandos.add_parser("painel", help="escreve relatorios/painel.html, só a partir dos JSON de relatorios/")
     args = analisador.parse_args()
+    if args.comando in ("base", "regras", "ciclo", "laboratorio", "prova"):
+        # Uso de laboratório: só captura anterior ao lacre. `capturar` fica de fora, porque continua em 2027.
+        captura = getattr(args, "captura", None) or captura_padrao()
+        try:
+            lacre.exigir_captura_de_desenvolvimento(captura)
+        except lacre.ProvaLacrada as erro:
+            raise SystemExit(f"{args.comando} recusado: {erro}")
     if args.comando == "regras":
         from . import placar_das_regras, tempo
 
-        captura = args.captura or captura_padrao()
         tabelas = placar_das_regras.tabelas_de_desenvolvimento(captura)
         destino = placar_das_regras.gravar(placar_das_regras.medir(tempo.Base(tabelas), captura))
         print(f"medidas das regras simples em {destino}")
     elif args.comando == "ciclo":
         from . import ciclo, placar_das_regras, tempo
 
-        captura = args.captura or captura_padrao()
         try:
             ciclo.conferir_registro(args.numero)  # antes de carregar as tabelas
             saida = ciclo.rodar(tempo.Base(placar_das_regras.tabelas_de_desenvolvimento(captura)), captura, args.numero)
@@ -287,7 +297,7 @@ def main() -> None:
         except relatorio_da_prova.RelatorioRecusado as erro:
             raise SystemExit(f"relatório não gerado: {erro}")
     elif args.comando == "base":
-        base(args.captura or captura_padrao())
+        base(captura)
     elif args.comando == "capturar":
         capturar(args.captura or hoje_em_brasilia())
 

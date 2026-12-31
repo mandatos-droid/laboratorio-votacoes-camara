@@ -202,9 +202,23 @@ def sem_voto_individual(pasta: Path, *, incluir_prova: bool = False, incluir_pos
     return faltam[["id", "data", "tem_gemea", "eleicao"]].rename(columns={"id": "id_votacao"}).reset_index(drop=True)
 
 
+def _so_dos_lados(votacoes: pd.DataFrame, votos: pd.DataFrame, lados: list[str]) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """Tira das leituras as votações de lado não pedido e os votos delas.
+
+    Arquivo anual pode trazer linha de outro ano. Ela sai aqui, antes de qualquer conta: senão a sigla
+    de um voto de 2027 diria que uma bancada de 2024 é partido, e uma votação de 2027 poderia marcar
+    como repetida uma de 2026. Voto sem a votação nos arquivos lidos é julgado pela data dele.
+    """
+    pedida = lado_de(votacoes["data"]).isin(lados)
+    sem_votacao = ~votos["idVotacao"].isin(votacoes["id"])
+    de_fora = votos["idVotacao"].isin(votacoes.loc[~pedida, "id"]) | (sem_votacao & votos["dataHoraVoto"].notna() & ~lado_de(votos["dataHoraVoto"]).isin(lados))
+    return votacoes[pedida].reset_index(drop=True), votos[~de_fora].reset_index(drop=True)
+
+
 def construir_votacoes_e_votos(pasta: Path, *, incluir_prova: bool = False, incluir_posterior: bool = False) -> dict[str, pd.DataFrame]:
     v = ler_anual(pasta, "votacoes", None, incluir_prova=incluir_prova, incluir_posterior=incluir_posterior)
     votos = ler_anual(pasta, "votacoesVotos", ["idVotacao", "dataHoraVoto", "voto", "deputado_id", "deputado_nome", "deputado_siglaPartido", "deputado_siglaUf", "deputado_idLegislatura"], incluir_prova=incluir_prova, incluir_posterior=incluir_posterior)
+    v, votos = _so_dos_lados(v, votos, lados_incluidos(incluir_prova=incluir_prova, incluir_posterior=incluir_posterior))
     from . import segunda_fonte  # importação tardia: o módulo usa este
 
     correcoes = segunda_fonte.construir(pasta, v, votos, incluir_prova=incluir_prova, incluir_posterior=incluir_posterior)
@@ -515,7 +529,7 @@ def construir(pasta_bruta: Path, *, incluir_prova: bool = False, incluir_posteri
     """Monta as tabelas canônicas.
 
     Por padrão só lê e devolve o período de desenvolvimento, até 31/12/2026.
-    `incluir_prova` acrescenta 2027 e é de uso exclusivo de `lab.lacre`.
+    `incluir_prova` acrescenta 2027 e é só para coleta e medida estrutural (`lab.lacre`).
     `incluir_posterior` acrescenta 2028 em diante; sozinho, não abre os arquivos
     anuais de 2027. Exige `fontes.definir_captura` com a captura da pasta.
     """
@@ -537,7 +551,8 @@ def construir(pasta_bruta: Path, *, incluir_prova: bool = False, incluir_posteri
                 tabela[coluna] = tabela[coluna].astype("string")
         ordem = [c for c in ("publico_em", *contrato.chave) if c in tabela.columns]
         saida[contrato.nome] = tabela.sort_values(ordem, kind="stable").reset_index(drop=True)
-    # Arquivo anual pode trazer linha de outro ano: fica só o que é dos lados pedidos.
+    # As votações de outro lado já saíram na leitura (`_so_dos_lados`). O que resta é linha de votação
+    # pedida com data própria de fora, como presença ou registro prévio regravados depois.
     saida = {nome: t[lado_de(t[contratos.POR_NOME[nome].lado_do_lacre]).isin(lados)].reset_index(drop=True) for nome, t in saida.items()}
     # Tabelas legislativas (proposições, autores, temas, órgãos, frentes): módulo próprio,
     # que recebe as tabelas do núcleo já prontas.

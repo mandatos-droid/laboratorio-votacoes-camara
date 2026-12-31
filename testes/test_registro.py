@@ -287,6 +287,12 @@ def test_todo_limite_de_lado_e_limite_de_periodo():
     assert registro.PERIODOS[:3] == (("0001-01-01", "", ""), ("2025-01-01", "@prova", "2025-2026"), ("2027-01-01", "@posterior", "posterior"))
 
 
+def test_o_primeiro_instante_de_um_periodo_e_dele_e_o_ultimo_do_anterior_nao():
+    instantes = {"2024-12-31 23:59:59": "", "2025-01-01 00:00:00": "@prova", "2026-12-31 23:59:59": "@prova", "2027-01-01 00:00:00": "@posterior", "2027-12-31 23:59:59": "@posterior", "2028-01-01 00:00:00": "@2028"}
+    tabela = pd.DataFrame({contratos.POR_NOME["votos"].lado_do_lacre: pd.to_datetime(list(instantes))})
+    assert list(registro._sufixo_do_periodo("votos", tabela)) == list(instantes.values())
+
+
 # --- livro escrito quando 2025-2026 era a prova -----------------------------
 
 

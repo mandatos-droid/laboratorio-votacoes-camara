@@ -64,10 +64,26 @@ def _git(raiz: Path, *argumentos: str) -> subprocess.CompletedProcess:
     return subprocess.run(["git", *argumentos], cwd=raiz, capture_output=True, text=True)
 
 
+def exigir_captura_de_desenvolvimento(captura: str) -> str:
+    """Devolve o nome da captura, ou recusa se ela não for anterior ao lacre (protocolo 2.0, seção 7).
+
+    A fonte regrava os arquivos todo dia: uma captura de 2027 traz, em linha de ano anterior e com data
+    de ano anterior, o que aconteceu em 2027. `exigir_desenvolvimento` só confere a data da linha e não
+    vê isso. Vale para o uso de laboratório; a captura diária não passa por aqui.
+    """
+    dia = captura[:10]
+    if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", dia):
+        raise ProvaLacrada(f"o nome precisa começar pela data da captura (AAAA-MM-DD), e veio {captura!r}: sem ela não dá para saber se é anterior ao lacre")
+    if dia >= contratos.LACRE_INICIO:
+        raise ProvaLacrada(f"a captura {captura} é de {contratos.LACRE_INICIO} em diante: ela traz, em linhas de anos anteriores, o que aconteceu no período lacrado. O laboratório só usa captura anterior (docs/protocolo-2.md, seção 7)")
+    return captura
+
+
 def exigir_desenvolvimento(tabelas: dict[str, pd.DataFrame]) -> dict[str, pd.DataFrame]:
     """Devolve as mesmas tabelas, ou recusa se alguma tiver linha de fora do desenvolvimento.
 
-    É a trava de quem carrega as tabelas para regra, variável, modelo ou medida.
+    É a trava de quem carrega as tabelas para regra, variável, modelo ou medida. Só olha a data das
+    linhas; a da captura é conferida por `exigir_captura_de_desenvolvimento`.
     """
     fora = [nome for nome, tabela in tabelas.items() if (canonico.lado_de(tabela[contratos.POR_NOME[nome].lado_do_lacre]) != "desenvolvimento").any()]
     if fora:
@@ -76,7 +92,8 @@ def exigir_desenvolvimento(tabelas: dict[str, pd.DataFrame]) -> dict[str, pd.Dat
 
 
 def carregar_desenvolvimento(pasta_canonica: Path) -> dict[str, pd.DataFrame]:
-    """Tabelas canônicas do período de desenvolvimento (até 31/12/2026)."""
+    """Tabelas canônicas do período de desenvolvimento (até 31/12/2026). O nome da pasta é o da captura."""
+    exigir_captura_de_desenvolvimento(Path(pasta_canonica).resolve().name)
     pasta = Path(pasta_canonica) / "desenvolvimento"
     return exigir_desenvolvimento({t.nome: pd.read_parquet(pasta / f"{t.nome}.parquet") for t in contratos.TABELAS})
 

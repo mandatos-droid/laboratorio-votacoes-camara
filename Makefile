@@ -28,9 +28,10 @@ testes: ambiente
 regras: ambiente
 	$(PY) -W ignore -m lab regras
 
-# Ciclo 1 de modelagem (docs/ciclos/ciclo-1.md). Usa as previsões gravadas por `make regras`
-# e as variáveis em dados/variaveis/. A espera passiva não muda resultado: só evita que o
-# ajuste das árvores fique dezenas de vezes mais lento se outro programa ocupar um núcleo.
+# Ciclo 1 de modelagem (docs/ciclos/ciclo-1.md), do primeiro experimento. Já foi medido: o programa
+# recusa, porque relatorios/ciclo-1.json existe e não se refaz. Ciclo novo é `make laboratorio`.
+# A espera passiva, aqui e nos alvos abaixo, não muda resultado: só evita que o ajuste das árvores
+# fique dezenas de vezes mais lento se outro programa ocupar um núcleo.
 ciclo: ambiente
 	OMP_WAIT_POLICY=PASSIVE $(PY) -W ignore -m lab ciclo 1
 

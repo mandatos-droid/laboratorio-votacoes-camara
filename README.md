@@ -58,7 +58,7 @@ A Câmara regenera os arquivos todos os dias. Os números valem para a captura d
 make relatorio
 ```
 
-Gera de novo o relatório do experimento e os gráficos, só a partir dos arquivos de `relatorios/`. A prova não roda de novo: o programa recusa. Para refazer a conta dela sobre a base e comparar cada valor com o publicado (cerca de 45 minutos):
+Gera de novo o relatório do experimento e os gráficos, só a partir dos arquivos de `relatorios/`. Os arquivos `regras.json`, `prova-ensaio.json` e `base.json` que o relatório cita são os de `relatorios/experimento-1/`; os de mesmo nome fora dessa pasta são de depois ([o que é cada arquivo](relatorios/LEIA-ME.md)). A prova não roda de novo: o programa recusa. Para refazer a conta dela sobre a base e comparar cada valor com o publicado (cerca de 45 minutos):
 
 ```bash
 .venv/bin/python -m lab prova --conferir
@@ -70,7 +70,7 @@ Gera de novo o relatório do experimento e os gráficos, só a partir dos arquiv
 
 | Pergunta                                          | Resposta                                                                                 |
 | ------------------------------------------------- | ---------------------------------------------------------------------------------------- |
-| Os votos individuais batem com o placar oficial?  | Sim. Diferem em 0,72% das votações, contando as votações válidas que faltam na base. O limite do protocolo é 3% (o original era 1%) |
+| Os votos individuais batem com o placar oficial?  | Sim. Diferem em 0,73% das votações, contando as votações válidas que faltam na base. O limite do protocolo é 3% (o original era 1%) |
 | Dá para saber o que está sendo votado?            | Em parte. Na abertura a regra identifica o objeto em 97% das votações e acerta a família em 94% das que identifica. Na véspera, identifica 5% |
 | Dá para saber quem estava em exercício?           | Sim. De 510 a 513 deputados por votação; 99,996% dos votos vêm de quem a reconstrução prevê |
 | Dá para ordenar as votações dentro do dia?        | Sim. Cada voto tem horário. 82% das votações não são a primeira do dia                   |
@@ -81,8 +81,8 @@ Gera de novo o relatório do experimento e os gráficos, só a partir dos arquiv
 
 ![De onde vem a orientação que vale para cada voto](docs/base-cobertura-da-orientacao.png)
 
-- Até 2022, mais de 90% dos votos tinham uma linha de orientação do próprio partido.
-- De 2023 em diante, cerca de 80% dependem de federação ou de bloco. A fonte trunca o nome dos blocos; a composição foi recuperada de documentos oficiais.
+- De 2020 a 2022, mais de 90% dos votos tinham orientação do próprio partido. Em 2019 foram 73%, e em 2023, 21%.
+- A parte que depende de federação ou de bloco foi de 78% dos votos em 2023, 73% em 2024, 32% em 2025 e 67% em 2026. A fonte trunca o nome dos blocos; a composição foi recuperada de documentos oficiais.
 - Em 2025, 60% dos votos não têm orientação de partido, federação ou bloco. Um bloco de 17 partidos reuniu governo e oposição e quase não orientou.
 
 ### Bloco orienta, mas é menos seguido

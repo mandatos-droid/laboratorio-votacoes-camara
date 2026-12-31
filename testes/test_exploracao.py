@@ -5,7 +5,7 @@ import pandas as pd
 import pytest
 
 from conftest import JANEIRO_DE_2028, arquivos_do_ano, virar
-from lab import canonico, exploracao
+from lab import canonico, exploracao, lacre
 
 
 def _reescrever(caminho, mudar):
@@ -66,6 +66,14 @@ def test_recusa_data_lacrada_dentro_de_arquivo_permitido(pasta):
     _reescrever(pasta / "votacoes-2024.csv", lambda t: t.assign(data="2027-01-01"))
     with pytest.raises(ValueError, match="lacrada"):
         exploracao.classificar(pasta)
+
+
+def test_comando_recusa_captura_de_2027_antes_de_ler(pasta, tmp_path, monkeypatch):
+    pasta = virar(pasta, JANEIRO_DE_2028)
+    monkeypatch.setattr(exploracao, "classificar", lambda _: pytest.fail("leu a captura"))
+    with pytest.raises(lacre.ProvaLacrada, match=f"captura {JANEIRO_DE_2028}"):
+        exploracao.principal(str(pasta), str(tmp_path / "saida"))
+    assert not (tmp_path / "saida").exists()
 
 
 def test_partidos_medem_sim_e_acordo_so_no_que_se_compara(bruto):

@@ -2,7 +2,8 @@
 
 `lacre.abrir_prova` recusa sempre desde que a primeira prova foi aberta. Para que os mecanismos
 do registro, da marca e da correção continuem conferidos, estes testes repõem no lugar dela a
-leitura de então (`_ler_como_na_primeira`). `test_abrir_continua_recusando` usa a de verdade.
+leitura de então (`_ler_como_na_primeira`) e, no lugar de `prova.abrir`, que também recusa sempre,
+o programa de então (`prova.abrir_como_na_primeira`). `test_abrir_continua_recusando` usa os de verdade.
 
 A abertura de verdade é simulada como em `test_tempo.py`: um repositório Git mínimo, com o
 método e o manifesto em commit e o registro de abertura em outro. Nada aqui toca a base real.
@@ -38,7 +39,7 @@ def _um_nucleo():
         yield
 
 
-ABRIR_PROVA = lacre.abrir_prova  # a de verdade
+ABRIR_PROVA, ABRIR = lacre.abrir_prova, prova.abrir  # os de verdade
 
 
 def _ler_como_na_primeira(pasta, raiz):
@@ -50,6 +51,7 @@ def _ler_como_na_primeira(pasta, raiz):
 @pytest.fixture(autouse=True)
 def _a_leitura_de_entao(monkeypatch):
     monkeypatch.setattr(lacre, "abrir_prova", _ler_como_na_primeira)
+    monkeypatch.setattr(prova, "abrir", prova.abrir_como_na_primeira)
 
 
 # --- a base sintética, com votações bastantes no treino e no teste da primeira prova ------
@@ -211,17 +213,31 @@ def test_linha_de_comando_recusa_sem_registro(projeto, monkeypatch):
 
 
 def test_abrir_continua_recusando(registrado, monkeypatch):
-    """Com a `abrir_prova` de verdade, nem um registro válido e sem resultado leva à leitura."""
+    """Nem um registro válido e sem resultado leva à leitura, nem deixa marca ou commit."""
+    from lab import __main__ as principal
+
+    monkeypatch.setattr(prova, "abrir", ABRIR)
     monkeypatch.setattr(lacre, "abrir_prova", ABRIR_PROVA)
     monkeypatch.setattr(canonico, "construir", parar)
+    retrato = lambda: (registrado.git("rev-parse", "HEAD"), registrado.git("status", "--porcelain"), sorted(str(c) for c in registrado.raiz.rglob("*") if ".git" not in c.parts))
+    antes = retrato()
+    for _ in range(2):
+        with pytest.raises(lacre.ProvaLacrada, match="já foi aberta.*ainda não tem programa de abertura"):
+            prova.abrir(CAPTURA, registrado.raiz)
+    monkeypatch.chdir(registrado.raiz)
+    monkeypatch.setattr("sys.argv", ["lab", "prova"])
+    with pytest.raises(SystemExit, match="prova recusada"):
+        principal.main()
+    assert retrato() == antes and nada_aconteceu(registrado)
+    # o programa da primeira, chamado por dentro, também não lê: para na `abrir_prova` de verdade
     with pytest.raises(lacre.ProvaLacrada, match="ainda não tem programa de abertura"):
-        prova.abrir(CAPTURA, registrado.raiz)
+        prova.abrir_como_na_primeira(CAPTURA, registrado.raiz)
     assert not (registrado.raiz / prova.RESULTADO).exists()
     # e com o resultado da primeira, que é o caso deste repositório, recusa antes de anotar qualquer coisa
     monkeypatch.setattr(prova, "_anotar_abertura", parar)
     (registrado.raiz / prova.RESULTADO).write_text("{}\n", encoding="utf-8")
     with pytest.raises(lacre.ProvaLacrada, match="já foi aberta"):
-        prova.abrir(CAPTURA, registrado.raiz)
+        prova.abrir_como_na_primeira(CAPTURA, registrado.raiz)
 
 
 # --- a abertura fica anotada antes de tudo -----------------------------------------------
@@ -1206,6 +1222,16 @@ def test_a_conferencia_mostra_cada_valor_que_difere():
     for par in ((bloco(0.5), menor), (menor, bloco(0.5))):
         assert not prova.comparar_com_a_prova(*par)["por_horizonte"]["H3"]["iguais"]
     assert not prova.comparar_com_a_prova(bloco(0.5), {**bloco(0.5), "ln2": 0.7})["iguais"]
+    # horizonte que só um dos lados tem, inclusive o que só a prova publicada tem
+    so_h1 = {**bloco(0.5), "horizontes": {"H1": bloco(0.5)["horizontes"]["H1"]}, "vereditos": {"H1": "vence"}}
+    for par in ((bloco(0.5), so_h1), (so_h1, bloco(0.5))):
+        falta = prova.comparar_com_a_prova(*par)
+        assert not falta["iguais"] and falta["por_horizonte"]["H1"]["iguais"] and not falta["por_horizonte"]["H3"]["iguais"]
+    # lista ou objeto vazio também é valor: sumir, ou deixar de ser vazio, é diferença
+    com = lambda **campos: {"horizontes": {"H1": {"y": 2.0, **campos}}, "vereditos": {"H1": "vence"}, "ln2": 0.69}
+    assert prova.comparar_com_a_prova(com(v=[], o={}), com(v=[], o={}))["por_horizonte"]["H1"]["valores_comparados"] == 4
+    for outro in (com(o={}), com(v={}, o={}), com(v=[1], o={})):
+        assert not prova.comparar_com_a_prova(com(v=[], o={}), outro)["iguais"]
     muitos = lambda n: {"horizontes": {"H1": {"v": [n] * 80}}, "vereditos": {"H1": "vence"}, "ln2": 0.69}
     h1 = prova.comparar_com_a_prova(muitos(1), muitos(2))["por_horizonte"]["H1"]
     assert h1["valores_que_diferem"] == 80 and len(h1["diferencas"]) == 50

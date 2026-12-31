@@ -12,7 +12,7 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 
-from . import segunda_fonte, tempo
+from . import lacre, segunda_fonte, tempo
 
 # Condição para o alvo de participação entrar (protocolo, seção 2), fixada
 # antes de medir: o universo reconstruído tem de explicar quem votou.
@@ -194,7 +194,8 @@ def estrutural(tabelas: dict[str, pd.DataFrame], eventos_para_universo: pd.DataF
 
 
 def comportamento(tabelas: dict[str, pd.DataFrame]) -> dict:
-    """Medidas que olham para o sentido do voto. Só para o lado de desenvolvimento."""
+    """Medidas que olham para o sentido do voto. Recusa tabela com linha de fora do desenvolvimento."""
+    lacre.exigir_desenvolvimento(tabelas)
     vo, re_, vt, opp, prev = (tabelas[n] for n in ("votacoes", "resultados", "votos", "orientacao_por_partido", "registros_previos"))
     m: dict = {}
 

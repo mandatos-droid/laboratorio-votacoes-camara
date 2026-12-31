@@ -2,8 +2,9 @@
 
     python -m lab.exploracao dados/bruto/2026-12-28 relatorios/exploracao
 
-Só lê o desenvolvimento, até 31/12/2026. De 2027 em diante é prova lacrada: os
-arquivos desses anos não são abertos, porque a leitura passa por `canonico.ler_anual` sem pedir a prova.
+Só lê o desenvolvimento, até 31/12/2026, e recusa captura de 2027 em diante. De 2027 em
+diante é prova lacrada: os arquivos desses anos não são abertos, porque a leitura passa por
+`canonico.ler_anual` sem pedir a prova.
 As tabelas de `relatorios/exploracao` são de antes da troca dos períodos (D-086) e
 cobrem 2019–2024.
 
@@ -36,7 +37,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from . import canonico, contratos, fontes, segunda_fonte
+from . import canonico, contratos, fontes, lacre, segunda_fonte
 
 PLENARIO, PERMANENTES = "Plenário", "Comissões permanentes"
 TEMPORARIAS, OUTROS = "Comissões especiais e temporárias", "Outros órgãos"
@@ -168,16 +169,21 @@ def partidos_no_plenario(votacoes: pd.DataFrame, votos: pd.DataFrame, orientacoe
 
 
 def partidos_da_base(canonico_dev: Path, classificadas: pd.DataFrame) -> pd.DataFrame:
-    """`partidos_no_plenario` a partir da pasta `desenvolvimento/`, com o tipo de proposição da tabela principal."""
-    ler = lambda nome: pd.read_parquet(Path(canonico_dev) / f"{nome}.parquet")
-    resultados, votacoes = ler("resultados"), ler("votacoes")
+    """`partidos_no_plenario` a partir da pasta `desenvolvimento/`, com o tipo de proposição da tabela principal.
+
+    Recusa, como todo carregador do desenvolvimento, captura e linha de 2027 em diante.
+    """
+    pasta = Path(canonico_dev).resolve()
+    lacre.exigir_captura_de_desenvolvimento(pasta.parent.name)
+    tabelas = lacre.exigir_desenvolvimento({nome: pd.read_parquet(pasta / f"{nome}.parquet") for nome in ("resultados", "votacoes", "votos", "orientacao_por_partido")})
+    resultados, votacoes = tabelas["resultados"], tabelas["votacoes"]
     votacoes["tipo_proposicao"] = votacoes["id_votacao"].map(classificadas.set_index("id_votacao")["tipo"])
-    return partidos_no_plenario(votacoes, ler("votos"), ler("orientacao_por_partido"), resultados.loc[resultados["elegivel"].astype(bool), "id_votacao"])
+    return partidos_no_plenario(votacoes, tabelas["votos"], tabelas["orientacao_por_partido"], resultados.loc[resultados["elegivel"].astype(bool), "id_votacao"])
 
 
 def principal(pasta_bruta: str, pasta_de_saida: str) -> None:
     bruto, saida = Path(pasta_bruta), Path(pasta_de_saida)
-    fontes.definir_captura(bruto.name)
+    fontes.definir_captura(lacre.exigir_captura_de_desenvolvimento(bruto.resolve().name))
     votacoes = classificar(bruto)
     materias = agregar(votacoes)
     partidos = partidos_da_base(bruto.parent.parent / "canonico" / bruto.name / "desenvolvimento", votacoes)

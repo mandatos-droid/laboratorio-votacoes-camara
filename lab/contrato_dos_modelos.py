@@ -17,7 +17,8 @@ Regras que valem para as três:
   dentro do teste. Essa cadência vale para o ciclo 1; mudá-la é decisão de um ciclo novo.
 - A saída do modelo tem a mesma forma das regras (`previsao.COLUNAS_DA_PREVISAO`) e é
   medida pelo mesmo `lab.medidas`, nas mesmas linhas.
-- Nada aqui toca o período lacrado. A rodada da prova só existe em `lab/prova.py`.
+- Nada aqui toca o período lacrado, que é 2027 em diante. A primeira prova (2025–2026) já foi
+  aberta e hoje é o teste da rodada 3 de `previsao.RODADAS`.
 """
 
 from __future__ import annotations

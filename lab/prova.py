@@ -7,7 +7,8 @@
 O período dela, 2025-2026, é hoje desenvolvimento: a rodada 3 (D-086). `--conferir` refaz a
 conta sobre as tabelas de desenvolvimento e diz se cada medida é a publicada em
 `relatorios/prova.json`, que não muda. O programa que abrirá a segunda prova (2027) ainda não
-existe, e `lacre.abrir_prova` recusa sempre. O que segue descreve a abertura como foi feita.
+existe, e `abrir` e `lacre.abrir_prova` recusam sempre. O que segue descreve a abertura como foi
+feita, pelo que hoje se chama `abrir_como_na_primeira`.
 
 Todos os comandos percorrem a mesma função, `executar`. Só muda a rodada e de onde vêm as
 tabelas: a prova usava `lacre.abrir_prova`; o ensaio lê as tabelas de desenvolvimento do
@@ -383,6 +384,13 @@ def conferir(captura: str, raiz: Path | str = ".") -> Path:
     """Refaz a primeira prova como rodada 3, sobre o desenvolvimento gravado, e a compara com a publicada.
 
     Não abre nada, não muda `relatorios/prova.json` e pode ser repetido.
+
+    Compara, valor a valor e sem tolerância, as medidas de `horizontes`, os `vereditos` e o `ln2`. Não
+    compara as previsões, nem `conferencia_do_desenvolvimento`, `versoes` e `abertura`. Os SHA-256 das
+    previsões, em `previsoes`, diferem dos de `relatorios/prova.json` sem que a conta tenha mudado: a
+    coluna `dia` é gravada em segundos na prova, que montou as tabelas em memória, e em milissegundos
+    aqui, que as lê do disco. A revisão da troca dos períodos conferiu os 20 arquivos valor a valor, e
+    são iguais (`docs/revisoes/troca-dos-periodos-revisao.md`, achado 7).
     """
     raiz, inicio, relogio = Path(raiz), _agora(), time.monotonic()
     publicada = json.loads((raiz / RESULTADO).read_text(encoding="utf-8"))
@@ -535,7 +543,16 @@ def _anotar_fim(abertura: dict, previsoes: dict, raiz: Path) -> None:
 
 
 def abrir(captura: str, raiz: Path | str = ".") -> Path:
-    """Abre a primeira prova e grava `relatorios/prova.json`. Aconteceu em 30/12/2026; desde então recusa, sem ler nada."""
+    """Recusa sempre, sem ler, gravar nem pôr nada em commit, enquanto a segunda prova não tiver programa."""
+    raise lacre.ProvaLacrada("a primeira prova já foi aberta, em 30/12/2026, e não se repete; a segunda (2027) está lacrada e ainda não tem programa de abertura (docs/protocolo-2.md, seção 6)")
+
+
+def abrir_como_na_primeira(captura: str, raiz: Path | str = ".") -> Path:
+    """O programa que abriu a primeira prova e gravou `relatorios/prova.json`, em 30/12/2026.
+
+    Nenhum comando o chama. Fica como ponto de partida do programa da segunda prova, e os testes do
+    registro, da marca e da correção o exercitam. Mesmo chamado, para em `lacre.abrir_prova`.
+    """
     with _sinais_como_excecao():
         return _abrir(captura, raiz)
 

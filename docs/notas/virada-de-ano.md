@@ -96,7 +96,7 @@ Ensaiado com os arquivos reais de 28/12/2026, fingindo que a fonte ainda não ti
 - **Registro "no início da legislatura" da 58ª.** Se a fonte nunca corrigir a data, ele fica sempre fora. O partido vem então do evento de posse.
 - **Conteúdo do desenvolvimento e do posterior tem colunas de retrato** (situação, último despacho). Um projeto de 2023 que mude no registro leva para o repositório o andamento dele em 2025–2026. Já era assim (D-054) e não foi alterado; merece decisão, à luz da D-047.
 - **Textos que ficaram velhos,** fora do meu alcance: `docs/notas/lacuna-3-registro.md` (tabela da seção 2 e item 7 da lista final), a D-045 em `docs/decisoes.md` e a descrição de `frentes` no dicionário, que cita só as legislaturas 56 e 57 e não pôde mudar por causa do critério de aceite.
-- **Relatório da base.** `python -m lab base` em captura de 2027 mede só desenvolvimento e prova; do posterior mostra a contagem de votações e não grava tabela em disco.
+- **Relatório da base.** `python -m lab base` em captura de 2027 mede só desenvolvimento e prova; do posterior mostra a contagem de votações e não grava tabela em disco. *Nota de 31/12/2026: desde o protocolo 2.1 o comando `python -m lab base` recusa captura de 2027 em diante (D-091). Em 2027 quem roda é a captura diária, `make capturar`.*
 
 ## 7. Depois da revisão 4 (achados 2, 6 e 7)
 

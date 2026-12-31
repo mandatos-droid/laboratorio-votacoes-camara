@@ -34,7 +34,14 @@ O livro não conhece os lados do lacre, que mudam de lugar quando uma prova é
 aberta (D-086). Ele divide o tempo em períodos fixos, `PERIODOS`, com os nomes
 que as primeiras capturas gravaram: `@prova` é e será sempre 2025–2026, a
 primeira prova, e `@posterior` é 2027, a segunda. Assim a troca dos lados não
-faz nenhuma unidade antiga parecer nova, alterada ou removida.
+muda o nome de nenhuma unidade.
+
+O conteúdo de algumas muda, e quem mudou foi o código, não a fonte: o desenvolvimento
+passou a ser montado lendo também 2025–2026, e parte das linhas anteriores a 2025 difere
+da que só lia até 2024 (D-053). Na primeira captura com o código novo, 42 unidades mudam
+por isso: 36 aparecem como alteradas e 6 como removidas, em `autores_de_proposicao` (38)
+e `proposicoes` (4). Alternar código antigo e novo muda as unidades de novo a cada troca.
+Por isso o código da captura diária se troca uma vez só. O campo `codigo_mudou` da ficha avisa.
 
 O conteúdo do que muda é gravado nos três lados, inclusive o da prova (protocolo
 2.0, seção 7): é o que permitirá, na segunda prova, usar só o que o sistema já

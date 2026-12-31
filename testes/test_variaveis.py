@@ -571,6 +571,9 @@ def test_gravar_e_ler(tabelas, tmp_path):
     destino = var.gravar(saida, "2026-12-28", tmp_path)
     assert destino == tmp_path / "2026-12-28" / "H2.parquet"
     lida = var.ler("2026-12-28", "H2", tmp_path)
+    var.gravar(saida, "2027-01-05", tmp_path)
+    with pytest.raises(lacre.ProvaLacrada, match="captura 2027-01-05"):
+        var.ler("2027-01-05", "H2", tmp_path)
     pd.testing.assert_frame_equal(lida, saida, check_exact=True)
     with pytest.raises(ValueError, match="contrato"):
         var.gravar(saida.assign(voto="Sim"), "2026-12-28", tmp_path)
@@ -586,13 +589,15 @@ def test_cobertura(tabelas):
 
 def test_o_comando_recusa_votacao_do_periodo_lacrado(tabelas, tmp_path, monkeypatch):
     tabelas["votacoes"].loc[tabelas["votacoes"]["id_votacao"] == "100-9", "data"] = pd.Timestamp("2027-01-01")
-    pasta = tmp_path / "dados/canonico/c/desenvolvimento"
+    pasta = tmp_path / "dados/canonico/2026-12-28/desenvolvimento"
     pasta.mkdir(parents=True)
     for nome, t in tabelas.items():
         t.to_parquet(pasta / f"{nome}.parquet")
     monkeypatch.chdir(tmp_path)
     with pytest.raises(lacre.ProvaLacrada, match="fora do desenvolvimento.*votacoes"):
-        var.main("c")
+        var.main("2026-12-28")
+    with pytest.raises(lacre.ProvaLacrada, match="captura 2027-01-05"):  # antes de procurar a pasta
+        var.main("2027-01-05")
 
 
 # --- base real --------------------------------------------------------------------------

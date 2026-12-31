@@ -41,23 +41,72 @@ def test_carregador_recusa_linha_de_fora_do_desenvolvimento_em_qualquer_tabela(t
             lacre.exigir_desenvolvimento({**tabelas, contrato.nome: suja})
 
 
-@pytest.mark.parametrize("carregar", ["regras, modelos e variáveis", "contrato inteiro", "objetos"])
-def test_todo_carregador_do_desenvolvimento_tem_a_trava(tabelas, tmp_path, carregar):
-    from lab import canonico, objetos, placar_das_regras
+def _carregadores(raiz: Path) -> dict:
+    """Todo caminho que lê do disco as tabelas de desenvolvimento, pelo nome da captura."""
+    from lab import exploracao, objetos, placar_das_regras
 
-    pasta = tmp_path / "c"
-    ler = {
-        "regras, modelos e variáveis": lambda: placar_das_regras.tabelas_de_desenvolvimento("c", tmp_path),
-        "contrato inteiro": lambda: lacre.carregar_desenvolvimento(pasta),
-        "objetos": lambda: objetos.base_de_desenvolvimento(pasta),
-    }[carregar]
-    canonico.gravar(tabelas, pasta / "desenvolvimento")
-    assert "100-9" in set(ler()["votacoes"]["id_votacao"])
+    tipos = pd.DataFrame({"id_votacao": ["100-1"], "tipo": ["PL"]})
+    return {
+        "regras, modelos e variáveis": lambda captura: placar_das_regras.tabelas_de_desenvolvimento(captura, raiz),
+        "contrato inteiro": lambda captura: lacre.carregar_desenvolvimento(raiz / captura),
+        "objetos": lambda captura: objetos.base_de_desenvolvimento(raiz / captura),
+        "exploração": lambda captura: exploracao.partidos_da_base(raiz / captura / "desenvolvimento", tipos),
+    }
+
+
+CARREGADORES = pytest.mark.parametrize("carregar", list(_carregadores(Path("."))))
+
+
+@CARREGADORES
+def test_todo_carregador_do_desenvolvimento_tem_a_trava(tabelas, tmp_path, carregar):
+    from lab import canonico
+
+    captura = "2026-12-28"
+    ler, pasta = _carregadores(tmp_path)[carregar], tmp_path / captura / "desenvolvimento"
+    canonico.gravar(tabelas, pasta)
+    assert len(ler(captura))
     v = tabelas["votacoes"]
     v.loc[v["id_votacao"] == "100-9", "data"] = pd.Timestamp("2027-01-04")
-    canonico.gravar(tabelas, pasta / "desenvolvimento")
+    canonico.gravar(tabelas, pasta)
     with pytest.raises(lacre.ProvaLacrada, match="fora do desenvolvimento.* em: votacoes"):
-        ler()
+        ler(captura)
+
+
+@CARREGADORES
+def test_todo_carregador_recusa_captura_de_2027(tabelas, tmp_path, carregar):
+    """As tabelas são boas e com datas até 2025: o que se recusa é o dia em que foram tiradas da fonte."""
+    from lab import canonico
+
+    ler = _carregadores(tmp_path)[carregar]
+    for captura in ("2026-12-31", "2027-01-01", "2027-03-10b", "sem-data"):
+        canonico.gravar(tabelas, tmp_path / captura / "desenvolvimento")
+    assert len(ler("2026-12-31"))
+    for captura in ("2027-01-01", "2027-03-10b"):
+        with pytest.raises(lacre.ProvaLacrada, match=f"captura {captura} é de 2027-01-01 em diante"):
+            ler(captura)
+    with pytest.raises(lacre.ProvaLacrada, match="começar pela data"):
+        ler("sem-data")
+
+
+def test_medida_de_comportamento_recusa_linha_de_2027(tabelas):
+    assert qualidade.comportamento(tabelas)["votos_sim_ou_nao"] > 0
+    votos = tabelas["votos"]
+    votos.loc[votos["id_votacao"] == "100-9", "data"] = pd.Timestamp("2027-01-04")
+    with pytest.raises(lacre.ProvaLacrada, match="fora do desenvolvimento.* em: votos"):
+        qualidade.comportamento(tabelas)
+
+
+def test_o_relatorio_da_base_e_o_que_sai_das_medidas():
+    """`docs/base.md` sai de `relatorios/base.json`, e a porcentagem da parada 1 arredonda uma vez só."""
+    from lab import relatorio
+
+    medidas = json.loads(Path("relatorios/base.json").read_text(encoding="utf-8"))
+    assert Path("docs/base.md").read_text(encoding="utf-8") == relatorio.relatorio_da_base(medidas)
+    rec = medidas["desenvolvimento"]["reconciliacao"]
+    for leitura, campo in (("só a base", "pct_que_diverge"), ("perdidas", "pct_que_diverge_contando_perdidas"), ("todas", "pct_que_diverge_contando_todas")):
+        assert round(relatorio._pct_que_difere(rec, leitura), 3) == rec[campo], leitura
+    fixas = {"votacoes_que_divergem": 19, "com_placar_no_arquivo": 3168, "sem_voto_individual": {"perdidas": 1}, "so_na_segunda_fonte": {"fora_com_quorum": 3, "fora_sem_quorum": 10}}
+    assert relatorio._n(relatorio._pct_que_difere(fixas, "perdidas"), 2) == "0,73"  # 23 em 3.172
 
 
 def test_os_arquivos_do_primeiro_experimento_estao_congelados():
@@ -191,24 +240,116 @@ def test_futuro_adulterado_nao_muda_variaveis_na_base_real(real):
             assert vazamento.conferir(real, id_votacao, horizonte, lambda v: v.em_exercicio())
 
 
-PROIBIDOS_FORA_DA_BASE = {"incluir_prova", "abrir_prova", "tabelas_para_auditoria_estrutural", "ler_anual", "ler_csv", "sem_voto_individual", "read_csv", "anos_de_leitura"}
+PROIBIDOS_FORA_DA_BASE = {
+    # arquivo bruto e período lacrado
+    "incluir_prova", "incluir_posterior", "abrir_prova", "tabelas_para_auditoria_estrutural", "ler_anual", "ler_csv", "sem_voto_individual", "read_csv", "anos_de_leitura",
+    "legislaturas_de_leitura", "construir_eventos_de_mandato",
+    # livro de capturas, que guarda o conteúdo de 2027
+    "recuperar_versao", "ler_livro", "modo_estrito",
+}  # fmt: skip
+# Quem carrega tabela, previsão ou variável. `registro.py` lê o conteúdo do livro, e é módulo da base.
+LEEM_PARQUET = {"lacre.py", "objetos.py", "placar_das_regras.py", "exploracao.py", "rodada.py", "variaveis.py", "registro.py"}
+_MONTAM_CAMINHO = {"Path", "PurePath", "joinpath", "join", "open", "glob", "rglob", "read_parquet", "read_text", "read_bytes"}
+
+
+def _texto(no: ast.AST) -> str | None:
+    """O texto que a expressão monta, se for só de pedaços escritos no código: soma, `"".join([...])` ou f-string."""
+    if isinstance(no, ast.Constant):
+        return no.value if isinstance(no.value, str) else None
+    if isinstance(no, ast.BinOp) and isinstance(no.op, ast.Add):
+        pedacos = [_texto(no.left), _texto(no.right)]
+    elif isinstance(no, ast.JoinedStr):
+        pedacos = [_texto(v.value if isinstance(v, ast.FormattedValue) else v) for v in no.values]
+    elif isinstance(no, ast.Call) and isinstance(no.func, ast.Attribute) and no.func.attr == "join" and len(no.args) == 1 and isinstance(no.args[0], (ast.List, ast.Tuple)):
+        ligacao = _texto(no.func.value)
+        pedacos = [_texto(e) for e in no.args[0].elts]
+        return None if ligacao is None or None in pedacos else ligacao.join(pedacos)
+    else:
+        return None
+    return None if None in pedacos else "".join(pedacos)
+
+
+def acusacoes(codigo: str, nome: str) -> set[str]:
+    """O que um módulo de `lab/` usa e não podia. Os da construção da base só respondem por `read_parquet`.
+
+    Fora deles, acusa: os nomes de `PROIBIDOS_FORA_DA_BASE` usados, importados ou escritos em texto (como
+    em `getattr`); a importação de `lab.registro`; caminho de arquivo bruto; e caminho que passa por
+    `registro/` ou `conteudo/`, inteiro ou montado por partes. Texto montado por soma, `join` ou f-string
+    de pedaços escritos no código é lido como inteiro.
+
+    É alarme contra descuido, não cofre. Não pega nome guardado em variável, lido de arquivo, montado
+    letra a letra ou obtido por `importlib`, nem outro leitor de parquet que não `read_parquet`.
+    """
+    arvore = ast.parse(codigo)
+    nos = list(ast.walk(arvore))
+    atributos = {n.attr for n in nos if isinstance(n, ast.Attribute)}
+    importados = {a.name for n in nos if isinstance(n, (ast.Import, ast.ImportFrom)) for a in n.names}
+    achados = set()
+    if "read_parquet" in atributos | importados and nome not in LEEM_PARQUET:
+        achados.add("read_parquet")
+    if nome in lacre.MODULOS_DA_BASE:
+        return achados
+    documentacao = {id(n.body[0].value) for n in nos if isinstance(n, (ast.Module, ast.ClassDef, ast.FunctionDef)) and n.body and isinstance(n.body[0], ast.Expr)}
+    textos = {t for n in nos if id(n) not in documentacao and (t := _texto(n)) is not None}
+    # função do próprio módulo com o mesmo nome não é a da base: `laboratorio.ler_livro` lê o livro de execuções
+    proprias = {n.name for n in nos if isinstance(n, ast.FunctionDef)}
+    soltos = {n.id for n in nos if isinstance(n, ast.Name)} - proprias
+    argumentos = {k.arg for n in nos if isinstance(n, ast.Call) for k in n.keywords}
+    # `sem_voto_individual` é também um campo de `base.json`: como texto, não acusa
+    achados |= PROIBIDOS_FORA_DA_BASE & (atributos | importados | soltos | argumentos | (textos - {"sem_voto_individual"}))
+    if "registro" in importados or "lab.registro" in importados or any(isinstance(n, ast.ImportFrom) and (n.module or "").split(".")[-1] == "registro" for n in nos):
+        achados.add("importa lab.registro")
+    # "conteudo" sozinho é nome de campo nos resultados dos ciclos, e "aberta/registro", um campo da marca
+    # de abertura. Só contam como parte de caminho: "conteudo" junto de barra, "registro" antes de uma.
+    partes = {parte for t in textos if "/" in t for parte in t.split("/") if parte != "registro"} | {"registro" for t in textos if "registro" in t.split("/")[:-1]}
+    for n in nos:
+        em_caminho = [n.left, n.right] if isinstance(n, ast.BinOp) and isinstance(n.op, ast.Div) else n.args if isinstance(n, ast.Call) and getattr(n.func, "attr", getattr(n.func, "id", None)) in _MONTAM_CAMINHO else []
+        partes |= {parte for e in em_caminho if (t := _texto(e)) is not None for parte in t.split("/")}
+    achados |= {f"caminho com {parte}/" for parte in {"registro", "conteudo"} & partes}
+    if any("bruto" in t.split("/") or t.endswith(".csv") for t in textos):
+        achados.add("caminho de arquivo bruto")
+    return achados
 
 
 def test_so_os_modulos_da_base_leem_arquivo_bruto_ou_a_prova():
-    """Regra, modelo e avaliação só recebem tabelas de desenvolvimento.
-
-    O teste percorre todo o código Python do projeto, fora os testes, e acusa
-    qualquer módulo que não seja de construção da base e use um dos nomes que
-    dão acesso a arquivo bruto ou ao período lacrado.
-    """
+    """Regra, modelo e avaliação só recebem tabelas de desenvolvimento: percorre todo o código Python, fora os testes."""
+    vistos = {}
     for arquivo in sorted(Path(".").rglob("*.py")):
-        if {".venv", "testes", "dados"} & set(arquivo.parts) or (arquivo.parts[0] == "lab" and arquivo.name in lacre.MODULOS_DA_BASE):
+        if {".venv", "testes", "dados"} & set(arquivo.parts):
             continue
-        arvore = ast.parse(arquivo.read_text(encoding="utf-8"))
-        usados = {n.attr for n in ast.walk(arvore) if isinstance(n, ast.Attribute)} | {n.id for n in ast.walk(arvore) if isinstance(n, ast.Name)} | {k.arg for n in ast.walk(arvore) if isinstance(n, ast.Call) for k in n.keywords}
-        textos = {n.value for n in ast.walk(arvore) if isinstance(n, ast.Constant) and isinstance(n.value, str)}
-        assert not PROIBIDOS_FORA_DA_BASE & usados, (arquivo, PROIBIDOS_FORA_DA_BASE & usados)
-        assert not any("bruto" in t.split("/") or t.endswith(".csv") for t in textos), arquivo
+        nome = arquivo.name if arquivo.parts[0] == "lab" else str(arquivo)
+        vistos[str(arquivo)] = acusacoes(arquivo.read_text(encoding="utf-8"), nome)
+    assert {"lab/laboratorio.py", "lab/painel.py", "lab/regras.py"} <= set(vistos)
+    assert {a: v for a, v in vistos.items() if v} == {}
+
+
+@pytest.mark.parametrize("codigo, achado", [
+    ('pd.read_parquet(Path("registro") / "conteudo" / captura / "posterior" / "votos.parquet")', {"read_parquet", "caminho com registro/", "caminho com conteudo/"}),
+    ('ler(f"registro/conteudo/{captura}/posterior/votos.parquet")', {"caminho com registro/", "caminho com conteudo/"}),
+    ('raiz.joinpath("conteudo", captura)', {"caminho com conteudo/"}),
+    ('ler(raiz / ("conte" + "udo"))', {"caminho com conteudo/"}),
+    ('from . import registro\nregistro.recuperar_versao("votos", i, captura, pasta)', {"importa lab.registro", "recuperar_versao"}),
+    ("from .registro import ler_livro as abrir\nabrir(pasta)", {"importa lab.registro", "ler_livro"}),
+    ("r.ler_livro(pasta)", {"ler_livro"}),
+    ("r.modo_estrito(tabelas, livro)", {"modo_estrito"}),
+    ("canonico.construir(pasta, incluir_posterior=True)", {"incluir_posterior"}),
+    ("canonico.legislaturas_de_leitura()", {"legislaturas_de_leitura"}),
+    ('canonico.construir_eventos_de_mandato(c, **{"incluir_" + "prova": True})', {"construir_eventos_de_mandato", "incluir_prova"}),
+    ('canonico.construir(c, **{"".join(["incluir_", "prova"]): True})', {"incluir_prova"}),
+    ('canonico.construir(c, **{f"incluir_{\'prova\'}": True})', {"incluir_prova"}),
+    ('getattr(canonico, "ler_" + "anual")(pasta, "votos")', {"ler_anual"}),
+    ('ler("dados/bruto/votos.csv")', {"caminho de arquivo bruto"}),
+])  # fmt: skip
+def test_o_alarme_acusa_quem_le_2027(codigo, achado):
+    assert acusacoes(codigo, "espiao.py") == achado
+
+
+def test_o_alarme_nao_acusa_o_que_so_parece():
+    """`conteudo` e `registro` como nome de campo, o livro de execuções do laboratório e a documentação."""
+    codigo = '"""Não lê registro/conteudo."""\ndef ler_livro(raiz):\n    return ciclo["registro"]["conteudo"]\nler_livro(".")'
+    assert acusacoes(codigo, "laboratorio.py") == set()
+    # a permissão de ler parquet é por módulo, e vale também na base
+    assert acusacoes("pd.read_parquet(a)", "rodada.py") == set() and acusacoes("pd.read_parquet(a)", "canonico.py") == {"read_parquet"}
 
 
 def test_manifesto_bate_com_os_arquivos_baixados():

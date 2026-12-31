@@ -29,6 +29,20 @@ ANOS_DO_DESENVOLVIMENTO = _anos(str(fontes.ANO_INICIAL), str(int(contratos.LACRE
 ANOS_DA_PROVA = _anos(contratos.LACRE_INICIO, str(int(contratos.LACRE_FIM[:4]) - 1))
 
 
+def _pct_que_difere(rec: dict, leitura: str = "só a base") -> float:
+    """Porcentagem das votações que diferem do placar oficial, refeita das contagens.
+
+    `base.json` guarda a porcentagem com três casas; formatá-la com duas arredondaria duas vezes
+    (0,7251% vira 0,725 e sai 0,72). As leituras são as da parada 1: "só a base", "perdidas" (soma
+    as que valeram e faltam na base) e "todas" (soma ainda as sem quórum).
+    """
+    fora = rec["so_na_segunda_fonte"]
+    faltam = 0 if leitura == "só a base" else rec["sem_voto_individual"]["perdidas"] + fora["fora_com_quorum"]
+    faltam += fora["fora_sem_quorum"] if leitura == "todas" else 0
+    todas = rec["com_placar_no_arquivo"] + faltam
+    return 100 * (rec["votacoes_que_divergem"] + faltam) / todas if todas else 0.0
+
+
 def relatorio_da_base(medidas: dict) -> str:
     """O texto de `docs/base.md`. Sem votação da prova na captura, as colunas e frases dela não saem."""
     d, p, c = medidas["desenvolvimento"], medidas["prova"], medidas["comportamento"]
@@ -48,7 +62,7 @@ def relatorio_da_base(medidas: dict) -> str:
     partes += ["", f"Dois lados, separados por data: o **desenvolvimento** ({ANOS_DO_DESENVOLVIMENTO}), que regras e modelos usam, e a **prova lacrada** ({ANOS_DA_PROVA}), que nenhum deles lê." + ("" if ha_prova else f" Esta captura não tem votação de {ANOS_DA_PROVA}: os números são todos do desenvolvimento.")]
     partes += ["", "## Veredito", ""]
     veredito = [
-        ["A base reconcilia com a fonte (parada 1 do protocolo)", "**Sim**" if not (rd["parada"] or rp["parada"]) else "**Não: parada acionada**", f"Diferem do placar oficial {_n(rd['pct_que_diverge_contando_perdidas'], 2)}% das votações no desenvolvimento{_se_ha_prova(f" e {_n(rp['pct_que_diverge_contando_perdidas'], 2)}% na prova")}, contando as que a fonte entrega sem voto individual. O limite é {_n(100 * qualidade.MAXIMO_DE_VOTACOES_SEM_RECONCILIAR)}%."],
+        ["A base reconcilia com a fonte (parada 1 do protocolo)", "**Sim**" if not (rd["parada"] or rp["parada"]) else "**Não: parada acionada**", f"Diferem do placar oficial {_n(_pct_que_difere(rd, 'perdidas'), 2)}% das votações no desenvolvimento{_se_ha_prova(f" e {_n(_pct_que_difere(rp, 'perdidas'), 2)}% na prova")}, contando as que a fonte entrega sem voto individual. O limite é {_n(100 * qualidade.MAXIMO_DE_VOTACOES_SEM_RECONCILIAR)}%."],
         ["Dá para reconstruir quem estava em exercício", "**Sim**" if d["universo"]["passa"] and (p["universo"]["passa"] or not ha_prova) else "**Não**", f"De {d['universo']['minimo']} a {d['universo']['maximo']} deputados por votação; {_n(d['universo']['pct_votos_dentro_do_universo'], 3)}% dos votos vêm de quem a reconstrução dá como em exercício."],
         ["O alvo de participação entra", "**Sim**" if d["universo"]["passa"] and (p["universo"]["passa"] or not ha_prova) else "**Não**", f"Condição fixada antes de medir: pelo menos {_n(100 * qualidade.MINIMO_DE_VOTOS_DENTRO_DO_UNIVERSO)}% dos votos dentro do universo e de {qualidade.UNIVERSO_ESPERADO[0]} a {qualidade.UNIVERSO_ESPERADO[1]} deputados em pelo menos {_n(100 * qualidade.MINIMO_DE_VOTACOES_COM_UNIVERSO_ESPERADO)}% das votações."],
         ["Chaves únicas", "**Sim**" if sum(d["chaves_duplicadas"].values()) + sum(p["chaves_duplicadas"].values()) == 0 else "**Não**", "Nenhuma votação, voto ou orientação duplicada."],
@@ -88,9 +102,9 @@ def relatorio_da_base(medidas: dict) -> str:
     ]))
     partes += ["", "### Parada 1, nas duas leituras", ""]
     partes.append(_lados(["Leitura", "Desenvolvimento", "Prova"], [
-        ["Só as votações da base: contagem diferente do placar oficial", f"{_n(rd['votacoes_que_divergem'])} de {_n(rd['com_placar_no_arquivo'])} = {_n(rd['pct_que_diverge'], 2)}%", f"{_n(rp['votacoes_que_divergem'])} de {_n(rp['com_placar_no_arquivo'])} = {_n(rp['pct_que_diverge'], 2)}%"],
-        ["Contando também as votações válidas que faltam na base (é a leitura que vale)", f"**{_n(rd['pct_que_diverge_contando_perdidas'], 2)}%**", f"**{_n(rp['pct_que_diverge_contando_perdidas'], 2)}%**"],
-        ["Contando ainda as votações sem quórum que só a segunda fonte tem", f"{_n(rd['pct_que_diverge_contando_todas'], 2)}%", f"{_n(rp['pct_que_diverge_contando_todas'], 2)}%"],
+        ["Só as votações da base: contagem diferente do placar oficial", f"{_n(rd['votacoes_que_divergem'])} de {_n(rd['com_placar_no_arquivo'])} = {_n(_pct_que_difere(rd), 2)}%", f"{_n(rp['votacoes_que_divergem'])} de {_n(rp['com_placar_no_arquivo'])} = {_n(_pct_que_difere(rp), 2)}%"],
+        ["Contando também as votações válidas que faltam na base (é a leitura que vale)", f"**{_n(_pct_que_difere(rd, 'perdidas'), 2)}%**", f"**{_n(_pct_que_difere(rp, 'perdidas'), 2)}%**"],
+        ["Contando ainda as votações sem quórum que só a segunda fonte tem", f"{_n(_pct_que_difere(rd, 'todas'), 2)}%", f"{_n(_pct_que_difere(rp, 'todas'), 2)}%"],
     ]))
     partes.append("")
     partes.append(f"O limite do protocolo é {_n(100 * qualidade.MAXIMO_DE_VOTACOES_SEM_RECONCILIAR)}%. Ele era {_n(100 * qualidade.LIMITE_ORIGINAL)}% e foi elevado pelo responsável pelo projeto depois de a medida do desenvolvimento dar {_n(qualidade.MEDIDA_QUE_ACIONOU_A_PARADA, 2)}% (decisão D-027). Com a segunda fonte de votos a medida caiu para o valor acima; consultado, o responsável manteve os 3%. É uma mudança feita depois de ver o número, e por isso fica declarada aqui.")
@@ -98,7 +112,7 @@ def relatorio_da_base(medidas: dict) -> str:
     partes.append("A leitura que vale para o veredito acima conta, além das votações da base, as que valeram e não estão nela: as que os arquivos entregam sem voto individual e a segunda fonte não recupera, e as que só a segunda fonte tem, com quórum.")
     partes.append("")
     sld, slp = rd["so_na_segunda_fonte"], rp["so_na_segunda_fonte"]
-    partes.append(f"Só na segunda fonte e fora da base: {_n(sld['fora_com_quorum'])} com quórum e {_n(sld['fora_sem_quorum'])} sem quórum no desenvolvimento{_se_ha_prova(f"; {_n(slp['fora_com_quorum'])} e {_n(slp['fora_sem_quorum'])} na prova")}. As sem quórum não produziram resultado. Na numeração do painel de votação de 2019–2024 há 210 números que não aparecem em nenhuma sessão varrida; não foi possível verificar o que são.")
+    partes.append(f"Só na segunda fonte e fora da base: {_n(sld['fora_com_quorum'])} com quórum e {_n(sld['fora_sem_quorum'])} sem quórum no desenvolvimento{_se_ha_prova(f"; {_n(slp['fora_com_quorum'])} e {_n(slp['fora_sem_quorum'])} na prova")}. As sem quórum não produziram resultado. Na numeração do painel de votação de 2019–2024 há 210 números que não aparecem em nenhuma sessão varrida; não foi possível verificar o que são. Essa contagem é do primeiro experimento e não foi refeita para 2025–2026.")
 
     partes += ["", "## Horários", ""]
     hd, hp = d["horarios"], p["horarios"]

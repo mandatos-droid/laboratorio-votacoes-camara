@@ -51,6 +51,7 @@ from typing import Protocol
 import numpy as np
 import pandas as pd
 
+from . import lacre
 from .canonico import sigla_de_partido
 from .contrato_dos_modelos import AUSENTE, CHAVE, MINIMO_DE_VOTOS, PASTA_DAS_VARIAVEIS, VARIAVEIS, VARIAVEIS_POR_HORIZONTE
 from .previsao import VOTOS_DO_ALVO
@@ -668,7 +669,8 @@ def gravar(variaveis: pd.DataFrame, captura: str, pasta: Path | str = PASTA_DAS_
 
 
 def ler(captura: str, horizonte: str, pasta: Path | str = PASTA_DAS_VARIAVEIS) -> pd.DataFrame:
-    return pd.read_parquet(caminho(captura, horizonte, pasta))
+    """As variáveis gravadas de um horizonte. Recusa captura de 2027 em diante."""
+    return pd.read_parquet(caminho(lacre.exigir_captura_de_desenvolvimento(captura), horizonte, pasta))
 
 
 def main(captura: str) -> None:

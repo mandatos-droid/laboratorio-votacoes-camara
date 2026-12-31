@@ -1,5 +1,9 @@
 """Virada de ano: anos e legislaturas da captura, prova (2027), lado posterior (2028), arquivo que ainda não existe.
 
+Tem também os venenos da revisão da troca dos períodos: captura de 2027 em que linhas de anos anteriores
+já sabem o que houve em 2027. O que era defeito do código não muda mais nada; o que é retrato da fonte
+muda, e por isso o laboratório recusa a captura.
+
 Tudo sem rede: a base sintética do projeto é servida como se fosse a Câmara e
 cada captura simulada acontece no dia do seu nome.
 """
@@ -8,12 +12,12 @@ import json
 import pandas as pd
 import pytest
 import test_legislativo as tl
-from conftest import FEVEREIRO, JANEIRO, JANEIRO_DE_2028, arquivos_do_ano, virar
+from conftest import FEVEREIRO, JANEIRO, JANEIRO_DE_2028, _votacao, _voto, arquivos_do_ano, virar
 from test_incremental import CADASTRO, LEGISLATURAS, _segunda_fonte_vazia
 from test_segunda_fonte import SESSAO_VAZIA, pagina_do_painel, pagina_do_portal
 
 from lab import __main__ as principal
-from lab import canonico, coleta, contratos, fontes, incremental, lacre, legislativo, registro, tempo
+from lab import canonico, coleta, contratos, fontes, incremental, lacre, legislativo, placar_das_regras, registro, tempo
 from lab import relatorio as documentos
 from lab import segunda_fonte as sf
 
@@ -372,6 +376,179 @@ def test_falta_de_membros_da_57_e_erro_na_leitura(bruto):
         canonico.construir(pasta)
 
 
+# --- captura de 2027 com linha de ano anterior que já sabe o que houve em 2027 ---
+
+
+MARCO = "2027-03-10"
+
+
+def _orientacao(votacao, bancada, orientacao):
+    return {"idVotacao": votacao, "siglaOrgao": "PLEN", "siglaBancada": bancada, "orientacao": orientacao}
+
+
+def _objeto(votacao, proposicao, tipo, ano):
+    return {"idVotacao": votacao, "proposicao_id": str(proposicao), "proposicao_siglaTipo": tipo, "proposicao_numero": "1", "proposicao_ano": str(ano), "proposicao_titulo": f"{tipo} 1/{ano}"}
+
+
+@pytest.fixture()
+def bruto_com_2026(bruto):
+    """A base sintética com uma votação de 17/12/2026, um órgão sem data de criação e, em 2024, uma bancada que ninguém conhece."""
+    votos = [_voto("600-1", f"2026-12-17T10:0{m}:00", voto, d, partido) for m, voto, d, partido in ((0, "Sim", 1, "PT"), (5, "Sim", 2, "MDB"), (6, "Não", 3, "PL"))]
+    for conjunto, linhas in {
+        "votacoes": [_votacao("600-1", "2026-12-17", "2026-12-17T10:30:00", evento="60")],
+        "votacoesVotos": votos,
+        "votacoesOrientacoes": [_orientacao("600-1", "PL", "Não")],
+        "votacoesProposicoes": [_objeto("600-1", 600, "PL", 2026)],
+        "votacoesObjetos": [_objeto("600-1", 600, "PL", 2026)],
+        "eventos": [{"id": "60", "dataHoraInicio": "2026-12-17T09:55:00", "dataHoraFim": "2026-12-17T13:00:00", "descricaoTipo": "Sessão Deliberativa"}],
+        "eventosPresencaDeputados": [{"idEvento": "60", "idDeputado": "1"}],
+        "proposicoes": [tl._prop(600, "2026-06-01T10:00:00", ano="2026")],
+        "proposicoesAutores": [tl._autor(600, 1, 1)],
+        "proposicoesTemas": [tl._tema(600, 40)],
+    }.items():
+        tl._csv(bruto / f"{conjunto}-2026.csv", linhas)
+    _acrescentar(bruto / "votacoesOrientacoes-2024.csv", [_orientacao("100-1", "NOVO27", "Sim")])
+    _acrescentar(bruto / "orgaos.csv", [tl._orgao(2, "CESP", None, "2026-03-01T00:00:00")])
+    return bruto
+
+
+def _trocar(caminho, coluna, id_, valor) -> None:
+    t = pd.read_csv(caminho, sep=";", dtype=str, encoding="utf-8-sig")
+    alvo = t["id"] == id_ if "id" in t else t["uri"].str.endswith(f"/{id_}")
+    assert alvo.sum() == 1
+    t.loc[alvo, coluna] = valor
+    tl._csv(caminho, t.to_dict("records"))
+
+
+# Defeito do código: linha de 2027 que chegava às contas antes de sair, ou o arquivo de 2027 que não é aberto.
+
+
+def _sigla_nova_em_votacao_de_2027(p):
+    _acrescentar(p / "votacoes-2026.csv", [_votacao("999-1", "2027-01-04", "2027-01-04T10:30:00", evento="61")])
+    _acrescentar(p / "votacoesVotos-2026.csv", [_voto("999-1", "2027-01-04T10:00:00", "Sim", 1, "NOVO27"), _voto("999-1", "2027-01-04T10:05:00", "Não", 2, "MDB")])
+
+
+def _votos_identicos_em_votacao_de_2027(p):
+    _acrescentar(p / "votacoes-2026.csv", [_votacao("599-1", "2027-01-04", "2027-01-04T10:30:00", evento="61")])  # id menor: ganharia o empate
+    votos = pd.read_csv(p / "votacoesVotos-2026.csv", sep=";", dtype=str, encoding="utf-8-sig")
+    _acrescentar(p / "votacoesVotos-2026.csv", votos.assign(idVotacao="599-1").to_dict("records"))
+
+
+def _objeto_so_no_cadastro_de_2027(p):
+    _acrescentar(p / "votacoesObjetos-2026.csv", [_objeto("600-1", 901, "RDF", 2027)])
+    _acrescentar(p / "proposicoes-2027.csv", [tl._prop(901, "2027-01-10T10:00:00", tipo="RDF", ano="2027")])
+
+
+DO_CODIGO = (_sigla_nova_em_votacao_de_2027, _votos_identicos_em_votacao_de_2027, _objeto_so_no_cadastro_de_2027)
+
+# Retrato da fonte: a linha é de ano anterior, tem data de ano anterior, e o código não tem como saber que mudou em 2027.
+
+
+def _membro_novo_em_frente(p):
+    _acrescentar(p / "frentesDeputados.csv", [{"id": "10", "deputado_.id": "3", "deputado_.titulo": "Membro"}])
+
+
+def _andamento_da_frente_em_2027(p):
+    _trocar(p / "frentes.csv", "situacao", "10", "24/02/2023 - Recebidos REQ e adesões. 15/01/2027 - Nova adesão.")
+
+
+def _coautor_novo(p):
+    _acrescentar(p / "proposicoesAutores-2024.csv", [tl._autor(100, 3, 3, "PL")])
+
+
+def _pedido_de_coautoria_com_andamento_em_2027(p):
+    _acrescentar(p / "proposicoes-2026.csv", [tl._prop(601, "2026-11-01T10:00:00", tipo="REQ", ano="2026", ementa="Requer coautoria.", principal=100, status="2027-02-01T18:00:00")])
+
+
+def _tipo_da_proposicao_trocado(p):
+    _trocar(p / "proposicoes-2024.csv", "siglaTipo", "100", "PLP")
+
+
+def _ementa_reescrita(p):
+    _trocar(p / "proposicoes-2024.csv", "ementa", "100", "NOVA EMENTA: Texto aprovado em 2027.")
+
+
+def _tema_novo(p):
+    _acrescentar(p / "proposicoesTemas-2024.csv", [tl._tema(100, 77)])
+
+
+def _orgao_reinstalado_em_2027(p):
+    _trocar(p / "orgaos.csv", "dataInstalacao", "2", "2027-03-02T00:00:00")
+
+
+def _fim_de_sessao_regravado(p):
+    _trocar(p / "eventos-2026.csv", "dataHoraFim", "60", "2027-01-02T01:00:00")
+
+
+def _registro_previo_regravado(p):
+    _trocar(p / "votacoes-2026.csv", "ultimaApresentacaoProposicao_dataHoraRegistro", "600-1", "2027-01-05T10:00:00")
+
+
+def _objeto_de_2026_so_no_cadastro_de_2027(p):
+    """Difere do outro pelo ano: numerado em 2026, não dá para distinguir de uma falta qualquer no cadastro."""
+    _acrescentar(p / "votacoesObjetos-2026.csv", [_objeto("600-1", 902, "RDF", 2026)])
+    _acrescentar(p / "proposicoes-2027.csv", [tl._prop(902, "2027-01-10T10:00:00", tipo="RDF", ano="2026")])
+
+
+DA_FONTE = (
+    _membro_novo_em_frente, _andamento_da_frente_em_2027, _coautor_novo, _pedido_de_coautoria_com_andamento_em_2027, _tipo_da_proposicao_trocado, _ementa_reescrita,
+    _tema_novo, _orgao_reinstalado_em_2027, _fim_de_sessao_regravado, _registro_previo_regravado, _objeto_de_2026_so_no_cadastro_de_2027,
+)  # fmt: skip
+
+
+def _nome(veneno) -> str:
+    return veneno.__name__.strip("_")
+
+
+@pytest.mark.parametrize("veneno", DO_CODIGO, ids=_nome)
+def test_linha_de_2027_em_arquivo_de_2026_nao_altera_linha_do_desenvolvimento(bruto_com_2026, veneno):
+    antes = canonico.construir(bruto_com_2026)
+    nova = antes["orientacoes"].set_index("bancada_bruta")["tipo_bancada"]
+    assert nova["NOVO27"] == "desconhecida" and antes["resultados"].set_index("id_votacao").loc["600-1", "elegivel"]
+    arquivos_do_ano(bruto_com_2026, 2027)
+    veneno(bruto_com_2026)
+    _iguais(antes, canonico.construir(virar(bruto_com_2026, MARCO)))
+
+
+@pytest.mark.parametrize("veneno", DA_FONTE, ids=_nome)
+def test_o_retrato_de_2027_altera_o_desenvolvimento_e_por_isso_a_captura_e_recusada(bruto_com_2026, tmp_path, veneno):
+    antes = canonico.construir(bruto_com_2026)
+    arquivos_do_ano(bruto_com_2026, 2027)
+    veneno(bruto_com_2026)
+    depois = lacre.exigir_desenvolvimento(canonico.construir(virar(bruto_com_2026, MARCO)))  # a trava das datas não vê
+    with pytest.raises(AssertionError):
+        _iguais(antes, depois)
+    canonico.gravar(depois, tmp_path / MARCO / "desenvolvimento")
+    with pytest.raises(lacre.ProvaLacrada, match=f"captura {MARCO}"):
+        placar_das_regras.tabelas_de_desenvolvimento(MARCO, tmp_path)
+
+
+def test_a_prova_guarda_objeto_do_proprio_ano_que_falta_no_cadastro(bruto_2027):
+    """A regra do ano só tira o que é posterior à votação: votação de 2027 sobre objeto de 2027 sem cadastro continua com ele."""
+    _acrescentar(bruto_2027 / "votacoesObjetos-2027.csv", [_objeto("200-7", 903, "RDF", 2027), _objeto("200-7", 904, "RDF", 2028)])
+    prova = lacre.tabelas_para_auditoria_estrutural(bruto_2027)[1]
+    assert set(prova["objetos_possiveis"]["id_objeto"]) == {200, 903}
+
+
+def test_voto_de_2027_sem_a_votacao_nos_arquivos_lidos_sai_na_leitura(bruto):
+    """Sem isso, o nome dele entraria no cadastro com que a segunda fonte acha o id de cada deputado."""
+    _acrescentar(bruto / "votacoes-2025.csv", [_votacao("995-1", "2027-01-04", "2027-01-04T10:30:00")])  # a votação dada em 2027 decide pelo voto, sem olhar a hora dele
+    _acrescentar(bruto / "votacoesVotos-2025.csv", [{**_voto("995-1", "", "Sim", 6, "PT"), "dataHoraVoto": None}])
+    _acrescentar(bruto / "votacoesVotos-2025.csv", [_voto("998-1", "2027-01-04T10:00:00", "Sim", 9, "PT"), _voto("997-1", "2025-05-04T10:00:00", "Sim", 8, "PT"), {**_voto("996-1", "", "Sim", 7, "PT"), "dataHoraVoto": None}])
+    votacoes, votos = canonico.ler_anual(bruto, "votacoes"), canonico.ler_anual(bruto, "votacoesVotos")
+    ficam = lambda lados: {"998-1", "997-1", "996-1", "995-1"} & set(canonico._so_dos_lados(votacoes, votos, lados)[1]["idVotacao"])
+    assert ficam(["desenvolvimento"]) == {"997-1", "996-1"} and ficam(["desenvolvimento", "prova"]) == {"998-1", "997-1", "996-1", "995-1"}
+
+
+def test_sigla_que_so_o_historico_de_mandato_traz_e_de_partido(bruto):
+    """Ninguém votou pela sigla, e a bancada orientou: é o histórico que diz que ela é partido."""
+    _acrescentar(bruto / "votacoesOrientacoes-2024.csv", [_orientacao("100-1", "PSOL", "Não")])
+    tipo = lambda: canonico.construir(bruto)["orientacoes"].set_index("bancada_bruta")["tipo_bancada"]["PSOL"]
+    assert tipo() == "desconhecida"
+    _acrescentar_historico(bruto, 6, _exercicio("2023-02-01T12:00", 57, "PSOL"))
+    assert tipo() == "partido"
+
+
 # --- captura inteira --------------------------------------------------------
 
 
@@ -618,6 +795,34 @@ def test_o_relatorio_da_base_vale_com_e_sem_a_prova(projeto, monkeypatch):
     assert "| Prova lacrada (2027) |" in com and "2027-01-04 a 2027-01-04" in com and "na prova" in com
     medidas = json.loads((projeto.pasta / "relatorios/base.json").read_text(encoding="utf-8"))
     assert medidas["desenvolvimento"]["votacoes"] == 5 and medidas["prova"]["votacoes"] == 1 and set(medidas["comportamento"]["concordancia_com_orientacao_pct"]["por_ano"]) == {"2024", "2025"}
+
+
+@pytest.mark.parametrize("comando", ["base", "regras", "ciclo 1"])
+def test_comando_do_laboratorio_recusa_captura_de_2027_antes_de_tudo(projeto, monkeypatch, comando):
+    projeto.usar(JANEIRO)
+    antes = {c for c in projeto.pasta.rglob("*")}
+    monkeypatch.setattr("sys.argv", ["lab", *comando.split(), "--captura", JANEIRO])
+    with pytest.raises(SystemExit, match=f"recusad.*captura {JANEIRO} é de 2027-01-01 em diante"):
+        principal.main()
+    assert projeto.pedidos == [] and {c for c in projeto.pasta.rglob("*")} == antes
+
+
+@pytest.mark.parametrize("comando", ["laboratorio 2", "laboratorio --campeao", "prova --ensaio", "prova --conferir"])
+def test_trocar_a_captura_de_referencia_por_uma_de_2027_e_recusado(projeto, monkeypatch, comando):
+    monkeypatch.setattr(principal, "CAPTURA_DE_REFERENCIA", JANEIRO)
+    monkeypatch.setattr("sys.argv", ["lab", *comando.split()])
+    with pytest.raises(SystemExit, match=f"recusad.*captura {JANEIRO} é de 2027-01-01 em diante"):
+        principal.main()
+
+
+def test_a_captura_diaria_continua_em_2027(monkeypatch):
+    feitas = []
+    monkeypatch.setattr(principal, "capturar", feitas.append)
+    for argumentos in (["--captura", MARCO], []):
+        monkeypatch.setattr("sys.argv", ["lab", "capturar", *argumentos])
+        monkeypatch.setattr(principal, "hoje_em_brasilia", lambda: FEVEREIRO)
+        principal.main()
+    assert feitas == [MARCO, FEVEREIRO]
 
 
 def test_base_ajusta_anos_e_legislaturas_antes_de_baixar(projeto):

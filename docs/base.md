@@ -10,7 +10,7 @@ Dois lados, separados por data: o **desenvolvimento** (2019–2026), que regras 
 
 | Pergunta | Resposta | Evidência |
 | --- | --- | --- |
-| A base reconcilia com a fonte (parada 1 do protocolo) | **Sim** | Diferem do placar oficial 0,72% das votações no desenvolvimento, contando as que a fonte entrega sem voto individual. O limite é 3%. |
+| A base reconcilia com a fonte (parada 1 do protocolo) | **Sim** | Diferem do placar oficial 0,73% das votações no desenvolvimento, contando as que a fonte entrega sem voto individual. O limite é 3%. |
 | Dá para reconstruir quem estava em exercício | **Sim** | De 510 a 513 deputados por votação; 99,996% dos votos vêm de quem a reconstrução dá como em exercício. |
 | O alvo de participação entra | **Sim** | Condição fixada antes de medir: pelo menos 99% dos votos dentro do universo e de 505 a 513 deputados em pelo menos 95% das votações. |
 | Chaves únicas | **Sim** | Nenhuma votação, voto ou orientação duplicada. |
@@ -70,14 +70,14 @@ O texto oficial traz placar, mas nem os arquivos nem a API trazem os votos. Elas
 | Leitura | Desenvolvimento |
 | --- | --- |
 | Só as votações da base: contagem diferente do placar oficial | 19 de 3.168 = 0,60% |
-| Contando também as votações válidas que faltam na base (é a leitura que vale) | **0,72%** |
+| Contando também as votações válidas que faltam na base (é a leitura que vale) | **0,73%** |
 | Contando ainda as votações sem quórum que só a segunda fonte tem | 1,04% |
 
 O limite do protocolo é 3%. Ele era 1% e foi elevado pelo responsável pelo projeto depois de a medida do desenvolvimento dar 1,52% (decisão D-027). Com a segunda fonte de votos a medida caiu para o valor acima; consultado, o responsável manteve os 3%. É uma mudança feita depois de ver o número, e por isso fica declarada aqui.
 
 A leitura que vale para o veredito acima conta, além das votações da base, as que valeram e não estão nela: as que os arquivos entregam sem voto individual e a segunda fonte não recupera, e as que só a segunda fonte tem, com quórum.
 
-Só na segunda fonte e fora da base: 3 com quórum e 10 sem quórum no desenvolvimento. As sem quórum não produziram resultado. Na numeração do painel de votação de 2019–2024 há 210 números que não aparecem em nenhuma sessão varrida; não foi possível verificar o que são.
+Só na segunda fonte e fora da base: 3 com quórum e 10 sem quórum no desenvolvimento. As sem quórum não produziram resultado. Na numeração do painel de votação de 2019–2024 há 210 números que não aparecem em nenhuma sessão varrida; não foi possível verificar o que são. Essa contagem é do primeiro experimento e não foi refeita para 2025–2026.
 
 ## Horários
 

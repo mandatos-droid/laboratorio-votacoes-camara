@@ -436,6 +436,52 @@ def test_regras_de_outra_captura_sao_recusadas(mundo):
         mundo.rodar(medidas_das_regras=mundo.tmp / "outra.json")
 
 
+@pytest.mark.parametrize("onde", ["no disco", "só no histórico", "em outro ramo"])
+def test_ciclo_ja_medido_e_recusado_antes_de_ler_dado(repositorio, monkeypatch, onde):
+    from lab import __main__ as principal
+
+    raiz, git = repositorio.raiz, repositorio.git
+    resultado = raiz / "relatorios/ciclo-1.json"
+    resultado.parent.mkdir()
+    if onde == "em outro ramo":
+        git("checkout", "-q", "-b", "outro")
+    resultado.write_text("{}\n", encoding="utf-8")
+    if onde != "no disco":
+        git("add", ".")
+        git("commit", "-q", "-m", "medido")
+        if onde == "em outro ramo":
+            git("checkout", "-q", "-")
+        else:
+            git("rm", "-q", "relatorios/ciclo-1.json")
+            git("commit", "-q", "-m", "apagado")
+        assert not resultado.exists()
+
+    def ler(*_, **__):
+        raise AssertionError("leu dado")
+
+    monkeypatch.chdir(raiz)
+    monkeypatch.setattr(placar_das_regras, "tabelas_de_desenvolvimento", ler)
+    monkeypatch.setattr("sys.argv", ["lab", "ciclo", "1"])
+    with pytest.raises(SystemExit, match="o ciclo 1 já foi medido .*é do primeiro experimento e não se refaz"):
+        principal.main()
+    with pytest.raises(ciclo.CicloRecusado, match="já foi medido"):
+        ciclo.rodar(None, CAPTURA, 1, raiz=raiz, medidas_das_regras="nao-existe.json")
+
+
+def test_com_historico_incompleto_nao_da_para_saber_se_o_ciclo_foi_medido(repositorio, tmp_path):
+    (repositorio.raiz / "outro.txt").write_text("x", encoding="utf-8")
+    repositorio.git("add", ".")
+    repositorio.git("commit", "-q", "-m", "outro")
+    subprocess.run(["git", "clone", "-q", "--depth", "1", f"file://{repositorio.raiz}", str(tmp_path / "raso")], check=True, capture_output=True)
+    with pytest.raises(ciclo.CicloRecusado, match="não dá para saber.*incompleto"):
+        ciclo.conferir_registro(1, tmp_path / "raso")
+
+
+def test_neste_repositorio_o_ciclo_1_nao_se_refaz():
+    with pytest.raises(ciclo.CicloRecusado, match="já foi medido"):
+        ciclo.conferir_registro(1)
+
+
 def test_comando_ciclo_recusa_sem_registro(monkeypatch, tmp_path):
     from lab import __main__ as principal
 

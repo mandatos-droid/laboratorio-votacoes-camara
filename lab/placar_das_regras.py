@@ -21,8 +21,10 @@ from .tempo import HORIZONTES, Base
 def tabelas_de_desenvolvimento(captura: str, raiz: Path | str = "dados/canonico") -> dict[str, pd.DataFrame]:
     """As tabelas gravadas por `make base`. É por aqui que regra, variável, modelo e ensaio as recebem.
 
-    Recusa se houver linha de fora do desenvolvimento (`lacre.exigir_desenvolvimento`).
+    Recusa captura de 2027 em diante (`lacre.exigir_captura_de_desenvolvimento`) e linha de fora
+    do desenvolvimento (`lacre.exigir_desenvolvimento`).
     """
+    lacre.exigir_captura_de_desenvolvimento(captura)
     pasta = Path(raiz) / captura / "desenvolvimento"
     arquivos = sorted(pasta.glob("*.parquet"))
     if not arquivos:

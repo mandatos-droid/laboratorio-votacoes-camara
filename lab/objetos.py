@@ -433,6 +433,10 @@ def objetos_datados(votacoes: pd.DataFrame, encerrada_em: pd.Series, objetos_bru
     A lista da fonte é uma fotografia do dia da captura: traz também o que foi
     apresentado depois de a votação encerrar. Essas linhas vêm marcadas em
     `depois_do_encerramento` e não entram em `objetos_possiveis`.
+
+    Objeto fora do cadastro lido só tem o ano. Em geral é anterior a 2019 e conta como
+    conhecido no encerramento. Se o ano é do lacre em diante e posterior ao da votação, o
+    cadastro que falta é o de um ano que não foi aberto: o objeto também veio depois.
     """
     o = objetos_brutos[objetos_brutos["idVotacao"].isin(votacoes["id_votacao"])]
     o = pd.DataFrame(
@@ -448,12 +452,13 @@ def objetos_datados(votacoes: pd.DataFrame, encerrada_em: pd.Series, objetos_bru
     o = o.merge(votacoes[["id_votacao", "data"]], on="id_votacao", how="left")
     o["publico_em"] = o["id_votacao"].map(encerrada_em).astype("datetime64[s]")
     o = o.merge(proposicoes[["id_proposicao", "especie", "apresentado_em", "conhecido_em", "origem_da_data"]], left_on="id_objeto", right_on="id_proposicao", how="left").drop(columns="id_proposicao")
-    # objeto fora do cadastro lido (anterior a 2019): resta o ano que vem na própria lista
+    # objeto fora do cadastro lido (anterior a 2019 ou de ano lacrado): resta o ano que vem na própria lista
     fora = o["origem_da_data"].isna()
     conhecido, origem = _conhecido_em(pd.Series(pd.NA, index=o.index[fora], dtype="string"), o.loc[fora, "ano"])
     o.loc[fora, "conhecido_em"] = conhecido
     o.loc[fora, "origem_da_data"] = origem
-    o["depois_do_encerramento"] = (o["apresentado_em"] > o["publico_em"]).fillna(False)
+    de_ano_lacrado = fora & ((o["ano"] >= int(contratos.LACRE_INICIO[:4])) & (o["ano"] > o["data"].dt.year)).fillna(False).astype(bool)
+    o["depois_do_encerramento"] = (o["apresentado_em"] > o["publico_em"]).fillna(False) | de_ano_lacrado
     # Sem data nenhuma, ou com data que a convenção empurra para depois do
     # encerramento (só o dia, no dia da sessão): o objeto conta como conhecido
     # quando a votação encerra. Nunca serve de evidência prévia para ela.
@@ -1251,9 +1256,10 @@ TABELAS_QUE_ENTRAM = ("votacoes", "resultados", "registros_previos")
 
 
 def base_de_desenvolvimento(pasta_canonica: Path) -> dict[str, pd.DataFrame]:
-    """Lê do período de desenvolvimento só as três tabelas canônicas que este módulo usa."""
+    """Lê do período de desenvolvimento só as três tabelas canônicas que este módulo usa. O nome da pasta é o da captura."""
     from . import lacre  # importação tardia: `lacre` usa `canonico`, que usa este módulo
 
+    lacre.exigir_captura_de_desenvolvimento(Path(pasta_canonica).resolve().name)
     return lacre.exigir_desenvolvimento({nome: pd.read_parquet(Path(pasta_canonica) / "desenvolvimento" / f"{nome}.parquet") for nome in TABELAS_QUE_ENTRAM})
 
 
