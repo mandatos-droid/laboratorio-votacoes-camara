@@ -25,6 +25,8 @@ PROVA = "relatorios/prova.json"
 AVISO = "Ganho no laboratório não é resultado: só a segunda prova confirma"
 A_CONFIRMAR = "a confirmar por revisão independente"
 VAZIO = "–"
+ALVO = {"voto": "voto: Sim ou Não, entre quem votou Sim ou Não", "participacao": "participação: o deputado em exercício registra Sim ou Não, ou não"}
+SEM_CAMPEAO = "não há campeão neste alvo; a referência é a melhor regra"
 CLASSE_DO_VEREDITO = {medidas.VENCE_COM_RELEVANCIA: "com", medidas.VENCE_SEM_RELEVANCIA: "sem", medidas.NAO_VENCE: "nao", SEM_VEREDITO: "falta"}
 
 
@@ -182,20 +184,27 @@ def _linhas_do_horizonte(candidatos: Sequence[str], medido: dict[str, dict]) -> 
 
 
 def _descricoes(horizonte: str, medido: dict[str, dict]) -> str:
-    """Uma tabela por variável e rodada: a parcela de um valor pode mudar muito de uma rodada para outra."""
+    """Uma tabela por variável e rodada: a parcela de um valor pode mudar muito de uma rodada para outra.
+
+    Sem campeão (`campeao` nulo, no alvo de participação), as colunas dele e da diferença não aparecem.
+    """
     saida = []
     for variavel, r, d in sorted(((v, r, d) for r, dele in medido.items() for v, d in dele["descricoes"].items()), key=lambda x: x[:2]):
         candidatos = sorted({c for v in d["valores"].values() for c in v["log_loss_dos_candidatos"]})
-        cabecalho = [_t(variavel), "Votos", "Parcela dos votos", f"{_t(d['melhor_regra'])}", f"{_t(d['campeao'])} (campeão)", *map(_t, candidatos), "Parte da diferença entre campeão e regra", "A mesma parte, em log loss por voto"]
+        tem_campeao = d["campeao"] is not None
+        se_houver = lambda *celulas: celulas if tem_campeao else ()
+        unidade = "votos" if tem_campeao else "linhas"
+        cabecalho = [_t(variavel), unidade.capitalize(), f"Parcela {'dos' if tem_campeao else 'das'} {unidade}", f"{_t(d['melhor_regra'])}", *se_houver(f"{_t(d['campeao'])} (campeão)"), *map(_t, candidatos), *se_houver("Parte da diferença entre campeão e regra", "A mesma parte, em log loss por voto")]
         linhas = [
-            [_t(valor), _n(v["votos"], 0), _pct(v["parcela_dos_votos"]), _n(v["log_loss_da_melhor_regra"]), _n(v["log_loss_do_campeao"]), *(_n(v["log_loss_dos_candidatos"][c]) for c in candidatos), _pct(v["contribuicao_para_a_diferenca"]), _n(v["contribuicao_em_log_loss"], sinal=True)]
+            [_t(valor), _n(v["votos"], 0), _pct(v["parcela_dos_votos"]), _n(v["log_loss_da_melhor_regra"]), *se_houver(_n(v["log_loss_do_campeao"])), *(_n(v["log_loss_dos_candidatos"][c]) for c in candidatos), *se_houver(_pct(v["contribuicao_para_a_diferenca"]), _n(v["contribuicao_em_log_loss"], sinal=True))]
             for valor, v in d["valores"].items()
         ]
         saida.append(_tabela(f"{_t(horizonte)}, {_t(_rodada(r))}: log loss por {_t(variavel)}, no {_t(d["onde"])}; não vale para o ganho", cabecalho, linhas, range(1, len(cabecalho))))
-        nota = f"Diferença total de log loss, campeão menos {_t(d['melhor_regra'])}: {_n(d['diferenca_total_de_log_loss'], sinal=True)} por voto."
+        nota = f"Diferença total de log loss, campeão menos {_t(d['melhor_regra'])}: {_n(d['diferenca_total_de_log_loss'], sinal=True)} por voto." if tem_campeao else ""
         if d["agrupados_em_outros"]:
             nota += f" Em (outros): {_t(', '.join(d['agrupados_em_outros']))}."
-        saida.append(f'<p class="fraco">{nota}</p>')
+        if nota:
+            saida.append(f'<p class="fraco">{nota.strip()}</p>')
     return "".join(saida)
 
 
@@ -226,9 +235,12 @@ def _ciclo(dado: dict) -> str:
     registro, ganho = dado["registro"]["conteudo"], dado["ganho_do_ciclo"]
     recorte = registro.get("recorte")
     candidatos = [c["nome"] for c in registro["candidatos"]]
+    alvo = registro.get("alvo", "voto")
+    sem_campeao = f"<dt>Campeão</dt><dd>{SEM_CAMPEAO}</dd>" if alvo == "participacao" else ""
     onde = f"{_t(recorte['variavel'])}: {_t(', '.join(recorte['valores']))}" if recorte else "nenhum: todas as linhas do teste"
     partes = [
         f'<section><h2>Ciclo {_t(dado["ciclo"])}</h2><dl>'
+        f"<dt>Alvo</dt><dd>{_t(ALVO.get(alvo, alvo))}</dd>{sem_campeao}"
         f"<dt>Pergunta</dt><dd>{_t(registro['pergunta'])}</dd><dt>O que se esperava</dt><dd>{_t(registro['o_que_se_espera'])}</dd><dt>Ressalvas, antes de medir</dt><dd>{_t(registro['ressalvas'])}</dd>"
         f"<dt>Recorte</dt><dd>{onde}</dd><dt>Ganho</dt><dd>{_ganho(ganho, recorte)}</dd>"
         f"<dt>Usos da rodada 3 antes deste ciclo</dt><dd>{_n(dado['usos_anteriores_da_rodada_3'], 0)}</dd>"
@@ -299,8 +311,11 @@ section{border-top:1px solid var(--linha);margin-top:32px;padding-top:24px}
 .contas li{background:var(--caixa);border-radius:8px;padding:12px}.contas strong{display:block;font-size:1.7rem;line-height:1.2}.contas span,.fraco{color:var(--fraco);font-size:.875rem}
 .aviso{border-left:4px solid var(--texto);padding:4px 12px;font-weight:600}
 dl{display:grid;grid-template-columns:minmax(110px,200px) 1fr;gap:6px 16px;margin:0}dt{color:var(--fraco)}dd{margin:0;overflow-wrap:anywhere}
-.rola{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:.875rem;margin:16px 0 8px}
-caption{text-align:left;font-weight:600;padding-bottom:6px}th,td{text-align:left;padding:6px 12px 6px 0;border-bottom:1px solid var(--linha);vertical-align:top}
+/* Quem passa da largura rola para o lado: a barra fica sempre à vista, e uma sombra marca a borda onde há mais. */
+.rola{overflow-x:auto;background:linear-gradient(90deg,var(--fundo) 40%,transparent) 0 0/40px 100% no-repeat local,linear-gradient(270deg,var(--fundo) 40%,transparent) 100% 0/40px 100% no-repeat local,linear-gradient(90deg,var(--linha),transparent) 0 0/14px 100% no-repeat scroll,linear-gradient(270deg,var(--linha),transparent) 100% 0/14px 100% no-repeat scroll}
+.rola::-webkit-scrollbar{height:10px}.rola::-webkit-scrollbar-track{background:var(--caixa);border-radius:5px}.rola::-webkit-scrollbar-thumb{background:var(--fraco);border-radius:5px;border:2px solid var(--caixa)}
+table{border-collapse:collapse;width:100%;font-size:.875rem;margin:16px 0 8px}
+caption{text-align:left;font-weight:600;padding-bottom:6px}th,td{text-align:left;padding:6px 8px 6px 0;border-bottom:1px solid var(--linha);vertical-align:top}
 th{color:var(--fraco);font-weight:500}.n{text-align:right;padding-left:8px;font-variant-numeric:tabular-nums}.veredito,td.n{white-space:nowrap}
 .veredito i{display:inline-block;width:10px;height:10px;margin-right:6px;border-radius:50%;border:1.5px solid var(--bom)}
 .veredito .v-com{background:var(--bom)}.veredito .v-sem{background:linear-gradient(90deg,var(--bom) 50%,transparent 50%)}.veredito .v-nao,.veredito .v-falta{border-color:var(--fraco)}.veredito .v-falta{border-style:dashed}

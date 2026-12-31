@@ -1,7 +1,7 @@
 # Um comando reproduz a base a partir dos arquivos públicos, em máquina limpa.
 PY := .venv/bin/python
 
-.PHONY: base testes ambiente capturar regras ciclo prova relatorio laboratorio painel
+.PHONY: base testes ambiente capturar regras participacao ciclo prova relatorio laboratorio painel
 
 ambiente: .venv/pronto
 
@@ -27,6 +27,11 @@ testes: ambiente
 
 regras: ambiente
 	$(PY) -W ignore -m lab regras
+
+# Regras de referência do alvo de participação (docs/protocolo-2.md, seção 4.1). Lê as variáveis e as
+# previsões das regras do voto, já gravadas, e vem antes de qualquer ciclo com esse alvo.
+participacao: ambiente
+	OMP_WAIT_POLICY=PASSIVE $(PY) -W ignore -m lab participacao
 
 # Ciclo 1 de modelagem (docs/ciclos/ciclo-1.md), do primeiro experimento. Já foi medido: o programa
 # recusa, porque relatorios/ciclo-1.json existe e não se refaz. Ciclo novo é `make laboratorio`.

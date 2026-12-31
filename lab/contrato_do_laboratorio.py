@@ -34,8 +34,8 @@ Regras que valem para todo ciclo:
   candidatos do registro, nas três rodadas, contra a referência.
 - O acesso aos dados é o do contrato dos modelos: variáveis de `dados/variaveis`, feitas
   só pela visão de cada votação; regras contadas só no treino. Nada de 2027 em diante.
-- O alvo aqui é o voto. Participação e placar entram neste contrato quando o ciclo deles
-  for preparado, por mudança revista, antes do registro.
+- Os alvos são o voto e a participação (protocolo 2.0, seção 4 e 4.1). O placar entra
+  neste contrato quando o ciclo dele for preparado, por mudança revista, antes do registro.
 """
 
 from __future__ import annotations
@@ -57,12 +57,13 @@ CODIGO_DO_LABORATORIO = (
     "ciclos",
     "requirements.txt",
     "relatorios/regras.json",
+    "relatorios/regras-de-participacao.json",
     "relatorios/prova.json",
     "relatorios/ciclo-1.json",
     "relatorios/experimento-1/prova-ensaio.json",
 )
 
-ALVOS = ("voto",)
+ALVOS = ("voto", "participacao")
 MAXIMO_DE_CANDIDATOS = 4
 FAMILIAS = ("regras", "arvores")  # lista fechada; família nova é mudança de código, com revisão
 
@@ -143,7 +144,10 @@ class Ciclo:
     horizontes: tuple[str, ...]
     candidatos: tuple[Candidato, ...]
     recorte: Recorte | None = None
-    descricoes: tuple[str, ...] = field(default=())  # variáveis categóricas pelas quais o resultado é também descrito, sem valer para o ganho
+    # Variáveis categóricas pelas quais o resultado é também descrito, sem valer para o ganho.
+    # Cada uma tem de existir em pelo menos um horizonte do ciclo, e é descrita só nos
+    # horizontes em que existe (a orientação do partido, por exemplo, só existe em H3).
+    descricoes: tuple[str, ...] = field(default=())
 
 
 # Campeão de cada alvo e horizonte: o método que foi à primeira prova (D-072), escrito
@@ -207,3 +211,66 @@ COMPARACOES_ANTES_DO_LABORATORIO = 6
 CAMPOS_DO_INICIO = ("execucao", "evento", "ciclo", "commit", "sha256_do_registro", "captura", "quando", "versoes")
 CAMPOS_DO_FIM = (*CAMPOS_DO_INICIO, "situacao", "duracao_em_segundos", "erro", "resultado", "sha256_do_resultado")
 SITUACOES = ("concluída", "falhou")
+
+
+# ---------------------------------------------------------------------------------------
+# Alvo de participação (protocolo 2.0, seção 4.1)
+# ---------------------------------------------------------------------------------------
+#
+# Linha: cada deputado em exercício no corte, em cada votação elegível: as mesmas linhas
+# das previsões do voto. Desfecho: 1 se o deputado registrou Sim ou Não; 0 em qualquer
+# outro caso (Abstenção, Obstrução, Artigo 17, nenhum registro). O desfecho só é juntado
+# depois de a previsão existir, como no voto.
+#
+# Regras de referência. Cada uma separa as linhas em grupos, só com variáveis do contrato
+# dos modelos (`dados/variaveis`, feitas pela visão de cada votação). A probabilidade de um
+# grupo é a frequência de registro dele no treino da rodada, somando 1 registro e 1 não
+# registro. Linha sem sinal, ou de grupo sem nenhuma linha no treino, desce para a regra
+# de `DESCIDA_DA_PARTICIPACAO`.
+#
+#   P1 (H1)  um grupo só
+#   P2 (H1)  `dep_participacao` em `FAIXAS_DA_P2` faixas iguais de 0 a 1 (a última inclui o 1);
+#            sem valor: sem sinal
+#   P3 (H2)  `dep_ultimo_voto_no_dia` reduzido a "registrou" (Sim ou Não) e "nao_registrou"
+#            (outro ou sem_voto), cruzado com `dep_participacao` em `FAIXAS_DA_P3` faixas
+#            iguais mais a faixa "sem_historico"; "nenhuma" votação encerrada no dia: sem sinal
+#   P4 (H3)  `orientacao_do_partido` reduzida a "sim_ou_nao", "obstrucao", "liberado" e
+#            "nenhuma", cruzada com o sinal da P3 em três valores: "registrou",
+#            "nao_registrou" e "primeira_do_dia"; sempre tem sinal
+#   P5 (H3)  os três sinais cruzados: a orientação reduzida da P4 (4 valores), o sinal do dia
+#            da P4 (3 valores) e `dep_participacao` nas faixas da P3 (`FAIXAS_DA_P3` mais
+#            "sem_historico"); 72 grupos; sempre tem sinal; grupo sem linha no treino desce
+#            para a P4. Entrou depois de P1 a P4 medidas (protocolo 2.3), para a régua não
+#            deixar de fora o histórico que a P3 usa. As regras P1 a P4 não mudam com ela.
+REGRAS_DE_PARTICIPACAO_POR_HORIZONTE = {"H1": (1, 2), "H2": (1, 2, 3), "H3": (1, 2, 3, 4, 5)}
+DESCIDA_DA_PARTICIPACAO = {1: None, 2: 1, 3: 2, 4: 3, 5: 4}
+FAIXAS_DA_P2 = 10
+FAIXAS_DA_P3 = 5
+NOME_DA_REGRA_DE_PARTICIPACAO = "regra-p{numero}"  # o `metodo` nas previsões
+
+# Previsões de participação: as colunas das previsões do voto (`rodada.COLUNAS`), em que
+# `p_sim` passa a se chamar `P_REGISTRA`. O `voto` juntado depois é o da tabela de votos.
+P_REGISTRA = "p_registra"
+# dados/previsoes/<captura>/participacao/rodada-<r>/<horizonte>/<metodo>.parquet
+PASTA_DAS_REGRAS_DE_PARTICIPACAO = "participacao"
+# Medidas das regras de participação nas três rodadas, geradas por `python -m lab participacao`.
+MEDIDAS_DA_PARTICIPACAO = "relatorios/regras-de-participacao.json"
+
+# Medida: log loss em todas as linhas, e o veredito de `medidas.veredito`, com os mesmos
+# limites. Para não mexer em `lab/medidas.py`, a tabela de participação é levada à forma
+# do voto antes de medir: `p_sim` recebe `p_registra` e `voto` recebe "Sim" onde houve
+# registro e "Não" onde não houve. Assim `medidas.comparar`, `medidas.medir`,
+# `medidas.recortes` e `medidas.curva_de_calibracao` valem sem mudança. Os blocos de
+# divergência e de placar de `medidas.resumo` não têm sentido aqui e ficam de fora.
+#
+# No laboratório, com `alvo = "participacao"`:
+# - o treino das árvores são todas as linhas do período de treino, e não só as de voto
+#   Sim ou Não; o desfecho é o registro;
+# - a família "regras" é a regressão sobre o logit das regras P do horizonte; `entradas`
+#   são números de regras P; o treino é partido pelo dia do meio, como no voto;
+# - não há campeão: a referência é a regra P de menor log loss nas linhas medidas, e a
+#   conferência do campeão não se aplica. A conferência das variáveis continua valendo,
+#   com as árvores do ciclo 1 no alvo do voto;
+# - as previsões das regras P gravadas são conferidas contra `MEDIDAS_DA_PARTICIPACAO`,
+#   regra a regra, como as do voto contra `relatorios/regras.json`;
+# - o mínimo de dias conta dias com linha, e não dias com voto Sim ou Não.

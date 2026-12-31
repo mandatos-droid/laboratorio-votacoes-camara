@@ -215,6 +215,22 @@ def laboratorio(numero: int | None, conferir_campeao: bool, horizontes: list[str
     print(f"ciclo {numero}: medidas em {programa.RESULTADO_DO_CICLO.format(numero=numero)}")
 
 
+def participacao(captura: str) -> None:
+    """Mede as regras P e mostra o log loss de cada uma, por rodada e horizonte."""
+    from . import participacao as programa, placar_das_regras
+    from .contrato_do_laboratorio import MEDIDAS_DA_PARTICIPACAO
+
+    saida = programa.medir(captura)
+    destino = placar_das_regras.gravar(saida, MEDIDAS_DA_PARTICIPACAO)
+    nomes = sorted({nome for hs in saida["rodadas"].values() for h in hs.values() for nome in h["regras"]})
+    print(f"{'rodada':<10}{'horizonte':<11}{''.join(f'{nome:<11}' for nome in nomes)}{'melhor':<11}{'registro':<10}linhas")
+    for rodada, horizontes in saida["rodadas"].items():
+        for horizonte, h in horizontes.items():
+            perdas = "".join(f"{h['regras'][nome]['geral']['log_loss']['valor']:<11.6f}" if nome in h["regras"] else f"{'-':<11}" for nome in nomes)
+            print(f"{rodada:<10}{horizonte:<11}{perdas}{h['melhor_regra']:<11}{h['taxa_de_registro']:<10.4f}{h['linhas_de_teste']}")
+    print(f"medidas das regras de participação em {destino}")
+
+
 def main() -> None:
     analisador = argparse.ArgumentParser(prog="python -m lab", description="Laboratório de votações da Câmara")
     comandos = analisador.add_subparsers(dest="comando", required=True)
@@ -224,6 +240,8 @@ def main() -> None:
     k.add_argument("--captura", default=None, help="data da captura (AAAA-MM-DD). Padrão: hoje, em Brasília")
     r = comandos.add_parser("regras", help="mede as regras simples no desenvolvimento e grava relatorios/regras.json")
     r.add_argument("--captura", default=None, help="data da captura (AAAA-MM-DD), anterior a 2027. Padrão: a de referência")
+    a = comandos.add_parser("participacao", help="mede as regras de participação, P1 a P5, no desenvolvimento e grava relatorios/regras-de-participacao.json")
+    a.add_argument("--captura", default=None, help="data da captura (AAAA-MM-DD), anterior a 2027. Padrão: a de referência")
     m = comandos.add_parser("ciclo", help="roda um ciclo de modelagem no desenvolvimento e grava relatorios/ciclo-<n>.json")
     m.add_argument("numero", type=int, help="número do ciclo; o registro docs/ciclos/ciclo-<n>.md tem de estar versionado")
     m.add_argument("--captura", default=None, help="data da captura (AAAA-MM-DD), anterior a 2027. Padrão: a de referência")
@@ -240,7 +258,7 @@ def main() -> None:
     n.add_argument("--fechar", type=int, metavar="N", help="escreve no livro a linha do fim de um ciclo que gravou o resultado e morreu antes de anotá-lo; não mede nada")
     comandos.add_parser("painel", help="escreve relatorios/painel.html, só a partir dos JSON de relatorios/")
     args = analisador.parse_args()
-    if args.comando in ("base", "regras", "ciclo", "laboratorio", "prova"):
+    if args.comando in ("base", "regras", "participacao", "ciclo", "laboratorio", "prova"):
         # Uso de laboratório: só captura anterior ao lacre. `capturar` fica de fora, porque continua em 2027.
         captura = getattr(args, "captura", None) or captura_padrao()
         try:
@@ -253,6 +271,8 @@ def main() -> None:
         tabelas = placar_das_regras.tabelas_de_desenvolvimento(captura)
         destino = placar_das_regras.gravar(placar_das_regras.medir(tempo.Base(tabelas), captura))
         print(f"medidas das regras simples em {destino}")
+    elif args.comando == "participacao":
+        participacao(captura)
     elif args.comando == "ciclo":
         from . import ciclo, placar_das_regras, tempo
 

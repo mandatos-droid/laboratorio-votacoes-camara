@@ -29,9 +29,9 @@ Nome de campo errado é recusado: não vira valor padrão. Nada aqui tem padrão
 | `pergunta` | sim | O que o responsável quer saber, em uma frase |
 | `o_que_se_espera` | sim | O resultado que confirmaria a hipótese, escrito antes de medir |
 | `ressalvas` | sim | O que já se sabia antes de medir e limita a leitura do resultado. Sem nada a dizer, escreva `"nenhuma"` |
-| `alvo` | sim | Hoje só `"voto"` |
+| `alvo` | sim | `"voto"` ou `"participacao"`. O que muda no segundo está em "Alvo de participação" |
 | `horizontes` | sim | Um ou mais de `"H1"`, `"H2"`, `"H3"` |
-| `descricoes` | não | Variáveis categóricas pelas quais o resultado também é descrito. Não valem para o ganho |
+| `descricoes` | não | Variáveis categóricas pelas quais o resultado também é descrito. Cada uma tem de existir em pelo menos um horizonte do ciclo, e é descrita só nos horizontes em que existe. Não valem para o ganho |
 | `[recorte]` | não | Onde o ciclo é medido. Sem ele, valem todas as linhas do teste |
 | `[[candidatos]]` | sim | De um a quatro |
 
@@ -46,9 +46,9 @@ Em cada `[[candidatos]]`:
 
 | Campo | Obrigatório | O que é |
 | --- | --- | --- |
-| `nome` | sim | Letras minúsculas, números e hífen. Não pode ser o nome do campeão |
+| `nome` | sim | Letras minúsculas, números e hífen. Não pode ser o nome do campeão nem, no alvo de participação, o de uma regra P (`regra-p1`) |
 | `familia` | sim | `"regras"` (regressão sobre as regras simples) ou `"arvores"` |
-| `entradas` | sim | `"todas"`, ou uma lista. Em `regras`, números de regra; em `arvores`, nomes de variável. Em cada horizonte valem as que existem nele |
+| `entradas` | sim | `"todas"`, ou uma lista. Em `regras`, números de regra (no alvo de participação, das regras P: 1 a 5); em `arvores`, nomes de variável. Em cada horizonte valem as que existem nele |
 | `parametros` | sim | Todos os da família, dentro das faixas abaixo. `regras`: `c`. `arvores`: `taxa_de_aprendizado`, `arvores`, `folhas`, `minimo_por_folha` |
 | `sem` | não | Entradas a tirar. Padrão: nenhuma |
 | `treino` | não | `"tudo"` (padrão) ou `"recorte"`: ajusta só com as linhas de treino do recorte. Em `regras`, só a regressão, na segunda metade do treino, fica no recorte: as regras continuam contadas com todas as linhas da primeira metade |
@@ -72,6 +72,23 @@ Três detalhes de `separado_por`:
 - Na família `regras`, os votos contados são os da segunda metade do treino, onde a regressão é ajustada.
 - Valor com votos só Sim, ou só Não, não tem o que ajustar e fica com o modelo geral. O resultado diz quais foram.
 - Linha sem valor (`"ausente"`) fica sempre com o modelo geral.
+
+## Alvo de participação
+
+Com `alvo = "participacao"`, o ciclo prevê se o deputado em exercício registra Sim ou Não. Quem se absteve, obstruiu, votou pelo Artigo 17 ou não tem registro conta como "não registrou". A definição está em `docs/protocolo-2.md`, seção 4.1.
+
+`make participacao` vem antes do primeiro ciclo. Ele mede as regras P1 a P5, grava as previsões delas em `dados/previsoes/<captura>/participacao/` e escreve `relatorios/regras-de-participacao.json`, que tem de estar em commit. Sem isso, o ciclo falha.
+
+O que muda no ciclo:
+
+- **Linhas.** Todas as do período contam, no treino e no teste: cada deputado em exercício em cada votação. O mínimo de 30 dias conta dias com linha, e `minimo_por_grupo` conta linhas de treino.
+- **Família `regras`.** `entradas` são números das regras P. H1 tem 1 e 2; H2 tem 1 a 3; H3 tem 1 a 5.
+- **Sem campeão.** A referência é a melhor regra P. No resultado, o que fala do campeão sai nulo.
+- **Conferências.** As regras P gravadas são comparadas com o relatório delas e refeitas com as variáveis. As árvores do ciclo 1 continuam a ser refeitas, no alvo do voto, quando o ciclo tem candidato de árvores.
+- **Previsões.** A coluna da probabilidade é `p_registra`, e não `p_sim`.
+- **Medidas.** Têm os nomes das do voto: `votos` são linhas, e `taxa_de_sim` é a taxa de registro. Divergência, placar e votações disputadas ficam de fora.
+
+O resto vale igual: registro, trava, livro, recorte, `treino`, `separado_por`, `descricoes` e `--fechar`. Para ler à parte as linhas em que o partido está em obstrução, use `descricoes = ["orientacao_do_partido"]`. O ciclo pode ter outros horizontes: a descrição sai só em H3, onde a variável existe.
 
 ## Exemplo
 

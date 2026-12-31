@@ -18,11 +18,13 @@ import pandas as pd
 import pytest
 from threadpoolctl import threadpool_limits
 
-from lab import canonico, ciclo, medidas, modelos, placar_das_regras, previsao, rodada, tempo, variaveis
+from lab import canonico, ciclo, medidas, modelos, participacao, placar_das_regras, previsao, rodada, tempo, variaveis
 from lab import laboratorio as lab
-from lab.contrato_do_laboratorio import CAMPEOES, CAMPOS_DO_FIM, CAMPOS_DO_INICIO, CODIGO_DO_LABORATORIO, CONFERENCIA_DO_CAMPEAO, SEM_VEREDITO, Candidato, Ciclo, Recorte
+from lab.contrato_do_laboratorio import CAMPEOES, CAMPOS_DO_FIM, CAMPOS_DO_INICIO, CODIGO_DO_LABORATORIO, CONFERENCIA_DO_CAMPEAO, MEDIDAS_DA_PARTICIPACAO, SEM_VEREDITO, Candidato, Ciclo, Recorte
 from lab.contrato_dos_modelos import VARIAVEIS_POR_HORIZONTE
 from test_ciclo import com_votacoes, trocar_votos
+from test_participacao import RODADAS as RODADAS_P
+from test_participacao import pronta, sem_registro_em  # noqa: F401 (`pronta` é fixture)
 
 CAPTURA = "2026-12-28"
 RODADAS = (
@@ -249,7 +251,7 @@ RECUSAS = {
     "recorte sem valores": ('["PT", "PL"]', "[]", "vazia"),
     "recorte com numero": ('["PT", "PL"]', "[1]", "só textos"),
     "descricao": ('["tipo_proposicao"]', '["dep_votos"]', "descricoes"),
-    "descricao de H3": ('["tipo_proposicao"]', '["orientacao_do_governo"]', "não existe em H1"),
+    "descricao que nao existe no ciclo": ('horizontes = ["H1", "H3"]\ndescricoes = ["tipo_proposicao"]', 'horizontes = ["H1", "H2"]\ndescricoes = ["orientacao_do_governo"]', "não existe em H1, H2"),
     "chave desconhecida no alto": ('alvo = "voto"', 'alvo = "voto"\nmeta = 1', "desconhecida: meta"),
     "chave desconhecida no recorte": ('variavel = "partido"', 'variavel = "partido"\nvalor = "PT"', "desconhecida: valor"),
     "chave desconhecida no candidato": ("minimo_por_grupo = 20", "minimo_por_grupo = 20\nminimo = 3", "desconhecida: minimo"),
@@ -1224,3 +1226,274 @@ def test_comando_laboratorio_recusa(monkeypatch, tmp_path, argumentos, mensagem)
     monkeypatch.setattr("sys.argv", ["lab", "laboratorio", *argumentos])
     with pytest.raises(SystemExit, match=mensagem):
         principal.main()
+
+
+# ---------------------------------------------------------------------------------------
+# O alvo de participação
+# ---------------------------------------------------------------------------------------
+
+REGISTRO_P = """
+numero = 2
+pergunta = "Quem registra?"
+o_que_se_espera = "O candidato vence."
+ressalvas = "Dado de mentira."
+alvo = "participacao"
+horizontes = ["H1", "H3"]
+descricoes = ["tipo_proposicao"]
+
+[recorte]
+variavel = "partido"
+valores = ["PT", "PL"]
+
+[[candidatos]]
+nome = "poucas-arvores"
+familia = "arvores"
+entradas = "todas"
+sem = ["dep_votos"]
+treino = "recorte"
+
+[candidatos.parametros]
+taxa_de_aprendizado = 0.1
+arvores = 5
+folhas = 4
+minimo_por_folha = 5
+
+[[candidatos]]
+nome = "regras-separadas"
+familia = "regras"
+entradas = [1, 2, 4]
+separado_por = "partido"
+minimo_por_grupo = 20
+
+[candidatos.parametros]
+c = 0.5
+"""
+_ARVORES_P: dict = {}
+
+
+@pytest.fixture()
+def mundo_p(pronta, tmp_path) -> Path:
+    """O mundo de `test_participacao.py` como repositório, com um ciclo de participação registrado. Não há arquivo de prova nenhum."""
+    if not _ARVORES_P:
+        for r in RODADAS_P[:2]:
+            for h in HORIZONTES:
+                regra_1 = ciclo.ler_regras(CAPTURA, r, h, pronta.raiz / "dados/previsoes")["regra-1"]
+                p = ciclo.ajustar_arvores(pronta.base, r, h, pronta.variaveis[h])[0].prever(ciclo._linhas_do_teste(pronta.variaveis[h], regra_1, h))
+                perda = round(ciclo._log_loss(ciclo.montar_previsoes("modelo-arvores", p, regra_1)), 6)
+                _ARVORES_P.setdefault(f"rodada-{r.numero}", {})[h] = {"candidatos": {"modelo-arvores": {"log_loss": perda}}}
+    raiz = tmp_path / "clone"
+    shutil.copytree(pronta.raiz, raiz)
+    placar_das_regras.gravar({"rodadas": _ARVORES_P}, raiz / "relatorios/ciclo-1.json")
+    (raiz / ".gitignore").write_text("/dados/\n", encoding="utf-8")
+    registrar(raiz, REGISTRO_P)
+    git(raiz, "init", "-q")
+    em_commit(raiz, "registro")
+    return raiz
+
+
+def etapa_p(pronta, r=RODADAS_P[0], h="H3", base=None, gravadas=None, **mudancas) -> lab.Etapa:
+    gravadas = gravadas or participacao.ler_regras(CAPTURA, r, h, pronta.raiz / "dados/previsoes")
+    das_regras = {n: participacao.na_forma_do_voto(t) for n, t in gravadas.items()}
+    return dataclasses.replace(lab.Etapa(base or pronta.base, r, h, das_regras, pronta.variaveis[h], (), "participacao", gravadas["regra-p1"]["voto"]), **mudancas)
+
+
+REGRAS_P = dict(entradas=(1, 2, 3, 4, 5), parametros={"c": 1.0})
+
+
+def so_h1(mundo: Path) -> Ciclo:
+    registro = lab.ler_registro(2, mundo)
+    return dataclasses.replace(registro, horizontes=("H1",), candidatos=registro.candidatos[1:])
+
+
+def test_registro_de_participacao(tmp_path):
+    registrar(tmp_path, REGISTRO_P)
+    registro = lab.ler_registro(2, tmp_path)
+    assert registro.alvo == "participacao"
+    arvores, regras = registro.candidatos
+    assert lab.entradas_do_horizonte(regras, "H1", "participacao") == (1, 2) and lab.entradas_do_horizonte(regras, "H3", "participacao") == (1, 2, 4)
+    assert lab._colunas(regras, "H3", "participacao") == ["regra-p1", "regra-p2", "regra-p4"]
+    assert "dep_votos" not in lab._colunas(arvores, "H1", "participacao")
+    for antes, depois, mensagem in (
+        (REGRAS, 'nome = "regra-p1"', "nome de uma regra P"),
+        (REGRAS, 'nome = "regra-p5"', "nome de uma regra P"),
+        (REGRAS, 'nome = "modelo-regras"', "nome do campeão"),
+        ("[1, 2, 4]", "[1, 6]", "horizonte nenhum: 6"),
+        ("[1, 2, 4]", "[4]", "nenhuma em H1"),
+    ):
+        registrar(tmp_path, REGISTRO_P.replace(antes, depois))
+        with pytest.raises(ciclo.CicloRecusado, match=mensagem):
+            lab.ler_registro(2, tmp_path)
+    # a regra 8 existe no voto e não aqui; e o voto continua a aceitar o nome
+    registrar(tmp_path, REGISTRO.replace(REGRAS, 'nome = "regra-p1"'))
+    assert lab.ler_registro(2, tmp_path).candidatos[1].entradas == (1, 2, 3, 8)
+    igual = REGISTRO_P[REGISTRO_P.rindex("[[candidatos]]"):].replace("regras-separadas", "outro-nome").replace("[1, 2, 4]", '"todas"\nsem = [3, 5]')
+    registrar(tmp_path, REGISTRO_P + igual)
+    with pytest.raises(ciclo.CicloRecusado, match="mesmo candidato"):
+        lab.ler_registro(2, tmp_path)
+
+
+def test_a_regressao_da_participacao_so_recebe_regras_p():
+    modelo = lab._novo(candidato("regras", parametros={"c": 0.25}), "participacao")
+    assert isinstance(modelo, modelos.ModeloRegras) and modelo.c == 0.25
+    for colunas in (["regra-1"], ["regra-p1", "voto"], ["regra-p6"], []):
+        with pytest.raises(ValueError, match="só recebe probabilidades de regras P"):
+            modelo.ajustar(pd.DataFrame({c: [0.5, 0.5] for c in colunas}), np.array([0, 1]))
+
+
+def test_execucao_de_participacao(mundo_p, pronta):
+    antes = arquivos(mundo_p)
+    lab.executar(2, CAPTURA, mundo_p, RODADAS_P)
+    saida = json.loads((mundo_p / "relatorios/ciclo-2.json").read_text(encoding="utf-8"))
+    assert saida["conferencia_do_campeao"] == lab.SEM_CAMPEAO and "taxa de registro" in saida["como_ler"]
+    das_variaveis = saida["conferencia_das_variaveis"]
+    assert {h: (d["pelo_campeao"], set(d["rodadas"]), d["limite"]) for h, d in das_variaveis.items()} == {h: (False, {"rodada-1", "rodada-2"}, lab.LIMITE_NA_PARTICIPACAO) for h in HORIZONTES}
+    assert all(c["igual"] and c["metodo"] == "modelo-arvores" for d in das_variaveis.values() for c in d["rodadas"].values())
+    lidos = saida["arquivos_lidos"]
+    assert {f"dados/previsoes/{CAPTURA}/participacao/rodada-{r}/{h}/regra-p{n}.parquet" for r in (1, 2, 3) for h, ns in (("H1", (1, 2)), ("H3", (1, 2, 3, 4, 5))) for n in ns} <= set(lidos)
+    assert all(h == hashlib.sha256(antes[n]).hexdigest() for n, h in lidos.items())
+
+    pasta = mundo_p / "dados/previsoes" / CAPTURA / "ciclo-2"
+    for r in RODADAS_P:
+        for h in HORIZONTES:
+            bloco = saida["rodadas"][f"rodada-{r.numero}"][h]
+            assert {a.stem for a in (pasta / f"rodada-{r.numero}" / h).iterdir()} == {"ciclo-2-poucas-arvores", "ciclo-2-regras-separadas"}
+            gravadas = participacao.ler_regras(CAPTURA, r, h, pronta.raiz / "dados/previsoes")
+            no_recorte = lambda t: t[t["partido"].isin(["PT", "PL"])]
+            conta = lambda t: float(-np.log(np.where(t["voto"].isin(["Sim", "Não"]), t["p_registra"], 1 - t["p_registra"])).mean())
+            # a referência é a melhor regra P nas linhas do recorte, com quem não votou dentro da conta
+            perdas = {n: conta(no_recorte(t)) for n, t in gravadas.items()}
+            assert bloco["concorrentes_a_referencia"] == pytest.approx({n: round(p, 6) for n, p in perdas.items()})
+            assert bloco["referencia"]["metodo"] == min(perdas, key=perdas.get) and bloco["campeao"] is None
+            quantas = len(no_recorte(gravadas["regra-p1"]))
+            assert (bloco["onde_e_medido"]["votos"], bloco["onde_e_medido"]["dias"]) == (quantas, no_recorte(gravadas["regra-p1"])["dia"].nunique())
+            for nome, dele in bloco["candidatos"].items():
+                p = pd.read_parquet(pasta / f"rodada-{r.numero}" / h / f"ciclo-2-{nome}.parquet")
+                assert list(p.columns) == list(participacao.COLUNAS) and set(p["metodo"]) == {dele["metodo"]} == {f"ciclo-2-{nome}"}
+                iguais = [*CHAVE, "voto", "dia", "partido"]
+                pd.testing.assert_frame_equal(p[iguais], gravadas["regra-p1"][iguais])  # o voto gravado é o da tabela de votos
+                assert dele["medidas"] == json.loads(json.dumps(participacao.resumo(participacao.na_forma_do_voto(no_recorte(p)))))
+                assert dele["medidas"]["geral"]["log_loss"]["valor"] == pytest.approx(conta(no_recorte(p)), abs=1e-6)
+                assert dele["contra_o_campeao"] is None and dele["comparacao"]["referencia"] == dele["contra_a_melhor_regra"]["referencia"] == bloco["referencia"]["metodo"]
+                assert not {"divergencia", "placar", "votacoes_disputadas"} & set(dele["medidas"])
+            for d in bloco["descricoes"].values():
+                assert d["campeao"] is None and d["diferenca_total_de_log_loss"] is None and sum(v["votos"] for v in d["valores"].values()) == len(gravadas["regra-p1"])
+                assert all(v["log_loss_do_campeao"] is None and v["contribuicao_em_log_loss"] is None and v["log_loss_da_melhor_regra"] > 0 for v in d["valores"].values())
+    ajuste = saida["rodadas"]["rodada-1"]["H3"]["candidatos"]["regras-separadas"]["ajuste"]
+    assert ajuste["entradas"] == ["regra-p1", "regra-p2", "regra-p4"] and set(ajuste["coeficientes"]["geral"]) == {"regra-p1", "regra-p2", "regra-p4", "constante"}
+    assert [linha.get("situacao") for linha in livro(mundo_p)] == [None, "concluída"]
+    agora = arquivos(mundo_p)
+    assert {n: agora[n] for n in antes} == antes
+    with pytest.raises(ciclo.CicloRecusado, match="já foi medido"):
+        lab.executar(2, CAPTURA, mundo_p, RODADAS_P)
+
+
+def test_o_treino_da_participacao_tem_todas_as_linhas(pronta):
+    r = RODADAS_P[0]
+    votos = pronta.tabelas["votos"].set_index(CHAVE)["voto"]
+    desfecho = lambda linhas: [int(votos.get(chave) in ("Sim", "Não")) for chave in zip(linhas["id_votacao"], linhas["id_deputado"])]
+    treino = etapa_p(pronta).treino("arvores")
+    assert len(treino.linhas) == 3 * len(rodada.votacoes_do_periodo(pronta.base, r.treino)) == treino.ajuste["linhas_do_periodo"]
+    assert treino.sim.tolist() == desfecho(treino.linhas) and 0 < treino.sim.sum() < len(treino.sim)
+    assert treino.linhas.equals(treino.linhas.sort_values(CHAVE).reset_index(drop=True))
+    # nas regras: contadas na primeira metade, linhas só da segunda
+    metades, das_regras = ciclo.partir_treino(pronta.base, r), etapa_p(pronta).treino("regras")
+    assert set(das_regras.linhas["id_votacao"]) == set(rodada.votacoes_do_periodo(pronta.base, metades.teste))
+    assert len(das_regras.linhas) == 3 * das_regras.linhas["id_votacao"].nunique() and das_regras.sim.tolist() == desfecho(das_regras.linhas)
+    primeira = participacao.linhas_do_periodo(pronta.base, pronta.variaveis["H3"], metades.treino, "H3")
+    assert set(das_regras.entradas["regra-p1"]) == {(sum(desfecho(primeira)) + 1) / (len(primeira) + 2)}
+    assert (das_regras.ajuste["regras_contadas_em"], das_regras.ajuste["ajustado_em"]) == (list(metades.treino), list(metades.teste))
+
+
+def test_o_desfecho_do_teste_nao_chega_a_candidato_de_participacao(pronta):
+    r = RODADAS_P[0]
+    gravadas = participacao.ler_regras(CAPTURA, r, "H3", pronta.raiz / "dados/previsoes")
+    trocadas = {n: t.assign(voto=np.where(t["voto"].isin(["Sim", "Não"]), "Obstrução", "Sim")) for n, t in gravadas.items()}
+    de = lambda periodo: sem_registro_em(pronta.tabelas, set(rodada.votacoes_do_periodo(pronta.base, periodo)))
+    antes, depois, outro_treino = etapa_p(pronta), etapa_p(pronta, base=de(r.teste), gravadas=trocadas), etapa_p(pronta, base=de(r.treino))
+    for c in (candidato(), candidato("regras", **REGRAS_P), candidato(separado_por="partido", minimo_por_grupo=10), candidato("regras", **REGRAS_P, separado_por="partido", minimo_por_grupo=10)):
+        a, b, outra = (lab.prever(e, c, "m")[0] for e in (antes, depois, outro_treino))
+        assert np.array_equal(a["p_sim"].to_numpy(), b["p_sim"].to_numpy()) and not np.array_equal(a["p_sim"].to_numpy(), outra["p_sim"].to_numpy())
+        assert ciclo._log_loss(a) != ciclo._log_loss(b)
+        assert "voto" not in antes.entradas_do_teste(c.familia)
+
+
+def test_treino_no_recorte_na_participacao(pronta):
+    recorte = Recorte("partido", ("PSDB",))
+    for familia, mais in (("arvores", {}), ("regras", REGRAS_P)):
+        e = etapa_p(pronta)
+        _, tudo = lab.prever(e, candidato(familia, **mais), "m", recorte)
+        _, so_dele = lab.prever(e, candidato(familia, treino="recorte", **mais), "m", recorte)
+        assert so_dele["votos"] * 3 == tudo["votos"] == len(e.treino(familia).linhas)
+
+
+def test_minimo_de_dias_na_participacao_conta_dias_com_linha(pronta, monkeypatch):
+    # ninguém registra nada nas votações de teste, menos em uma: no alvo do voto haveria um dia só
+    gravadas = participacao.ler_regras(CAPTURA, RODADAS_P[0], "H3", pronta.raiz / "dados/previsoes")
+    uma = gravadas["regra-p1"]["id_votacao"].iloc[0]
+    quase = {n: t.assign(voto=np.where(t["id_votacao"] == uma, "Sim", "Obstrução")) for n, t in gravadas.items()}
+    e = etapa_p(pronta, gravadas=quase)
+    registro = dataclasses.replace(SEM_RECORTE, alvo="participacao")
+    onde = lab.onde_e_medido(e, None)
+    assert (onde.dias, onde.votos) == (6, len(e.regra_1))
+    bom = {"bom": (com_probabilidade(e, "ciclo-2-bom", 0.99), {})}
+    for minimo, tem in ((6, True), (7, False)):
+        monkeypatch.setattr(lab, "MINIMO_DE_DIAS", minimo)
+        saida = lab.medir(e, registro, onde, None, bom)
+        assert saida["onde_e_medido"]["tem_veredito"] is tem and (saida["candidatos"]["bom"]["veredito"] == SEM_VEREDITO) is not tem
+
+
+def test_regras_p_que_nao_sao_as_do_relatorio_sao_recusadas(mundo_p):
+    trocar_no_json(mundo_p / MEDIDAS_DA_PARTICIPACAO, 0.123456, "rodadas", "rodada-2", "H1", "regras", "regra-p2", "geral", "log_loss", "valor")
+    with pytest.raises(ValueError, match="rodada 2, H1: regra-p2.*0.123456.*rode `make participacao`"):
+        lab.rodar(so_h1(mundo_p), lab.Fonte(CAPTURA, mundo_p), RODADAS_P)
+
+
+def test_regras_p_de_outra_captura_ou_nunca_medidas_sao_recusadas(mundo_p):
+    trocar_no_json(mundo_p / MEDIDAS_DA_PARTICIPACAO, "2026-01-01", "captura")
+    with pytest.raises(ciclo.CicloRecusado, match="regras P foram medidas na captura 2026-01-01"):
+        lab.rodar(so_h1(mundo_p), lab.Fonte(CAPTURA, mundo_p), RODADAS_P)
+    (mundo_p / MEDIDAS_DA_PARTICIPACAO).unlink()
+    with pytest.raises(ciclo.CicloRecusado, match="rode `make participacao` antes"):
+        lab.rodar(so_h1(mundo_p), lab.Fonte(CAPTURA, mundo_p), RODADAS_P)
+
+
+def test_regras_p_de_outras_votacoes_de_teste_sao_recusadas(mundo_p):
+    curta = previsao.Rodada(1, RODADAS_P[0].treino, ("2023-07-01", "2023-07-05"))
+    with pytest.raises(ValueError, match="não são das votações de teste"):
+        lab.rodar(so_h1(mundo_p), lab.Fonte(CAPTURA, mundo_p), (curta,))
+
+
+def test_variaveis_trocadas_sao_acusadas_na_participacao(mundo_p, pronta):
+    t = pronta.variaveis["H1"]
+    # a variável das regras P, só na rodada 3, onde não há número publicado das árvores
+    do_teste = t["id_votacao"].isin(rodada.votacoes_do_periodo(pronta.base, RODADAS_P[2].teste))
+    variaveis.gravar(t.assign(dep_participacao=t["dep_participacao"].where(~do_teste, 0.05)), CAPTURA, mundo_p / "dados/variaveis")
+    with pytest.raises(ValueError, match="rodada 3, H1: regra-p2, refeita com as variáveis"):
+        lab.rodar(so_h1(mundo_p), lab.Fonte(CAPTURA, mundo_p), RODADAS_P)
+    # outra variável qualquer: quem acusa são as árvores do ciclo 1, no alvo do voto
+    g = np.random.default_rng(1)
+    variaveis.gravar(t.assign(dep_taxa_sim=g.random(len(t)), part_taxa_sim_no_tipo=g.random(len(t)), dep_votos=g.random(len(t))), CAPTURA, mundo_p / "dados/variaveis")
+    registro = dataclasses.replace(lab.ler_registro(2, mundo_p), horizontes=("H1",))
+    with pytest.raises(lab.CampeaoNaoReproduzido, match="H1: as variáveis não são as do ciclo 1"):
+        lab.rodar(registro, lab.Fonte(CAPTURA, mundo_p), RODADAS_P)
+    # sem candidato de árvores, o resultado diz o que ficou sem conferir
+    saida, _ = lab.rodar(so_h1(mundo_p), lab.Fonte(CAPTURA, mundo_p), RODADAS_P)
+    assert saida["conferencia_das_variaveis"] == {"H1": {"pelo_campeao": False, "limite": lab.SEM_ARVORES_NA_PARTICIPACAO, "rodadas": {}}}
+
+
+@pytest.mark.parametrize("alvo", ["voto", "participacao"])
+def test_descricao_sai_so_nos_horizontes_em_que_a_variavel_existe(pronto, pronta, tmp_path, alvo):
+    texto = {"voto": REGISTRO, "participacao": REGISTRO_P}[alvo].replace('["H1", "H3"]', '["H2", "H3"]').replace('["tipo_proposicao"]', '["tipo_proposicao", "orientacao_do_partido"]')
+    registrar(tmp_path, texto)
+    registro = lab.ler_registro(2, tmp_path)
+    assert registro.descricoes == ("tipo_proposicao", "orientacao_do_partido")
+    for h in ("H1", "H3") if alvo == "voto" else ("H2", "H3"):
+        e = etapa(pronto, h=h) if alvo == "voto" else etapa_p(pronta, h=h)
+        campeao = (com_probabilidade(e, CAMPEOES["voto", h].nome, 0.6), {}) if alvo == "voto" else None
+        saida = lab.medir(e, registro, lab.onde_e_medido(e, registro.recorte), campeao, {"c": (com_probabilidade(e, "ciclo-2-c", 0.7), {})})
+        assert set(saida["descricoes"]) == {"partido", "tipo_proposicao", *(["orientacao_do_partido"] if h == "H3" else [])}
+    # o recorte e a separação continuam a pedir a variável em todos os horizontes
+    for antes, depois in (('variavel = "partido"', 'variavel = "orientacao_do_partido"'), ('separado_por = "partido"', 'separado_por = "orientacao_do_partido"')):
+        registrar(tmp_path, texto.replace(antes, depois))
+        with pytest.raises(ciclo.CicloRecusado, match="não existe em H2"):
+            lab.ler_registro(2, tmp_path)

@@ -19,6 +19,7 @@ O [relatório do experimento](../docs/relatorio.md) cita `regras.json`, `prova-e
 | --- | --- | --- |
 | `base.json` | Medidas da base com desenvolvimento em 2019–2026. Dá origem a `docs/base.md` | `make base` |
 | `regras.json` | Regras simples nas três rodadas. É a referência dos ciclos | `make regras` |
+| `regras-de-participacao.json` | Regras P1 a P5, do alvo de participação, nas três rodadas. É a referência dos ciclos com esse alvo | `make participacao` |
 | `ciclo-<n>.json` | Resultado do ciclo `n`, a partir do 2. Cada ciclo é medido uma vez | `make laboratorio CICLO=<n>` |
 | `execucoes.jsonl` | Livro de execuções: uma linha no início e outra no fim de cada execução, inclusive a que falha. Passa a existir no primeiro ciclo do laboratório | `make laboratorio CICLO=<n>` |
 | `prova-conferencia.json` | A primeira prova refeita como rodada 3 e comparada com `prova.json` | `python -m lab prova --conferir` |

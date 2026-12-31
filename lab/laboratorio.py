@@ -39,6 +39,17 @@ Leituras que o contrato não fecha, feitas aqui:
   menos de `MINIMO_DE_DIAS`.
 - **Outro registro.** O SHA-256 do registro é comparado com o das execuções do livro e também com o
   das marcas das execuções que falharam em `dados`, que outro clone pode ter deixado.
+
+O alvo de participação (protocolo 2.0, seção 4.1). As regras P e a conversão são de `lab/participacao.py`.
+Aqui dentro as previsões andam na forma do voto: `p_sim` é a probabilidade de registrar, e `voto` é
+"Sim" em quem registrou e "Não" em quem não registrou. Assim a medida é uma só. O que muda:
+
+- o treino são todas as linhas do período, e o desfecho é o registro;
+- as regras são as P. Na família "regras", elas são contadas na primeira metade do treino;
+- não há campeão. A referência é a melhor regra P, e o que fala do campeão sai nulo no resultado;
+- em toda etapa, as regras P gravadas são conferidas com o relatório delas e refeitas com as variáveis;
+- a conferência das variáveis continua a ser a das árvores do ciclo 1, no alvo do voto;
+- ao gravar, as previsões voltam à forma própria: `p_registra`, e o voto da tabela de votos.
 """
 
 from __future__ import annotations
@@ -63,7 +74,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from . import ciclo, coleta, medidas, modelos, placar_das_regras, prova, regras, rodada, variaveis
+from . import ciclo, coleta, medidas, modelos, participacao, placar_das_regras, prova, regras, rodada, variaveis
 from .ciclo import LINHA, CicloRecusado
 from .contrato_do_laboratorio import (
     ALVOS,
@@ -79,12 +90,14 @@ from .contrato_do_laboratorio import (
     LIVRO_DE_EXECUCOES,
     MARCA_DA_EXECUCAO,
     MAXIMO_DE_CANDIDATOS,
+    MEDIDAS_DA_PARTICIPACAO,
     MINIMO_DE_DIAS,
     PARAMETROS,
     PASTA_DA_EXECUCAO_QUE_FALHOU,
     PASTA_DAS_PREVISOES_DO_CICLO,
     PASTA_DOS_CICLOS,
     PRIMEIRO_CICLO,
+    REGRAS_DE_PARTICIPACAO_POR_HORIZONTE,
     RESULTADO_DO_CICLO,
     SEM_VEREDITO,
     SITUACOES,
@@ -101,17 +114,21 @@ from .previsao import ARQUIVO_DAS_MEDIDAS, COLUNAS_DE_RECORTE, PASTA_DAS_PREVISO
 from .tempo import HORIZONTES, Base
 
 CONCLUIDA, FALHOU = SITUACOES
+VOTO, PARTICIPACAO = ALVOS
 AUSENTE = modelos.AUSENTE_EM_TEXTO
 OUTROS = "(outros)"
 MINIMO_NA_DESCRICAO = 200  # valor com menos votos do que isto é descrito dentro de OUTROS
 CATEGORICAS = {v.nome for v in VARIAVEIS if v.tipo == "categoria"}
 PARAMETROS_INTEIROS = ("arvores", "folhas", "minimo_por_folha")
-MODELOS = {"regras": modelos.ModeloRegras, "arvores": modelos.ModeloArvores}
+REGRAS_DO_ALVO = {VOTO: REGRAS_POR_HORIZONTE, PARTICIPACAO: REGRAS_DE_PARTICIPACAO_POR_HORIZONTE}
 SINAIS = (signal.SIGTERM, signal.SIGHUP)
 PROVISORIA = "provisoria"  # subpasta das previsões enquanto o resultado não está gravado
 CODIGO_CARREGAVEL = (".py", ".pyc", ".so")  # o que o Python carregaria da raiz ou de `lab`
 LIMITE_DA_RODADA_3 = "a rodada 3 não tem número publicado das árvores neste horizonte: nela, as variáveis só ficam identificadas pelo SHA-256 em arquivos_lidos"
 SEM_ARVORES = "nenhum candidato lê as variáveis para prever: elas não foram conferidas, só identificadas pelo SHA-256 em arquivos_lidos"
+LIMITE_NA_PARTICIPACAO = "as árvores do ciclo 1 só são conferidas nas rodadas 1 e 2; na rodada 3, só as variáveis das regras P foram conferidas, refazendo-as, e as outras só ficam identificadas pelo SHA-256 em arquivos_lidos"
+SEM_ARVORES_NA_PARTICIPACAO = "nenhum candidato é de árvores: só as variáveis das regras P foram conferidas, refazendo-as nas três rodadas; as outras só ficam identificadas pelo SHA-256 em arquivos_lidos"
+SEM_CAMPEAO = "não se aplica: não há campeão de participação, e a referência é a melhor regra P"
 _NOME = re.compile(r"[a-z0-9-]+")
 
 
@@ -121,6 +138,29 @@ class CampeaoNaoReproduzido(RuntimeError):
 
 class Interrompida(BaseException):
     """O processo recebeu um sinal para terminar. Não é `Exception`, para ninguém no caminho a engolir."""
+
+
+class ModeloRegrasP(modelos.ModeloRegras):
+    """A regressão de `ModeloRegras`, com as probabilidades das regras P no lugar das do voto."""
+
+    @staticmethod
+    def _recusar_estranhas(colunas) -> None:
+        das_regras = {participacao.nome_da_regra(n) for numeros in REGRAS_DE_PARTICIPACAO_POR_HORIZONTE.values() for n in numeros}
+        estranhas = [c for c in colunas if c not in das_regras]
+        if estranhas or not len(colunas):
+            raise ValueError(f"a regressão da participação só recebe probabilidades de regras P; recebeu {estranhas}")
+
+
+MODELOS = {
+    (VOTO, "regras"): modelos.ModeloRegras,
+    (VOTO, "arvores"): modelos.ModeloArvores,
+    (PARTICIPACAO, "regras"): ModeloRegrasP,
+    (PARTICIPACAO, "arvores"): modelos.ModeloArvores,
+}
+
+
+def nome_da_regra(numero: int, alvo: str) -> str:
+    return participacao.nome_da_regra(numero) if alvo == PARTICIPACAO else f"regra-{numero}"
 
 
 # ---------------------------------------------------------------------------------------
@@ -185,13 +225,19 @@ def _categorica(nome: object, horizontes: Sequence[str], onde: str) -> str:
     return nome
 
 
-def _existentes(familia: str, horizonte: str) -> tuple:
-    return REGRAS_POR_HORIZONTE[horizonte] if familia == "regras" else VARIAVEIS_POR_HORIZONTE[horizonte]
+def _descrita(nome: object, horizontes: Sequence[str]) -> str:
+    """Basta existir em um horizonte do ciclo: `medir` só a descreve onde ela existe."""
+    onde_existe = [h for h in horizontes if nome in VARIAVEIS_POR_HORIZONTE[h]]
+    return _categorica(nome, onde_existe or horizontes, "descricoes")
 
 
-def entradas_do_horizonte(candidato: Candidato, horizonte: str) -> tuple:
+def _existentes(familia: str, horizonte: str, alvo: str) -> tuple:
+    return REGRAS_DO_ALVO[alvo][horizonte] if familia == "regras" else VARIAVEIS_POR_HORIZONTE[horizonte]
+
+
+def entradas_do_horizonte(candidato: Candidato, horizonte: str, alvo: str = VOTO) -> tuple:
     """As entradas que valem no horizonte: as da lista que existem nele, menos as de `sem`."""
-    existentes = _existentes(candidato.familia, horizonte)
+    existentes = _existentes(candidato.familia, horizonte, alvo)
     pedidas = existentes if candidato.entradas == TODAS else candidato.entradas
     return tuple(e for e in existentes if e in pedidas and e not in candidato.sem)
 
@@ -208,18 +254,19 @@ def _parametros(dado: object, familia: str, onde: str) -> dict:
     return dict(dado)
 
 
-def _candidato(dado: object, horizontes: Sequence[str], recorte: Recorte | None, posicao: int) -> Candidato:
+def _candidato(dado: object, horizontes: Sequence[str], recorte: Recorte | None, posicao: int, alvo: str) -> Candidato:
     onde = f"candidato {posicao}"
     _conferir_chaves(dado, Candidato, onde)
     nome = dado["nome"]
     _exigir(isinstance(nome, str) and bool(_NOME.fullmatch(nome)), f"{onde}: o nome {nome!r} só pode ter letras minúsculas, números e hífen")
     _exigir(nome not in {c.nome for c in CAMPEOES.values()}, f"{onde}: {nome} é o nome do campeão")
+    _exigir(alvo != PARTICIPACAO or nome not in {nome_da_regra(n, alvo) for h in HORIZONTES for n in REGRAS_DO_ALVO[alvo][h]}, f"{onde}: {nome} é o nome de uma regra P")
     onde = f"candidato {nome}"
     familia = dado["familia"]
     _exigir(familia in FAMILIAS, f"{onde}: família {familia!r} desconhecida; valem {', '.join(FAMILIAS)}")
     parametros = _parametros(dado["parametros"], familia, onde)
 
-    conhecidas = {e for h in HORIZONTES for e in _existentes(familia, h)}
+    conhecidas = {e for h in HORIZONTES for e in _existentes(familia, h, alvo)}
     entradas = dado["entradas"]
     if entradas != TODAS:
         entradas = _lista(entradas, f"{onde}: entradas")
@@ -242,14 +289,14 @@ def _candidato(dado: object, horizontes: Sequence[str], recorte: Recorte | None,
         _exigir(minimo == 0, f"{onde}: minimo_por_grupo sem separado_por")
 
     candidato = Candidato(nome, familia, entradas, parametros, sem, treino, separado_por, minimo)
-    vazios = [h for h in horizontes if not entradas_do_horizonte(candidato, h)]
+    vazios = [h for h in horizontes if not entradas_do_horizonte(candidato, h, alvo)]
     _exigir(not vazios, f"{onde}: não sobra entrada nenhuma em {', '.join(vazios)}")
     return candidato
 
 
-def _o_que_o_define(candidato: Candidato, horizontes: Sequence[str]) -> tuple:
+def _o_que_o_define(candidato: Candidato, horizontes: Sequence[str], alvo: str) -> tuple:
     """Tudo do candidato, menos o nome. Dois iguais nisto são o mesmo candidato."""
-    entradas = tuple(entradas_do_horizonte(candidato, h) for h in horizontes)
+    entradas = tuple(entradas_do_horizonte(candidato, h, alvo) for h in horizontes)
     return candidato.familia, entradas, tuple(sorted(candidato.parametros.items())), candidato.treino, candidato.separado_por, candidato.minimo_por_grupo
 
 
@@ -272,13 +319,13 @@ def interpretar_registro(numero: int, dado: dict) -> Ciclo:
         valores = _lista(dado["recorte"]["valores"], "recorte.valores")
         _exigir(all(isinstance(v, str) and v for v in valores), "recorte.valores: só textos não vazios")
         recorte = Recorte(_categorica(dado["recorte"]["variavel"], horizontes, "recorte.variavel"), valores)
-    descricoes = tuple(_categorica(v, horizontes, "descricoes") for v in _lista(dado.get("descricoes", []), "descricoes", vazia=True))
+    descricoes = tuple(_descrita(v, horizontes) for v in _lista(dado.get("descricoes", []), "descricoes", vazia=True))
     _exigir(isinstance(dado["candidatos"], list) and 1 <= len(dado["candidatos"]) <= MAXIMO_DE_CANDIDATOS, f"candidatos: de 1 a {MAXIMO_DE_CANDIDATOS}")
-    candidatos = tuple(_candidato(c, horizontes, recorte, i) for i, c in enumerate(dado["candidatos"], 1))
+    candidatos = tuple(_candidato(c, horizontes, recorte, i, dado["alvo"]) for i, c in enumerate(dado["candidatos"], 1))
     _exigir(len({c.nome for c in candidatos}) == len(candidatos), "candidatos: há nome repetido")
     vistos: dict[tuple, str] = {}
     for c in candidatos:
-        igual = vistos.setdefault(_o_que_o_define(c, horizontes), c.nome)
+        igual = vistos.setdefault(_o_que_o_define(c, horizontes, dado["alvo"]), c.nome)
         _exigir(igual == c.nome, f"candidatos: {igual} e {c.nome} são o mesmo candidato com dois nomes")
     return Ciclo(numero, pergunta, espera, ressalvas, dado["alvo"], horizontes, candidatos, recorte, descricoes)
 
@@ -354,11 +401,11 @@ def regras_a_contar(numeros: Iterable[int], horizonte: str) -> tuple[int, ...]:
 
 @dataclass(frozen=True)
 class Treino:
-    """As linhas de treino de uma família, na ordem (votação, deputado), só com voto Sim ou Não."""
+    """As linhas de treino de uma família, na ordem (votação, deputado). No alvo do voto, só as de voto Sim ou Não."""
 
     linhas: pd.DataFrame  # LINHA
     entradas: pd.DataFrame  # uma coluna por entrada possível
-    sim: np.ndarray
+    sim: np.ndarray  # na participação, 1 é ter registrado
     ajuste: dict  # o que dizer delas no resultado
 
 
@@ -369,13 +416,18 @@ class Etapa:
     base: Base
     r: Rodada
     horizonte: str
-    das_regras: dict[str, pd.DataFrame]  # previsões gravadas por `make regras`, todas nas mesmas linhas e ordem
+    das_regras: dict[str, pd.DataFrame]  # previsões gravadas das regras do alvo, todas nas mesmas linhas e ordem, na forma do voto
     variaveis: pd.DataFrame | None  # a tabela do horizonte; None quando nenhum método precisa dela
     numeros: tuple[int, ...]  # regras de que algum método precisa
+    alvo: str = VOTO
+    votos_do_teste: pd.Series | None = None  # só na participação: o voto da tabela de votos, para gravar
 
     @property
     def regra_1(self) -> pd.DataFrame:
-        return self.das_regras["regra-1"]
+        return self.das_regras[nome_da_regra(1, self.alvo)]
+
+    def para_gravar(self, previsoes: pd.DataFrame) -> pd.DataFrame:
+        return previsoes if self.alvo == VOTO else participacao.na_forma_da_participacao(previsoes, self.votos_do_teste)
 
     @cached_property
     def variaveis_do_teste(self) -> pd.DataFrame:
@@ -383,22 +435,29 @@ class Etapa:
 
     @cached_property
     def _treino_das_arvores(self) -> Treino:
-        """As mesmas linhas de `ciclo.ajustar_arvores`, na mesma ordem."""
+        """As mesmas linhas de `ciclo.ajustar_arvores`, na mesma ordem. Na participação, também quem não votou Sim nem Não."""
         ids = rodada.votacoes_do_periodo(self.base, self.r.treino)
         do_periodo = self.variaveis[self.variaveis["id_votacao"].isin(ids)]
         sem_variaveis = set(ids) - set(do_periodo["id_votacao"])
         if sem_variaveis:
             raise ValueError(f"rodada {self.r.numero}, {self.horizonte}: {len(sem_variaveis)} votação(ões) de treino sem variáveis")
         votos = rodada.desfechos(self.base, ids).astype({"id_deputado": "int64"})
-        votos = votos[votos["voto"].isin(VOTOS_DO_ALVO)]
-        treino = do_periodo.merge(votos, on=LINHA, how="inner", validate="one_to_one").sort_values(LINHA).reset_index(drop=True)
+        so_do_alvo = self.alvo == VOTO
+        if so_do_alvo:
+            votos = votos[votos["voto"].isin(VOTOS_DO_ALVO)]
+        treino = do_periodo.merge(votos, on=LINHA, how="inner" if so_do_alvo else "left", validate="one_to_one").sort_values(LINHA).reset_index(drop=True)
         ajuste = {"ajustado_em": list(self.r.treino), "linhas_do_periodo": len(do_periodo)}
-        return Treino(treino[LINHA], treino[list(VARIAVEIS_POR_HORIZONTE[self.horizonte])], _sim(treino["voto"]), ajuste)
+        return Treino(treino[LINHA], treino[list(VARIAVEIS_POR_HORIZONTE[self.horizonte])], _sim(treino["voto"]) if so_do_alvo else participacao.registrou(treino["voto"]), ajuste)
 
     @cached_property
     def _treino_das_regras(self) -> Treino:
         """As mesmas linhas de `ciclo.ajustar_regras`: regras contadas na primeira metade, linhas da segunda."""
         metades = ciclo.partir_treino(self.base, self.r)
+        if self.alvo == PARTICIPACAO:
+            linhas, respostas = participacao.prever(self.base, self.variaveis, metades, self.horizonte)
+            entradas = pd.DataFrame({nome: t[participacao.P_REGISTRA] for nome, t in respostas.items()})
+            ajuste = {"regras_contadas_em": list(metades.treino), "ajustado_em": list(metades.teste), "linhas_do_periodo": len(linhas)}
+            return Treino(linhas, entradas, participacao.registrou(participacao.votos_das_linhas(self.base, linhas)), ajuste)
         numeros = regras_a_contar(self.numeros, self.horizonte)
         previsoes = rodada.juntar_desfecho(self.base, rodada.prever(self.base, metades, self.horizonte, [regra for regra in regras.REGRAS if regra.numero in numeros]))
         linhas = int((previsoes["metodo"] == "regra-1").sum())
@@ -440,13 +499,13 @@ def _sim(voto: pd.Series) -> np.ndarray:
     return (voto == "Sim").to_numpy().astype(int)
 
 
-def _colunas(candidato: Candidato, horizonte: str) -> list[str]:
-    entradas = entradas_do_horizonte(candidato, horizonte)
-    return [f"regra-{n}" for n in entradas] if candidato.familia == "regras" else list(entradas)
+def _colunas(candidato: Candidato, horizonte: str, alvo: str = VOTO) -> list[str]:
+    entradas = entradas_do_horizonte(candidato, horizonte, alvo)
+    return [nome_da_regra(n, alvo) for n in entradas] if candidato.familia == "regras" else list(entradas)
 
 
-def _novo(candidato: Candidato):
-    return MODELOS[candidato.familia](**candidato.parametros)
+def _novo(candidato: Candidato, alvo: str = VOTO):
+    return MODELOS[alvo, candidato.familia](**candidato.parametros)
 
 
 @dataclass
@@ -468,14 +527,14 @@ class Ajustado:
 
 def ajustar(etapa: Etapa, candidato: Candidato, recorte: Recorte | None = None) -> tuple[Ajustado, dict]:
     """Ajusta um candidato só com o treino da rodada. Devolve também o que foi usado."""
-    treino, colunas = etapa.treino(candidato.familia), _colunas(candidato, etapa.horizonte)
+    treino, colunas = etapa.treino(candidato.familia), _colunas(candidato, etapa.horizonte, etapa.alvo)
     usar = np.ones(len(treino.sim), dtype=bool)
     if candidato.treino == "recorte":
         usar = np.isin(etapa.categoria_no_treino(candidato.familia, recorte.variavel), recorte.valores)
         if not usar.any():
             raise ValueError(f"rodada {etapa.r.numero}, {etapa.horizonte}: {candidato.nome} não tem linha de treino no recorte")
     entradas, sim = treino.entradas.loc[usar, colunas], treino.sim[usar]
-    ajustado = Ajustado(_novo(candidato), {})
+    ajustado = Ajustado(_novo(candidato, etapa.alvo), {})
     ajustado.geral.ajustar(entradas, sim)
     grupos = None
     if candidato.separado_por:
@@ -484,7 +543,7 @@ def ajustar(etapa: Etapa, candidato: Candidato, recorte: Recorte | None = None) 
         bastam = [v for v, n in votos.items() if n >= candidato.minimo_por_grupo and v != AUSENTE]
         de_um_lado_so = [v for v in bastam if len(set(sim[valores == v])) < 2]
         for valor in (v for v in bastam if v not in de_um_lado_so):
-            ajustado.proprios[valor] = _novo(candidato)
+            ajustado.proprios[valor] = _novo(candidato, etapa.alvo)
             ajustado.proprios[valor].ajustar(entradas[valores == valor], sim[valores == valor])
         grupos = {
             "separado_por": candidato.separado_por,
@@ -512,7 +571,7 @@ def ajustar(etapa: Etapa, candidato: Candidato, recorte: Recorte | None = None) 
 def prever(etapa: Etapa, candidato: Candidato, metodo: str, recorte: Recorte | None = None) -> tuple[pd.DataFrame, dict]:
     """Ajusta e prevê o teste. A previsão tem a forma das regras e traz o desfecho, juntado depois."""
     ajustado, usado = ajustar(etapa, candidato, recorte)
-    entradas = etapa.entradas_do_teste(candidato.familia)[_colunas(candidato, etapa.horizonte)]
+    entradas = etapa.entradas_do_teste(candidato.familia)[_colunas(candidato, etapa.horizonte, etapa.alvo)]
     valores = etapa.categoria_no_teste(candidato.separado_por) if candidato.separado_por else None
     return ciclo.montar_previsoes(metodo, ajustado.prever(entradas, valores), etapa.regra_1), usado
 
@@ -539,7 +598,7 @@ def _citar(perdas: dict[str, float], nome: str) -> dict:
     return {"metodo": nome, "log_loss": _arredondar(perdas[nome])}
 
 
-def descrever(valores: np.ndarray, regra: pd.DataFrame, campeao: pd.DataFrame, candidatos: dict[str, pd.DataFrame], agrupar: bool) -> dict:
+def descrever(valores: np.ndarray, regra: pd.DataFrame, campeao: pd.DataFrame | None, candidatos: dict[str, pd.DataFrame], agrupar: bool) -> dict:
     """Por valor de uma variável, no teste inteiro: votos, log loss e parcela da diferença entre campeão e regra.
 
     As tabelas têm as mesmas linhas, na mesma ordem de `valores`. A contribuição de um valor é a soma,
@@ -547,33 +606,35 @@ def descrever(valores: np.ndarray, regra: pd.DataFrame, campeao: pd.DataFrame, c
     As contribuições somam 1; negativa quer dizer que ali a diferença é para o lado contrário do total.
     Com total perto de zero elas ficam enormes, e quem se lê é `contribuicao_em_log_loss`: a mesma soma
     dividida pelos votos do teste inteiro. As dos valores somam a diferença total de log loss.
+
+    Sem campeão, o que fala dele e da diferença sai nulo.
     """
     contam = regra["voto"].isin(VOTOS_DO_ALVO).to_numpy()
     sim = _sim(regra.loc[contam, "voto"])
-    perda = {nome: medidas._perdas_log(t.loc[contam, "p_sim"].to_numpy(dtype="float64"), sim) for nome, t in {"regra": regra, "campeao": campeao, **{f"candidato {n}": c for n, c in candidatos.items()}}.items()}
-    diferenca = perda["campeao"] - perda["regra"]
+    perda = {nome: medidas._perdas_log(t.loc[contam, "p_sim"].to_numpy(dtype="float64"), sim) for nome, t in {"regra": regra, "campeao": campeao, **{f"candidato {n}": c for n, c in candidatos.items()}}.items() if t is not None}
+    diferenca = None if campeao is None else perda["campeao"] - perda["regra"]
     valores = pd.Series(valores[contam], dtype=object)
     votos = valores.value_counts()
     agrupados = sorted(votos.index[votos < MINIMO_NA_DESCRICAO]) if agrupar else []
     valores = valores.mask(valores.isin(agrupados), OUTROS)
-    total, por_valor = float(diferenca.sum()), {}
+    total, por_valor = None if diferenca is None else float(diferenca.sum()), {}
     for valor in sorted(set(valores)):
         do_valor = (valores == valor).to_numpy()
         por_valor[valor] = {
             "votos": int(do_valor.sum()),
             "parcela_dos_votos": _arredondar(do_valor.mean()),
             "log_loss_da_melhor_regra": _arredondar(perda["regra"][do_valor].mean()),
-            "log_loss_do_campeao": _arredondar(perda["campeao"][do_valor].mean()),
+            "log_loss_do_campeao": None if campeao is None else _arredondar(perda["campeao"][do_valor].mean()),
             "log_loss_dos_candidatos": {nome: _arredondar(perda[f"candidato {nome}"][do_valor].mean()) for nome in candidatos},
             "contribuicao_para_a_diferenca": _arredondar(diferenca[do_valor].sum() / total) if total else None,
-            "contribuicao_em_log_loss": _arredondar(diferenca[do_valor].sum() / len(diferenca)),
+            "contribuicao_em_log_loss": None if diferenca is None else _arredondar(diferenca[do_valor].sum() / len(diferenca)),
         }
     return {
         "onde": "teste inteiro",
         "vale_para_o_ganho": False,
         "melhor_regra": str(regra["metodo"].iloc[0]),
-        "campeao": str(campeao["metodo"].iloc[0]),
-        "diferenca_total_de_log_loss": _arredondar(diferenca.mean()),
+        "campeao": None if campeao is None else str(campeao["metodo"].iloc[0]),
+        "diferenca_total_de_log_loss": None if diferenca is None else _arredondar(diferenca.mean()),
         "agrupados_em_outros": agrupados,
         "valores": por_valor,
     }
@@ -584,8 +645,8 @@ class Onde:
     """As linhas do teste em que o ciclo é medido e o que há nelas."""
 
     linhas: np.ndarray  # uma marca por linha da regra 1
-    votos: int
-    dias: int  # com voto Sim ou Não
+    votos: int  # na participação, linhas
+    dias: int  # com voto Sim ou Não; na participação, com linha
     votacoes: int
 
 
@@ -606,10 +667,10 @@ def comparar(metodo: pd.DataFrame, referencia: pd.DataFrame, dias: int) -> dict 
     return comparacao if dias >= MINIMO_DE_DIAS else {**comparacao, "veredito": SEM_VEREDITO}
 
 
-def medir(etapa: Etapa, registro: Ciclo, onde: Onde, campeao: tuple[pd.DataFrame, dict], candidatos: dict[str, tuple[pd.DataFrame, dict]]) -> dict:
-    """As medidas de uma rodada e horizonte. As previsões chegam prontas, todas nas linhas da regra 1."""
-    do_campeao = CAMPEOES[registro.alvo, etapa.horizonte].nome
-    concorrentes = {**etapa.das_regras, do_campeao: campeao[0]}
+def medir(etapa: Etapa, registro: Ciclo, onde: Onde, campeao: tuple[pd.DataFrame, dict] | None, candidatos: dict[str, tuple[pd.DataFrame, dict]]) -> dict:
+    """As medidas de uma rodada e horizonte. As previsões chegam prontas, todas nas linhas da regra 1. Sem campeão, só as regras concorrem."""
+    do_campeao = CAMPEOES[registro.alvo, etapa.horizonte].nome if campeao else None
+    concorrentes = {**etapa.das_regras, **({do_campeao: campeao[0]} if campeao else {})}
     no_recorte = {nome: tabela[onde.linhas] for nome, tabela in concorrentes.items()}
     das_regras = lambda perdas: melhor({nome: perdas[nome] for nome in etapa.das_regras})
     perdas_no_inteiro = _perdas(concorrentes)
@@ -618,7 +679,8 @@ def medir(etapa: Etapa, registro: Ciclo, onde: Onde, campeao: tuple[pd.DataFrame
     # Recorte sem voto nenhum nesta rodada: não há perda, referência nem medida.
     perdas = _perdas(no_recorte) if onde.votos else {}
     referencia, melhor_regra = (melhor(perdas), das_regras(perdas)) if perdas else (None, None)
-    resumir = lambda tabela: medidas.resumo(tabela) if onde.votos else None
+    resumo = participacao.resumo if registro.alvo == PARTICIPACAO else medidas.resumo
+    resumir = lambda tabela: resumo(tabela) if onde.votos else None
     contra = lambda tabela, nome: comparar(tabela, no_recorte[nome], onde.dias) if nome else None
 
     medidos = {}
@@ -640,7 +702,7 @@ def medir(etapa: Etapa, registro: Ciclo, onde: Onde, campeao: tuple[pd.DataFrame
                 "comparacao": comparar(previsoes, concorrentes[referencia_no_inteiro], dias_no_inteiro),
             },
         }
-    variaveis_descritas = dict.fromkeys([*([registro.recorte.variavel] if registro.recorte else []), *registro.descricoes])
+    variaveis_descritas = dict.fromkeys([*([registro.recorte.variavel] if registro.recorte else []), *(v for v in registro.descricoes if v in VARIAVEIS_POR_HORIZONTE[etapa.horizonte])])
     return {
         "treino": list(etapa.r.treino),
         "teste": list(etapa.r.teste),
@@ -655,13 +717,13 @@ def medir(etapa: Etapa, registro: Ciclo, onde: Onde, campeao: tuple[pd.DataFrame
         },
         "concorrentes_a_referencia": {nome: _arredondar(perda) for nome, perda in perdas.items()},
         "referencia": _citar(perdas, referencia) if perdas else None,
-        "campeao": {"metodo": do_campeao, "log_loss": _arredondar(perdas[do_campeao]) if perdas else None, "ajuste": campeao[1], "medidas": resumir(no_recorte[do_campeao]), "log_loss_no_teste_inteiro": _arredondar(perdas_no_inteiro[do_campeao])},
+        "campeao": {"metodo": do_campeao, "log_loss": _arredondar(perdas[do_campeao]) if perdas else None, "ajuste": campeao[1], "medidas": resumir(no_recorte[do_campeao]), "log_loss_no_teste_inteiro": _arredondar(perdas_no_inteiro[do_campeao])} if campeao else None,
         "candidatos": medidos,
         "descricoes": {
             variavel: descrever(
                 etapa.categoria_no_teste(variavel),
                 concorrentes[das_regras(perdas_no_inteiro)],
-                campeao[0],
+                campeao[0] if campeao else None,
                 {nome: previsoes for nome, (previsoes, _) in candidatos.items()},
                 agrupar=not (registro.recorte and variavel == registro.recorte.variavel),
             )
@@ -751,6 +813,16 @@ class Fonte:
             raise CicloRecusado(f"as regras foram medidas na captura {medido['captura']}, e o ciclo pede {self.captura}")
         return medido
 
+    @cached_property
+    def participacao_medida(self) -> dict:
+        arquivo = self.raiz / MEDIDAS_DA_PARTICIPACAO
+        if not arquivo.is_file():
+            raise CicloRecusado(f"{MEDIDAS_DA_PARTICIPACAO} não existe: rode `make participacao` antes")
+        medido = json.loads(arquivo.read_text(encoding="utf-8"))
+        if medido["captura"] != self.captura:
+            raise CicloRecusado(f"as regras P foram medidas na captura {medido['captura']}, e o ciclo pede {self.captura}")
+        return medido
+
     @property
     def previsoes(self) -> Path:
         return self.raiz / PASTA_DAS_PREVISOES
@@ -759,8 +831,10 @@ class Fonte:
         self._anotar(variaveis.caminho(self.captura, horizonte, self.raiz / PASTA_DAS_VARIAVEIS))
         return ciclo.conferir_variaveis(variaveis.ler(self.captura, horizonte, self.raiz / PASTA_DAS_VARIAVEIS), horizonte)
 
-    def etapa(self, r: Rodada, horizonte: str, tabela: pd.DataFrame | None, metodos: Iterable[Candidato]) -> Etapa:
+    def etapa(self, r: Rodada, horizonte: str, tabela: pd.DataFrame | None, metodos: Iterable[Candidato], alvo: str = VOTO) -> Etapa:
         """Junta e confere: as regras gravadas são as do relatório e as das votações de teste."""
+        if alvo == PARTICIPACAO:
+            return self._etapa_da_participacao(r, horizonte, tabela)
         self._anotar(*(rodada.caminho(self.captura, r.numero, horizonte, f"regra-{n}", self.previsoes) for n in REGRAS_POR_HORIZONTE[horizonte]))
         das_regras = ciclo.ler_regras(self.captura, r, horizonte, self.previsoes)
         if set(das_regras["regra-1"]["id_votacao"]) != set(rodada.votacoes_do_periodo(self.base, r.teste)):
@@ -768,6 +842,23 @@ class Fonte:
         ciclo.referencia(self.medido["rodadas"][f"rodada-{r.numero}"][horizonte], das_regras)
         numeros = {n for c in metodos if c.familia == "regras" for n in entradas_do_horizonte(c, horizonte)}
         return Etapa(self.base, r, horizonte, das_regras, tabela, tuple(sorted(numeros)))
+
+    def _etapa_da_participacao(self, r: Rodada, horizonte: str, tabela: pd.DataFrame) -> Etapa:
+        """As regras P gravadas são as do relatório, as das votações de teste e as que saem das variáveis de agora."""
+        numeros = REGRAS_DE_PARTICIPACAO_POR_HORIZONTE[horizonte]
+        medido = self.participacao_medida["rodadas"][f"rodada-{r.numero}"][horizonte]
+        self._anotar(*(participacao.caminho(self.captura, r.numero, horizonte, participacao.nome_da_regra(n), self.previsoes) for n in numeros))
+        gravadas = participacao.ler_regras(self.captura, r, horizonte, self.previsoes)
+        primeira = gravadas[participacao.nome_da_regra(1)]
+        if set(primeira["id_votacao"]) != set(rodada.votacoes_do_periodo(self.base, r.teste)):
+            raise ValueError(f"rodada {r.numero}, {horizonte}: as previsões das regras P não são das votações de teste")
+        das_regras = {nome: participacao.na_forma_do_voto(t) for nome, t in gravadas.items()}
+        try:
+            ciclo.referencia(medido, das_regras)
+        except ValueError as erro:  # a conferência é a do voto; só o comando que refaz as previsões é outro
+            raise ValueError(f"rodada {r.numero}, {horizonte}: {erro}".replace("make regras", "make participacao")) from erro
+        participacao.conferir_com_as_variaveis(self.base, tabela, r, horizonte, gravadas)
+        return Etapa(self.base, r, horizonte, das_regras, tabela, numeros, PARTICIPACAO, primeira["voto"])
 
 
 def _conferir_valores(tabela: pd.DataFrame, recorte: Recorte | None, horizonte: str) -> None:
@@ -779,7 +870,8 @@ def _conferir_valores(tabela: pd.DataFrame, recorte: Recorte | None, horizonte: 
 
 def rodar(registro: Ciclo, fonte: Fonte, rodadas: Sequence[Rodada] = RODADAS) -> tuple[dict, list[tuple[int, pd.DataFrame]]]:
     """Todas as rodadas e horizontes do ciclo. Devolve as medidas e as previsões, sem gravar nada."""
-    publicados = publicados_do_campeao(registro.alvo, registro.horizontes, fonte.raiz)
+    tem_campeao = registro.alvo == VOTO
+    publicados = publicados_do_campeao(registro.alvo, registro.horizontes, fonte.raiz) if tem_campeao else {}
     das_arvores = publicados_das_arvores(registro.horizontes, fonte.raiz)
     tem_arvores = any(c.familia == "arvores" for c in registro.candidatos)
     por_rodada: dict = {f"rodada-{r.numero}": {} for r in rodadas}
@@ -787,35 +879,40 @@ def rodar(registro: Ciclo, fonte: Fonte, rodadas: Sequence[Rodada] = RODADAS) ->
     das_variaveis: dict = {}
     previsoes = []
     for horizonte in registro.horizontes:  # por fora, para ler a tabela de variáveis uma vez só
-        campeao, tabela = CAMPEOES[registro.alvo, horizonte], fonte.variaveis(horizonte)
+        campeao, tabela = CAMPEOES[registro.alvo, horizonte] if tem_campeao else None, fonte.variaveis(horizonte)
         pelo_campeao = campeao == _ARVORES_DO_CICLO_1  # ele já lê todas as variáveis: não se refaz duas vezes
-        limite = None if pelo_campeao else LIMITE_DA_RODADA_3 if tem_arvores else SEM_ARVORES
+        com_arvores, sem_arvores = (LIMITE_DA_RODADA_3, SEM_ARVORES) if tem_campeao else (LIMITE_NA_PARTICIPACAO, SEM_ARVORES_NA_PARTICIPACAO)
+        limite = None if pelo_campeao else com_arvores if tem_arvores else sem_arvores
         das_variaveis[horizonte] = {"pelo_campeao": pelo_campeao, "limite": limite, "rodadas": {}}
         _conferir_valores(tabela, registro.recorte, horizonte)
         for r in rodadas:
             nome = f"rodada-{r.numero}"
-            etapa = fonte.etapa(r, horizonte, tabela, (campeao, *registro.candidatos))
+            etapa = fonte.etapa(r, horizonte, tabela, (*([campeao] if campeao else []), *registro.candidatos), registro.alvo)
             onde = onde_e_medido(etapa, registro.recorte)
-            do_campeao = prever(etapa, campeao, campeao.nome)
-            conferido = comparar_com_o_publicado(etapa, do_campeao[0], publicados)
+            do_campeao = prever(etapa, campeao, campeao.nome) if campeao else None
+            conferido = comparar_com_o_publicado(etapa, do_campeao[0], publicados) if campeao else None
             if conferido:
                 dos_campeoes.setdefault(nome, {})[horizonte] = _exigir_igual(conferido, etapa, "o campeão não se repete")
             if pelo_campeao and conferido:
                 das_variaveis[horizonte]["rodadas"][nome] = conferido
             elif tem_arvores and not pelo_campeao and (r.numero, horizonte) in das_arvores:
-                refeitas, _ = prever(etapa, _ARVORES_DO_CICLO_1, _ARVORES_DO_CICLO_1.nome)
+                # O número publicado é do alvo do voto, qualquer que seja o alvo do ciclo.
+                do_voto = etapa if registro.alvo == VOTO else fonte.etapa(r, horizonte, tabela, (_ARVORES_DO_CICLO_1,))
+                refeitas, _ = prever(do_voto, _ARVORES_DO_CICLO_1, _ARVORES_DO_CICLO_1.nome)
                 conferidas = comparar_com_o_publicado(etapa, refeitas, das_arvores)
                 das_variaveis[horizonte]["rodadas"][nome] = _exigir_igual(conferidas, etapa, "as variáveis não são as do ciclo 1")
             dos_candidatos = {c.nome: prever(etapa, c, f"ciclo-{registro.numero}-{c.nome}", registro.recorte) for c in registro.candidatos}
             por_rodada[nome][horizonte] = medir(etapa, registro, onde, do_campeao, dos_candidatos)
-            previsoes += [(r.numero, t) for t, _ in (do_campeao, *dos_candidatos.values())]
+            previsoes += [(r.numero, etapa.para_gravar(t)) for t, _ in (*([do_campeao] if do_campeao else []), *dos_candidatos.values())]
     saida = {
-        "conferencia_do_campeao": dos_campeoes,
+        "conferencia_do_campeao": dos_campeoes if tem_campeao else SEM_CAMPEAO,
         "conferencia_das_variaveis": das_variaveis,
         "arquivos_lidos": dict(fonte.lidos),
         "rodadas": por_rodada,
         "ganho_do_ciclo": ciclo.ganho_do_ciclo(por_rodada),  # `SEM_VEREDITO` não está entre os que vencem
     }
+    if registro.alvo == PARTICIPACAO:
+        saida["como_ler"] = participacao.COMO_LER
     return saida, previsoes
 
 
@@ -1130,8 +1227,9 @@ def executar(numero: int, captura: str, raiz: Path | str = ".", rodadas: Sequenc
                 **medido,
             }
             # As previsões trazem o voto: só ganham o nome final depois de o resultado existir.
+            gravar = participacao.gravar if registro.alvo == PARTICIPACAO else rodada.gravar
             for numero_da_rodada, tabela in previsoes:
-                rodada.gravar(tabela, PROVISORIA, numero_da_rodada, pasta)
+                gravar(tabela, PROVISORIA, numero_da_rodada, pasta)
             _gravar_resultado(saida, raiz / resultado)
         except BaseException as erro:
             falha = erro

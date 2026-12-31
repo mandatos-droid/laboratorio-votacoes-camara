@@ -207,3 +207,45 @@ def test_diferencas_todas_iguais_a_zero_nao_quebram_o_grafico(raiz):
                 c["comparacao"]["diferenca_de_log_loss"] = {"valor": 0.0, "intervalo": [0.0, 0.0]}
     escrever(raiz, "ciclo-2.json", dado)
     ler(raiz)
+
+
+def de_participacao(numero: int = 2) -> dict:
+    """O mesmo ciclo no alvo de participação: sem campeão, com o que fala dele nulo."""
+    dado = ciclo_sintetico(numero, horizontes=("H3",))
+    dado["registro"]["conteudo"]["alvo"] = "participacao"
+    for hs in dado["rodadas"].values():
+        hs["H3"]["referencia"] = {"metodo": "regra-p4", "log_loss": 0.3}
+        for d in hs["H3"]["descricoes"].values():
+            d |= {"melhor_regra": "regra-p4", "campeao": None, "diferenca_total_de_log_loss": None, "agrupados_em_outros": []}
+            for v in d["valores"].values():
+                v |= dict.fromkeys(("log_loss_do_campeao", "contribuicao_para_a_diferenca", "contribuicao_em_log_loss"))
+    return dado
+
+
+def test_ciclo_de_participacao_aparece_sem_campeao(raiz):
+    escrever(raiz, "ciclo-2.json", de_participacao())
+    pagina, leitor = ler(raiz)
+    texto = leitor.texto
+    assert painel.ALVO["participacao"] in texto and painel.SEM_CAMPEAO in texto and "regra-p4 (0,3000)" in texto
+    assert "(campeão)" not in texto and "campeão menos" not in texto and "None" not in pagina and "Parcela das linhas" in texto
+    # cada linha da descrição tem tantas células quantas colunas há no cabeçalho
+    descricao = pagina[pagina.index("log loss por origem_da_orientacao"):].split("</table>")[0]
+    assert descricao.count("<th ") == 6 and descricao.count("<td") == 2 * 6
+
+
+def test_o_painel_diz_o_alvo_de_cada_ciclo(raiz):
+    voto = ciclo_sintetico(3)
+    voto["registro"]["conteudo"]["alvo"] = "voto"
+    escrever(raiz, "ciclo-2.json", de_participacao())
+    escrever(raiz, "ciclo-3.json", voto)
+    do_voto, do_outro = ler(raiz)[1].texto.split("Ciclo 2", 1)
+    assert painel.ALVO["voto"] in do_voto and painel.SEM_CAMPEAO not in do_voto and "modelo-arvores (campeão)" in do_voto
+    assert painel.ALVO["participacao"] in do_outro
+
+
+def test_toda_tabela_rola_em_caixa_propria_com_a_barra_a_vista(raiz):
+    escrever(raiz, "ciclo-2.json", ciclo_sintetico())
+    escrever(raiz, "execucoes.jsonl", linhas(2, "concluída"))
+    pagina = ler(raiz)[0]
+    assert pagina.count("<table>") == pagina.count('<div class="rola"><table>') > 0
+    assert ".rola{overflow-x:auto;" in pagina and ".rola::-webkit-scrollbar{height:10px}" in pagina

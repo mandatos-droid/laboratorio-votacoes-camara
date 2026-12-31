@@ -54,7 +54,11 @@ make laboratorio CICLO=<n>
 make painel
 ```
 
-`python -m lab prova --conferir` refaz a primeira prova como rodada 3 sobre o desenvolvimento gravado, sem abrir nada, e diz em `relatorios/prova-conferencia.json` se cada valor é o de `relatorios/prova.json` (cerca de 45 minutos). Ele compara medidas, vereditos e `ln2`, e não as previsões: os hashes delas diferem só pelo tipo da coluna `dia`, e os valores foram conferidos pela revisão (`docs/revisoes/troca-dos-periodos-revisao.md`, achado 7). `make laboratorio CICLO=<n>` roda o ciclo registrado em `ciclos/ciclo-<n>.toml`, em clone limpo (`ciclos/LEIAME.md`). `python -m lab laboratorio --campeao` só refaz o campeão e o compara com o publicado, sem gravar nada. `make painel` escreve `relatorios/painel.html`. `make capturar` faz a captura do dia e acrescenta a `registro/` quando cada dado foi visto. `make base` baixa os arquivos públicos, monta as tabelas, mede a qualidade, gera `docs/base.md`, `docs/dicionario-de-dados.md` e os gráficos, e roda os testes.
+```bash
+make participacao
+```
+
+`make participacao` mede as regras P1 a P5, do alvo de participação, e grava `relatorios/regras-de-participacao.json`; vem antes de um ciclo com esse alvo. `python -m lab prova --conferir` refaz a primeira prova como rodada 3 sobre o desenvolvimento gravado, sem abrir nada, e diz em `relatorios/prova-conferencia.json` se cada valor é o de `relatorios/prova.json` (cerca de 45 minutos). Ele compara medidas, vereditos e `ln2`, e não as previsões: os hashes delas diferem só pelo tipo da coluna `dia`, e os valores foram conferidos pela revisão (`docs/revisoes/troca-dos-periodos-revisao.md`, achado 7). `make laboratorio CICLO=<n>` roda o ciclo registrado em `ciclos/ciclo-<n>.toml`, em clone limpo (`ciclos/LEIAME.md`). `python -m lab laboratorio --campeao` só refaz o campeão e o compara com o publicado, sem gravar nada. `make painel` escreve `relatorios/painel.html`. `make capturar` faz a captura do dia e acrescenta a `registro/` quando cada dado foi visto. `make base` baixa os arquivos públicos, monta as tabelas, mede a qualidade, gera `docs/base.md`, `docs/dicionario-de-dados.md` e os gráficos, e roda os testes.
 
 ## Mapa do código
 
@@ -79,6 +83,7 @@ make painel
 | `lab/regras.py`, `lab/rodada.py` | As regras simples e o percurso que as mede                       |
 | `lab/medidas.py`               | Log loss, calibração, intervalo por dias, comparação e veredito    |
 | `lab/placar_das_regras.py`     | Mede as regras no desenvolvimento e grava `relatorios/regras.json` |
+| `lab/participacao.py`          | Alvo de participação: regras P1 a P5, previsões e medida (`make participacao`) |
 | `lab/exploracao.py`            | Votações do desenvolvimento por matéria e espaço, para a planilha e o painel |
 | `lab/contrato_dos_modelos.py`  | Contrato da etapa de modelos: variáveis por horizonte, modelo, ciclo |
 | `lab/variaveis.py`             | As variáveis de cada votação e deputado, calculadas só pela visão  |
