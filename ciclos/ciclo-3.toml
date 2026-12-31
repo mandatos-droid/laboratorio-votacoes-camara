@@ -1,0 +1,64 @@
+# Ciclo 3 do laboratório: H1 e H2 por tipo de matéria.
+# Registrado antes de qualquer medida, e antes de o resultado do ciclo 2 ser conhecido.
+# Este arquivo não muda: mudou, é outro ciclo.
+# Autorizado sem aprovação prévia do responsável pela decisão D-088.
+
+numero = 3
+alvo = "voto"
+horizontes = ["H1", "H2"]
+
+pergunta = "Na véspera e na abertura, o voto se prevê melhor em algum tipo de proposição? Um candidato que trata os tipos em separado vence a melhor regra e o campeão?"
+
+o_que_se_espera = "Que tratar os tipos em separado reduza o log loss em relação ao mesmo método sem separação: a regressão por tipo contra o campeão, e as árvores rasas por tipo contra as árvores rasas. E que pelo menos um candidato vença a referência nas três rodadas em H1 ou em H2. O coordenador não espera ganho grande: em H1 e H2 todos os métodos medidos até aqui ficam perto de 0,66, e 0,693 é o acaso."
+
+ressalvas = "Escritas antes de medir. (1) As rodadas 1 e 2 já foram vistas muitas vezes, e a rodada 3 já foi usada pela primeira prova e pelo ciclo 2. (2) Os candidatos de árvores nascem de um resultado já conhecido: no ciclo 1, em H1, as árvores com os parâmetros de então ficaram piores que o acaso (0,773 e 0,747 nas rodadas 1 e 2), o que sugere sobreajuste; por isso dois candidatos usam árvores mais rasas. (3) Os tipos têm tamanhos muito diferentes e mudam de peso entre as rodadas: as medidas provisórias são 37% das linhas de 2019–2020 e 3% das de 2025–2026. Só PL, MPV, PEC e PLP devem ter votos para modelo próprio em todas as rodadas; os demais tipos ficam com o modelo geral. (4) A tabela por tipo é descrição no teste inteiro e não vale para o ganho. (5) Na rodada 3 de H1 e H2 não há número publicado das árvores para conferir as variáveis gravadas; a conferência cobre as rodadas 1 e 2."
+
+# A resposta à primeira pergunta: o resultado descrito por tipo de proposição.
+descricoes = ["tipo_proposicao"]
+
+# 1. O campeão de H1 e H2 (regressão sobre as regras), com uma regressão para cada tipo de proposição.
+[[candidatos]]
+nome = "regras-por-tipo"
+familia = "regras"
+entradas = [1, 2, 3, 4, 7]
+separado_por = "tipo_proposicao"
+minimo_por_grupo = 5000
+[candidatos.parametros]
+c = 1.0
+
+# 2. Árvores mais rasas, sem separar. É o controle dos candidatos 3 e 4.
+[[candidatos]]
+nome = "arvores-rasas"
+familia = "arvores"
+entradas = "todas"
+[candidatos.parametros]
+taxa_de_aprendizado = 0.05
+arvores = 300
+folhas = 8
+minimo_por_folha = 200
+
+# 3. As mesmas árvores rasas, com um modelo para cada tipo de proposição.
+[[candidatos]]
+nome = "arvores-rasas-por-tipo"
+familia = "arvores"
+entradas = "todas"
+separado_por = "tipo_proposicao"
+minimo_por_grupo = 20000
+[candidatos.parametros]
+taxa_de_aprendizado = 0.05
+arvores = 300
+folhas = 8
+minimo_por_folha = 200
+
+# 4. As árvores com os parâmetros do ciclo 1, com um modelo para cada tipo de proposição.
+[[candidatos]]
+nome = "arvores-por-tipo"
+familia = "arvores"
+entradas = "todas"
+separado_por = "tipo_proposicao"
+minimo_por_grupo = 20000
+[candidatos.parametros]
+taxa_de_aprendizado = 0.1
+arvores = 200
+folhas = 31
+minimo_por_folha = 50
