@@ -18,6 +18,18 @@ Regras que valem para todo ciclo:
   commit em `CODIGO_DO_LABORATORIO`.
 - Toda execução escreve no livro ao começar e ao terminar. Execução sem a linha do fim
   foi interrompida. O livro só cresce.
+- Um ciclo se mede uma vez, em qualquer clone. Antes de ler dado, a execução cria, de
+  forma exclusiva, a pasta de previsões do ciclo, que fica em `dados` e é comum a todos
+  os clones, com a marca `MARCA_DA_EXECUCAO` dentro. Pasta que já existe é recusa. Se a
+  execução falha, o programa apaga as previsões e troca o nome da pasta para
+  `PASTA_DA_EXECUCAO_QUE_FALHOU`, com a marca: fica o rastro, e o ciclo pode ser repetido.
+- O livro e os resultados em commit têm de estar no disco: o livro de `HEAD` é o começo
+  do livro em disco, e todo `relatorios/ciclo-<n>.json` de `HEAD` existe. Os ciclos com
+  resultado e os ciclos com execução concluída no livro têm de ser os mesmos; se não
+  forem, o programa recusa até a linha que falta ser fechada (`--fechar`).
+- O registro de um ciclo é sempre o mesmo: execução nova de um ciclo cujo registro tem
+  outro SHA-256 no livro é recusada, e o commit do registro tem de estar em um ramo
+  remoto do clone.
 - Nenhum candidato é escolhido depois de visto o teste: o resultado traz todos os
   candidatos do registro, nas três rodadas, contra a referência.
 - O acesso aos dados é o do contrato dos modelos: variáveis de `dados/variaveis`, feitas
@@ -36,8 +48,19 @@ RESULTADO_DO_CICLO = "relatorios/ciclo-{numero}.json"
 LIVRO_DE_EXECUCOES = "relatorios/execucoes.jsonl"
 # Previsões de um ciclo: dados/previsoes/<captura>/ciclo-<n>/rodada-<r>/<horizonte>/<metodo>.parquet
 PASTA_DAS_PREVISOES_DO_CICLO = "ciclo-{numero}"
+MARCA_DA_EXECUCAO = "execucao.json"  # dentro da pasta de previsões do ciclo: quem a criou, de que commit e quando
+PASTA_DA_EXECUCAO_QUE_FALHOU = "ciclo-{numero}-falhou-{execucao}"
 # O que decide os números de um ciclo. Alteração aqui, fora de commit, faz o programa recusar.
-CODIGO_DO_LABORATORIO = ("lab", "ciclos", "requirements.txt", "relatorios/regras.json")
+# Também é recusa: arquivo `.py` não rastreado, mesmo ignorado, na raiz ou em `lab`.
+CODIGO_DO_LABORATORIO = (
+    "lab",
+    "ciclos",
+    "requirements.txt",
+    "relatorios/regras.json",
+    "relatorios/prova.json",
+    "relatorios/ciclo-1.json",
+    "relatorios/experimento-1/prova-ensaio.json",
+)
 
 ALVOS = ("voto",)
 MAXIMO_DE_CANDIDATOS = 4
@@ -48,6 +71,16 @@ PARAMETROS = {
     "regras": ("c",),  # força da regularização L2 da regressão logística
     "arvores": ("taxa_de_aprendizado", "arvores", "folhas", "minimo_por_folha"),
 }
+# Faixa aceita de cada parâmetro, com as duas pontas. Fora dela o registro é recusado.
+FAIXAS_DOS_PARAMETROS = {
+    "c": (1e-4, 1e4),
+    "taxa_de_aprendizado": (1e-3, 1.0),
+    "arvores": (1, 5000),
+    "folhas": (2, 1024),
+    "minimo_por_folha": (1, 100_000),
+}
+# Dois candidatos com a mesma família, entradas, parâmetros, treino e separação são o
+# mesmo candidato com dois nomes: o registro é recusado.
 TODAS = "todas"  # em `entradas`: todas as regras, ou todas as variáveis, que existem no horizonte
 TREINOS = ("tudo", "recorte")
 
@@ -75,7 +108,9 @@ class Candidato:
     todas as do horizonte. `sem` tira entradas, e serve para dizer "todas menos estas".
 
     `treino`: "tudo" ajusta com todas as linhas de treino; "recorte" ajusta só com as
-    linhas de treino que estão no recorte do ciclo.
+    linhas de treino que estão no recorte do ciclo. Na família "regras", o que se
+    restringe ao recorte é a regressão, ajustada na segunda metade do treino; as regras
+    continuam contadas com todas as linhas da primeira metade, como em toda medida delas.
 
     `separado_por`: variável categórica do contrato. Se vier, ajusta-se um modelo para
     cada valor dela que tenha pelo menos `minimo_por_grupo` votos de treino, e um modelo
@@ -103,6 +138,7 @@ class Ciclo:
     numero: int
     pergunta: str  # o que o responsável quer saber, em uma frase
     o_que_se_espera: str  # o resultado que confirmaria a hipótese, escrito antes de medir
+    ressalvas: str  # o que já se sabia antes de medir e limita a leitura do resultado; obrigatório, nem que seja "nenhuma"
     alvo: str
     horizontes: tuple[str, ...]
     candidatos: tuple[Candidato, ...]
@@ -128,17 +164,43 @@ CAMPEOES = {
 # Veredito de um candidato em uma rodada e horizonte: `medidas.comparar` contra a
 # referência, só nas linhas em que o ciclo é medido.
 #
+# Mínimo de dias: o intervalo sai da reamostragem de dias de votação, e com poucos dias
+# ele fica estreito demais (com 2 dias, um candidato sem ganho nenhum "vence" em 25% das
+# vezes; com 30, em 3%). Se, em uma rodada, as linhas em que o ciclo é medido tiverem
+# menos de `MINIMO_DE_DIAS` dias com voto Sim ou Não, não há veredito nessa rodada e
+# horizonte (`SEM_VEREDITO`), e portanto não há ganho. A contagem é feita antes de ajustar.
+MINIMO_DE_DIAS = 30
+SEM_VEREDITO = "sem veredito: poucos dias"
+#
 # Ganho do ciclo: em algum horizonte, o mesmo candidato vence a referência nas três
 # rodadas. "Vence" vale com ou sem relevância, como no ciclo 1; o resultado diz qual.
 #
+# Ganho em recorte vale só para o recorte. Ele não muda o campeão do horizonte: para isso,
+# o método inteiro (o candidato nas linhas do recorte e o campeão nas demais) tem de ser
+# registrado em outro ciclo e vencer no teste inteiro. E ganho nenhum conta antes da
+# revisão independente (protocolo 2.0, seção 3, passo 5).
+#
 # Conferência do campeão: toda execução refaz o campeão nas três rodadas. O log loss dele
-# no teste inteiro tem de ser o publicado na rodada 2 (`relatorios/experimento-1/prova-ensaio.json`)
-# e na rodada 3 (`relatorios/prova.json`). Se não for, a execução falha: o programa não
-# está medindo o que a primeira prova mediu.
-CONFERENCIA_DO_CAMPEAO = {2: "relatorios/experimento-1/prova-ensaio.json", 3: "relatorios/prova.json"}
+# no teste inteiro tem de ser o publicado na rodada 1 (`relatorios/ciclo-1.json`), na
+# rodada 2 (`relatorios/experimento-1/prova-ensaio.json`) e na rodada 3
+# (`relatorios/prova.json`). Se não for, a execução falha: o programa não está medindo o
+# que a primeira prova mediu.
+CONFERENCIA_DO_CAMPEAO = {1: "relatorios/ciclo-1.json", 2: "relatorios/experimento-1/prova-ensaio.json", 3: "relatorios/prova.json"}
+
+# Conferência das variáveis: `dados/` não é versionado, e em H1 e H2 o campeão não lê
+# variável nenhuma. Por isso, em todo horizonte de um ciclo que tenha candidato da
+# família "arvores", a execução refaz também as árvores do ciclo 1 (todas as variáveis do
+# horizonte, parâmetros do ciclo 1) nas rodadas 1 e 2, e o log loss delas no teste inteiro
+# tem de ser o de `relatorios/ciclo-1.json`. Em H3 é o próprio campeão. Na rodada 3 de H1 e
+# H2 não há número publicado das árvores: fica o limite, dito no resultado.
+CONFERENCIA_DAS_VARIAVEIS = {1: "relatorios/ciclo-1.json", 2: "relatorios/ciclo-1.json"}
+# O resultado traz o SHA-256 de cada arquivo lido de `dados` (variáveis e previsões das regras).
 
 # A rodada 3 já foi usada uma vez, pela primeira prova. Cada ciclo concluído conta mais uma.
 USOS_DA_RODADA_3_ANTES_DO_LABORATORIO = 1
+# O ciclo 1 comparou dois candidatos em três horizontes, nas rodadas 1 e 2. Entram na conta
+# de `comparacoes_ate_aqui`, que soma candidatos vezes horizontes de todos os ciclos.
+COMPARACOES_ANTES_DO_LABORATORIO = 6
 
 # Livro de execuções: um objeto JSON por linha, com estes campos. `evento` é "inicio" ou
 # "fim"; os campos de baixo só existem no fim.
