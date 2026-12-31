@@ -1,6 +1,6 @@
 # Protocolo do laboratório e da segunda prova
 
-**Versão 2.3.** A versão 2.0 foi aprovada pelo responsável em 31/12/2026 (D-087). A 2.1 acrescenta duas regras mais estritas, pedidas pela revisão independente da troca dos períodos. A 2.2 define o alvo de participação e as regras de referência dele (seção 4.1), antes de qualquer medida, como a decisão D-088 autoriza. A 2.3 acrescenta a regra P5, pedida pela revisão independente do código da participação. Todas esperam a confirmação do responsável (seção 8). Vale para a Fase 3 em diante. O [protocolo do primeiro experimento](protocolo.md) fica como está: ele não muda depois de aberta a prova.
+**Versão 2.4.** A versão 2.0 foi aprovada pelo responsável em 31/12/2026 (D-087). A 2.1 acrescenta duas regras mais estritas, pedidas pela revisão independente da troca dos períodos. A 2.2 define o alvo de participação e as regras de referência dele (seção 4.1), antes de qualquer medida, como a decisão D-088 autoriza. A 2.3 acrescenta a regra P5, pedida pela revisão independente do código da participação. A 2.4 define o alvo do placar, a medida do intervalo e o veredito (seção 4.2), antes de qualquer medida. Todas esperam a confirmação do responsável (seção 8). Vale para a Fase 3 em diante. O [protocolo do primeiro experimento](protocolo.md) fica como está: ele não muda depois de aberta a prova.
 
 A partir daqui, mudança neste protocolo é registrada na seção 8 e em `docs/decisoes.md`, com data e motivo. Nenhuma mudança é feita depois de aberta a segunda prova.
 
@@ -90,6 +90,33 @@ As regras de referência seguem o molde das regras do voto. Cada uma separa as l
 - Recorte declarado: em H3, as linhas em que a orientação do partido é Obstrução são lidas à parte. Não vale para o ganho.
 - Não há campeão de participação ainda. O primeiro ciclo é medido contra a melhor regra.
 
+### 4.2 Placar: alvo, medida do intervalo e veredito
+
+Escrito antes de existir código que meça este alvo. O que se sabe de antes: na primeira prova, em H3, o intervalo que supõe votos independentes cobriu o placar real em 26,5% das votações, quando deveria cobrir 95%.
+
+| Item | Definição |
+| --- | --- |
+| Unidade | Cada votação elegível do teste. Não é mais o par deputado e votação |
+| Alvo | O número de votos Sim registrados na votação |
+| Previsão do ponto | A soma, sobre os deputados em exercício no corte, de: probabilidade de registrar voto vezes probabilidade de Sim |
+| De onde vêm as duas probabilidades | A de Sim, do campeão do voto no horizonte, ajustado só com o treino. A de registrar, da regra de participação de número mais alto do horizonte (P2 em H1, P3 em H2, P5 em H3), contada só no treino. Não se usa candidato de participação: o ciclo dele ainda não foi revisto |
+| Previsão do intervalo | Dois números, o limite de baixo e o de cima, que devem conter o placar real em 95% das votações |
+| Referência | O intervalo que supõe votos independentes: ponto mais ou menos 1,96 vez a raiz da soma, sobre os deputados, de q vezes (1 − q), em que q é a probabilidade de o deputado votar Sim (registrar vezes Sim) |
+
+Medidas, por rodada e horizonte:
+
+| Medida | Conta | Para quê |
+| --- | --- | --- |
+| Cobertura | Parcela das votações de teste cujo placar real está dentro do intervalo | A meta é 95% |
+| Largura | Média de limite de cima menos limite de baixo, em votos | Intervalo largo cobre sempre e não informa |
+| **Escore do intervalo** | Média, sobre as votações, de: largura, mais 40 vezes o quanto o placar real ficou abaixo do limite de baixo, mais 40 vezes o quanto ficou acima do limite de cima. O 40 é 2 dividido por 0,05 | É a medida que junta as duas coisas. Menor é melhor. Pune o intervalo largo pela largura e o estreito pelos erros |
+| Erro do ponto | Média do valor absoluto de placar real menos ponto | É igual para todos os métodos de intervalo do ciclo; serve para dar a escala |
+
+- O escore do intervalo é a regra de pontuação usual para intervalos centrais (Gneiting e Raftery, 2007). Quem declara o intervalo que de fato acredita tem o menor escore esperado.
+- **Veredito de um método de intervalo, em uma rodada e horizonte:** ele vence a referência se o intervalo de 95% da diferença do escore médio, por reamostragem de dias de votação, fica todo abaixo de zero, **e** a cobertura dele fica entre 90% e 99%. Cobertura acima de 99% é "largo demais"; abaixo de 90%, "estreito demais": nos dois casos não vence, qualquer que seja o escore.
+- **Ganho do ciclo:** o mesmo método vence nas três rodadas, em algum horizonte, como nos outros alvos.
+- Os métodos de intervalo de um ciclo são calibrados só com o treino. O treino é partido pelo dia do meio: os modelos que dão as probabilidades são ajustados na primeira metade, e o tamanho do intervalo é tirado dos erros na segunda. Depois os modelos são ajustados no treino inteiro e preveem o teste. O teste não entra em nenhuma das duas etapas.
+
 ## 5. As quatro primeiras hipóteses
 
 Cada uma vira um ciclo com registro próprio. A ordem é proposta do coordenador: da que menos depende de código novo para a que mais depende.
@@ -124,3 +151,4 @@ Cada uma vira um ciclo com registro próprio. A ordem é proposta do coordenador
 | 2.1 | 31/12/2026 | Seção 7: o desenvolvimento do laboratório é o da captura de 28/12/2026, e o programa recusa captura de 2027 em diante. Seção 2: fica anotada a leitura estrutural que a captura diária faz de 2027 (contagem de linhas). As duas mudanças só apertam o lacre | Revisão independente da troca dos períodos (`docs/revisoes/troca-dos-periodos-revisao.md`, achados 1 e 11). Adotadas pelo coordenador com o responsável ausente; a confirmar por ele (D-091) |
 | 2.2 | 31/12/2026 | Seção 4.1, nova: definição do alvo de participação, da medida e das quatro regras de referência (P1 a P4), com os grupos | A seção 4 pedia a definição por escrito antes da medida. Escrita pelo coordenador, com o responsável ausente (D-088); a confirmar por ele (D-093) |
 | 2.3 | 31/12/2026 | Seção 4.1: regra P5, com os três sinais cruzados, em H3. Entrou depois de P1 a P4 medidas, para endurecer a régua | Revisão independente do código da participação (`docs/revisoes/participacao-revisao.md`, achado 1). Adotada pelo coordenador; a confirmar pelo responsável (D-096) |
+| 2.4 | 31/12/2026 | Seção 4.2, nova: alvo do placar (número de votos Sim, previsto antes da votação, com a participação incluída), referência, escore do intervalo e veredito com faixa de cobertura de 90% a 99% | A seção 4 pedia a definição antes da medida. Escrita pelo coordenador, com o responsável ausente (D-088); a confirmar por ele (D-098) |
