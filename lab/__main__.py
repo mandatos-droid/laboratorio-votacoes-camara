@@ -192,6 +192,7 @@ def main() -> None:
     m.add_argument("--captura", default=None, help="data da captura (AAAA-MM-DD). Padrão: a de referência")
     p = comandos.add_parser("prova", help="abre a prova lacrada, uma única vez, e grava relatorios/prova.json; exige docs/abertura-da-prova.md")
     p.add_argument("--ensaio", action="store_true", help="o mesmo percurso sobre o desenvolvimento, sem abrir nada; grava relatorios/prova-ensaio.json")
+    comandos.add_parser("relatorio", help="escreve docs/relatorio.md e os gráficos dele, só a partir dos JSON de relatorios/")
     args = analisador.parse_args()
     if args.comando == "regras":
         from . import placar_das_regras, tempo
@@ -232,6 +233,13 @@ def main() -> None:
         print(f"{'ensaio' if args.ensaio else 'prova'}: medidas em {destino}")
         if not args.ensaio:
             print("faça `git push`: o resultado e a marca de abertura já estão em commit, mas só nesta máquina")
+    elif args.comando == "relatorio":
+        from . import relatorio_da_prova
+
+        try:
+            print(f"relatório do experimento em {relatorio_da_prova.gravar(RELATORIOS, DOCS)}")
+        except relatorio_da_prova.RelatorioRecusado as erro:
+            raise SystemExit(f"relatório não gerado: {erro}")
     elif args.comando == "base":
         base(args.captura or captura_padrao())
     elif args.comando == "capturar":

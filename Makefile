@@ -1,7 +1,7 @@
 # Um comando reproduz a base a partir dos arquivos públicos, em máquina limpa.
 PY := .venv/bin/python
 
-.PHONY: base testes ambiente capturar regras ciclo prova
+.PHONY: base testes ambiente capturar regras ciclo prova relatorio
 
 ambiente: .venv/pronto
 
@@ -40,3 +40,7 @@ ciclo: ambiente
 # é preciso poder fazer commit. Para ensaiar sem abrir nada: .venv/bin/python -m lab prova --ensaio
 prova: ambiente
 	OMP_WAIT_POLICY=PASSIVE $(PY) -W ignore -m lab prova
+
+# Relatório do experimento e seus gráficos, só a partir dos JSON versionados em relatorios/.
+relatorio: ambiente
+	$(PY) -m lab relatorio
