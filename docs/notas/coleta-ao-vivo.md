@@ -26,8 +26,10 @@ flowchart LR
 | Consulta | Instante da consulta (relógio da máquina e cabeçalho `Date` da resposta), endereço, código da resposta | Provar que a coleta estava viva. Sem isso, "não vi orientação" e "não olhei" seriam iguais |
 | Votação vista | Identificador, sessão, primeira consulta em que apareceu, estado (aberta ou encerrada) | Saber quando a votação passou a existir na fonte |
 | Orientação vista | Votação, bancada, orientação, **última consulta sem ela** e **primeira consulta com ela** | O dado que falta: a orientação apareceu entre esses dois instantes |
+| Registro de abertura visto | Votação, texto do registro que diz o que será votado, última consulta sem ele e primeira consulta com ele | O dado que falta para H2: a que horas a fonte passa a dizer qual é o objeto da votação. Acrescentado em 31/12/2026, depois da revisão do ciclo 3 (D-097) |
 | Mudança de orientação | O mesmo, para orientação que muda de valor | Orientação trocada durante a votação |
 
+- **Por que o registro de abertura entra.** Em H2 o método sabe o que está sendo votado (texto-base, emenda, destaque, requerimento), e a revisão do ciclo 3 mostrou que é daí que vem o ganho das árvores nesse horizonte. A base supõe que esse registro estava público no primeiro voto, pelo relógio da fonte, com folga de segundos a minutos. Só a coleta ao vivo pode conferir.
 - Guarda-se a mudança, não cada resposta inteira. O volume fica pequeno.
 - A hora de cada voto não precisa ser coletada ao vivo: os arquivos oficiais já a trazem, depois.
 - **O que se poderá afirmar:** "a orientação do partido X na votação Y apareceu na fonte entre 16h02 e 16h03". **O que não se poderá:** quando ela foi dita no Plenário. A fonte pode atrasar. O atraso da fonte é medido, o do microfone não.
