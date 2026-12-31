@@ -291,7 +291,7 @@ def acusacoes(codigo: str, nome: str) -> set[str]:
         return achados
     documentacao = {id(n.body[0].value) for n in nos if isinstance(n, (ast.Module, ast.ClassDef, ast.FunctionDef)) and n.body and isinstance(n.body[0], ast.Expr)}
     textos = {t for n in nos if id(n) not in documentacao and (t := _texto(n)) is not None}
-    # função do próprio módulo com o mesmo nome não é a da base: `laboratorio.ler_livro` lê o livro de execuções
+    # função do próprio módulo com o mesmo nome não é a da base (o livro de execuções do laboratório é lido por `laboratorio.ler_livro_de_execucoes`, de nome diferente de propósito)
     proprias = {n.name for n in nos if isinstance(n, ast.FunctionDef)}
     soltos = {n.id for n in nos if isinstance(n, ast.Name)} - proprias
     argumentos = {k.arg for n in nos if isinstance(n, ast.Call) for k in n.keywords}

@@ -1090,7 +1090,7 @@ def test_fechar_escreve_a_linha_que_faltou_e_nao_mede(rapido, monkeypatch):
     monkeypatch.setattr(lab, "rodar", lambda *_: pytest.fail("fechar não mede"))
     fim = lab.fechar(2, rapido)
     texto = (rapido / "relatorios/execucoes.jsonl").read_text(encoding="utf-8")
-    assert texto.startswith(inicio) and livro(rapido)[1:] == [fim] and lab.ciclos_concluidos(lab.ler_livro(rapido)) == [2]
+    assert texto.startswith(inicio) and livro(rapido)[1:] == [fim] and lab.ciclos_concluidos(lab.ler_livro_de_execucoes(rapido)) == [2]
     assert set(fim) == {*CAMPOS_DO_FIM, "fechada_depois"} and fim["fechada_depois"] is True and fim["duracao_em_segundos"] is None
     assert (fim["execucao"], fim["situacao"], fim["sha256_do_resultado"]) == (saida["execucao"], "concluída", hashlib.sha256(resultado).hexdigest())
     assert (rapido / "relatorios/ciclo-2.json").read_bytes() == resultado
@@ -1134,7 +1134,7 @@ def test_separador_de_linha_dentro_da_mensagem_nao_quebra_o_livro(rapido, monkey
         m.setattr(lab, "rodar", quebrar)
         with pytest.raises(ValueError):
             lab.executar(2, CAPTURA, rapido, RODADAS)
-    assert lab.ler_livro(rapido)[-1]["erro"]["mensagem"] == "a\u2028b\x85c\nd"
+    assert lab.ler_livro_de_execucoes(rapido)[-1]["erro"]["mensagem"] == "a\u2028b\x85c\nd"
     um_segundo_depois(monkeypatch)
     lab.executar(2, CAPTURA, rapido, RODADAS)
 
@@ -1144,7 +1144,7 @@ def test_linha_do_livro_fora_do_contrato_e_recusada(tmp_path, ruim):
     (tmp_path / "relatorios").mkdir()
     (tmp_path / "relatorios/execucoes.jsonl").write_text(linha_do_livro(3, "inicio") + ruim + "\n", encoding="utf-8")
     with pytest.raises(ciclo.CicloRecusado, match="linha 2"):
-        lab.ler_livro(tmp_path)
+        lab.ler_livro_de_execucoes(tmp_path)
 
 
 def linha_do_livro(numero: int, evento: str, **mais) -> str:

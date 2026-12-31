@@ -871,7 +871,7 @@ def _conferir_linha(texto: str, posicao: int) -> dict:
     return linha
 
 
-def ler_livro(raiz: Path | str = ".") -> list[dict]:
+def ler_livro_de_execucoes(raiz: Path | str = ".") -> list[dict]:
     """As linhas do livro, na ordem. Livro que ainda não existe é livro vazio; linha fora do contrato é recusa.
 
     Só `\\n` separa linhas: outros separadores podem vir dentro de uma mensagem de erro.
@@ -1067,7 +1067,7 @@ def executar(numero: int, captura: str, raiz: Path | str = ".", rodadas: Sequenc
     lido = _ler_bytes(numero, raiz)  # uma leitura só: o ciclo, o hash e o resultado saem dos mesmos bytes
     conteudo = _ler_toml(numero, lido)
     registro, procedencia = interpretar_registro(numero, conteudo), conferir_registro(numero, raiz, lido)
-    livro = ler_livro(raiz)
+    livro = ler_livro_de_execucoes(raiz)
     antes = conferir_historia(numero, procedencia["sha256"], livro, raiz)
     comparacoes = COMPARACOES_ANTES_DO_LABORATORIO + _comparacoes(conteudo) + sum(_comparacoes(_ler_toml(n, _ler_bytes(n, raiz))) for n in antes)
     quando, relogio = _agora(), time.monotonic()
@@ -1147,7 +1147,7 @@ def fechar(numero: int, raiz: Path | str = ".") -> dict:
     raiz, resultado = Path(raiz), RESULTADO_DO_CICLO.format(numero=numero)
     _exigir(numero >= PRIMEIRO_CICLO, f"os ciclos do laboratório começam no {PRIMEIRO_CICLO}")
     _exigir((raiz / resultado).is_file(), f"{resultado} não existe: não há execução a fechar. Se ela falhou, o ciclo é rodado de novo")
-    livro = ler_livro(raiz)
+    livro = ler_livro_de_execucoes(raiz)
     _exigir(numero not in ciclos_concluidos(livro), f"o ciclo {numero} já tem execução concluída no livro")
     com_fim = {linha["execucao"] for linha in livro if linha["evento"] == "fim"}
     abertas = [linha for linha in livro if linha["ciclo"] == numero and linha["evento"] == "inicio" and linha["execucao"] not in com_fim]

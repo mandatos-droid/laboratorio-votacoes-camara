@@ -18,7 +18,7 @@ from pathlib import Path
 
 from . import medidas
 from .contrato_do_laboratorio import COMPARACOES_ANTES_DO_LABORATORIO, PRIMEIRO_CICLO, SEM_VEREDITO, SITUACOES, USOS_DA_RODADA_3_ANTES_DO_LABORATORIO
-from .laboratorio import ler_livro
+from .laboratorio import ler_livro_de_execucoes
 
 DESTINO = "relatorios/painel.html"
 PROVA = "relatorios/prova.json"
@@ -45,7 +45,7 @@ def ler_ciclos(raiz: Path) -> list[dict]:
 def ler_execucoes(raiz: Path) -> list[dict]:
     """Uma por execução, na ordem do início: a linha do fim, se houver, por cima da do início."""
     por_execucao: dict[str, dict] = {}
-    for linha in ler_livro(raiz):
+    for linha in ler_livro_de_execucoes(raiz):
         anterior = por_execucao.setdefault(linha["execucao"], {"inicio": linha["quando"]})
         anterior.update(linha)
     return list(por_execucao.values())
