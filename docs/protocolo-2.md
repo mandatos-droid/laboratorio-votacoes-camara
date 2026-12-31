@@ -1,6 +1,6 @@
 # Protocolo do laboratório e da segunda prova
 
-**Versão 2.1.** A versão 2.0 foi aprovada pelo responsável em 31/12/2026 (D-087); a 2.1 acrescenta duas regras mais estritas, pedidas pela revisão independente da troca dos períodos (seção 8), e espera a confirmação dele. Vale para a Fase 3 em diante. O [protocolo do primeiro experimento](protocolo.md) fica como está: ele não muda depois de aberta a prova.
+**Versão 2.2.** A versão 2.0 foi aprovada pelo responsável em 31/12/2026 (D-087). A 2.1 acrescenta duas regras mais estritas, pedidas pela revisão independente da troca dos períodos. A 2.2 define o alvo de participação e as regras de referência dele (seção 4.1), antes de qualquer medida, como a decisão D-088 autoriza. As duas esperam a confirmação do responsável (seção 8). Vale para a Fase 3 em diante. O [protocolo do primeiro experimento](protocolo.md) fica como está: ele não muda depois de aberta a prova.
 
 A partir daqui, mudança neste protocolo é registrada na seção 8 e em `docs/decisoes.md`, com data e motivo. Nenhuma mudança é feita depois de aberta a segunda prova.
 
@@ -61,6 +61,33 @@ A partir daqui, mudança neste protocolo é registrada na seção 8 e em `docs/d
 - **Placar:** um intervalo só é melhor se cobre perto de 95% sem ficar largo demais. A medida que junta as duas coisas, e o que conta como "largo demais", são definidos no registro do ciclo do placar, antes de rodar.
 - As referências de participação e de placar são regras novas. Elas são definidas por escrito, com os grupos, antes de serem medidas, como as regras do protocolo 1.
 
+### 4.1 Participação: alvo, medida e regras de referência
+
+Escrito antes de existir código que meça este alvo.
+
+| Item | Definição |
+| --- | --- |
+| Linha | Cada deputado em exercício no corte, em cada votação elegível. São as mesmas linhas das previsões do voto |
+| Desfecho | 1 se o deputado registrou Sim ou Não; 0 em qualquer outro caso: Abstenção, Obstrução, Artigo 17 ou nenhum registro |
+| Previsão | Probabilidade de registrar Sim ou Não, estritamente entre 0 e 1 |
+| Medida principal | Log loss, em todas as linhas |
+| Medidas de apoio | Brier, erro de calibração em 10 faixas e acerto com corte em 0,5 |
+| Intervalo e veredito | Os da seção 8 do protocolo 1: reamostragem de dias, redução mínima de 5% e piora de calibração de no máximo 0,01 |
+
+As regras de referência seguem o molde das regras do voto. Cada uma separa as linhas em grupos, só com o que era público no corte. A probabilidade de um grupo é a frequência de registro dele no treino, somando 1 registro e 1 não registro. Onde a regra não tem sinal, vale a regra indicada.
+
+| Regra | Horizonte | Grupos | Sem sinal |
+| --- | --- | --- | --- |
+| P1. Taxa geral | H1 | Um grupo só | Sempre tem sinal |
+| P2. Histórico do deputado | H1 | A parcela das votações passadas em que o deputado registrou Sim ou Não (a variável `dep_participacao`), em dez faixas iguais de 0 a 1; a última inclui o 1 | Deputado com menos de 20 votações passadas: vale a P1 |
+| P3. Última votação do dia | H2 | Dois sinais cruzados: se o deputado registrou Sim ou Não na última votação encerrada do dia, ou não; e a parcela da P2 em cinco faixas iguais, mais a faixa "sem histórico". São 12 grupos | Nenhuma votação encerrada no dia: vale a P2 |
+| P4. Orientação do partido | H3 | Dois sinais cruzados: a orientação que vale para o partido do deputado (Sim ou Não; Obstrução; Liberado; nenhuma); e o que ele fez na última votação encerrada do dia (registrou; não registrou; primeira do dia). São 12 grupos | Grupo sem nenhuma linha no treino: vale a P3 |
+
+- Em cada horizonte valem as regras dele e as dos anteriores: H1 tem P1 e P2; H2 tem P1 a P3; H3 tem P1 a P4. A referência é a de menor log loss no teste, como no voto.
+- A P3 e a P4 cruzam dois sinais de propósito. No voto, a régua de H3 era fraca até a regra 8, e uma tabela de 30 grupos explicava metade do ganho do modelo (revisão do ciclo 1). Aqui a régua já nasce com a tabela.
+- Recorte declarado: em H3, as linhas em que a orientação do partido é Obstrução são lidas à parte. Não vale para o ganho.
+- Não há campeão de participação ainda. O primeiro ciclo é medido contra a melhor regra.
+
 ## 5. As quatro primeiras hipóteses
 
 Cada uma vira um ciclo com registro próprio. A ordem é proposta do coordenador: da que menos depende de código novo para a que mais depende.
@@ -93,3 +120,4 @@ Cada uma vira um ciclo com registro próprio. A ordem é proposta do coordenador
 | --- | --- | --- | --- |
 | 2.0 | 31/12/2026 | Primeira versão: períodos, ciclo do laboratório, alvos, quatro hipóteses, segunda prova e lacre de 2027 | D-086 e proposta do coordenador, aprovada pelo responsável (D-087) |
 | 2.1 | 31/12/2026 | Seção 7: o desenvolvimento do laboratório é o da captura de 28/12/2026, e o programa recusa captura de 2027 em diante. Seção 2: fica anotada a leitura estrutural que a captura diária faz de 2027 (contagem de linhas). As duas mudanças só apertam o lacre | Revisão independente da troca dos períodos (`docs/revisoes/troca-dos-periodos-revisao.md`, achados 1 e 11). Adotadas pelo coordenador com o responsável ausente; a confirmar por ele (D-091) |
+| 2.2 | 31/12/2026 | Seção 4.1, nova: definição do alvo de participação, da medida e das quatro regras de referência (P1 a P4), com os grupos | A seção 4 pedia a definição por escrito antes da medida. Escrita pelo coordenador, com o responsável ausente (D-088); a confirmar por ele (D-093) |
