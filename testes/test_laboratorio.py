@@ -20,7 +20,7 @@ from threadpoolctl import threadpool_limits
 
 from lab import canonico, ciclo, medidas, modelos, placar_das_regras, previsao, rodada, tempo, variaveis
 from lab import laboratorio as lab
-from lab.contrato_do_laboratorio import CAMPEOES, CAMPOS_DO_FIM, CAMPOS_DO_INICIO, CONFERENCIA_DO_CAMPEAO, Candidato, Ciclo, Recorte
+from lab.contrato_do_laboratorio import CAMPEOES, CAMPOS_DO_FIM, CAMPOS_DO_INICIO, CODIGO_DO_LABORATORIO, CONFERENCIA_DO_CAMPEAO, SEM_VEREDITO, Candidato, Ciclo, Recorte
 from lab.contrato_dos_modelos import VARIAVEIS_POR_HORIZONTE
 from test_ciclo import com_votacoes, trocar_votos
 
@@ -38,6 +38,7 @@ REGISTRO = """
 numero = 2
 pergunta = "O que muda?"
 o_que_se_espera = "O candidato vence."
+ressalvas = "Dado de mentira."
 alvo = "voto"
 horizontes = ["H1", "H3"]
 descricoes = ["tipo_proposicao"]
@@ -77,6 +78,12 @@ def _um_nucleo():
         yield
 
 
+@pytest.fixture(autouse=True)
+def _poucos_dias_bastam(monkeypatch):
+    """As rodadas daqui têm 13 ou 14 dias. O mínimo de verdade é testado em `test_abaixo_do_minimo_de_dias_nao_ha_veredito`."""
+    monkeypatch.setattr(lab, "MINIMO_DE_DIAS", 2)
+
+
 # ---------------------------------------------------------------------------------------
 # O mundo: tudo o que `executar` lê, abaixo de uma pasta
 # ---------------------------------------------------------------------------------------
@@ -86,9 +93,11 @@ def git(raiz: Path, *argumentos: str) -> str:
     return subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false", *argumentos], cwd=raiz, check=True, capture_output=True, text=True).stdout
 
 
-def em_commit(raiz: Path, mensagem: str = "x") -> str:
+def em_commit(raiz: Path, mensagem: str = "x", publicar: bool = True) -> str:
     git(raiz, "add", ".")
     git(raiz, "commit", "-q", "-m", mensagem)
+    if publicar:  # como se o ramo já estivesse no repositório remoto
+        git(raiz, "update-ref", "refs/remotes/origin/publico", "HEAD")
     return git(raiz, "rev-parse", "HEAD").strip()
 
 
@@ -119,12 +128,12 @@ def pronto(tabelas, tmp_path_factory):
         das_variaveis = {h: variaveis.construir(base, h) for h in HORIZONTES}
         for tabela in das_variaveis.values():
             variaveis.gravar(tabela, CAPTURA, raiz / "dados/variaveis")
-        for r in RODADAS[1:]:
-            horizontes = {}
-            for h in HORIZONTES:
-                nome = CAMPEOES["voto", h].nome
-                horizontes[h] = {"modelo": {"metodo": nome, "log_loss": round(ciclo._log_loss(do_ciclo_1(base, r, h, raiz, das_variaveis[h])[nome]), 6)}}
-            placar_das_regras.gravar({"horizontes": horizontes}, raiz / CONFERENCIA_DO_CAMPEAO[r.numero])
+        perda = {(r.numero, h, nome): round(ciclo._log_loss(t), 6) for r in RODADAS for h in HORIZONTES for nome, t in do_ciclo_1(base, r, h, raiz, das_variaveis[h]).items()}
+        por_rodada = {f"rodada-{r}": {h: {"candidatos": {nome: {"log_loss": perda[r, h, nome]} for nome in ("modelo-regras", "modelo-arvores")}} for h in HORIZONTES} for r in (1, 2)}
+        placar_das_regras.gravar({"rodadas": por_rodada}, raiz / "relatorios/ciclo-1.json")
+        for r in (2, 3):
+            horizontes = {h: {"modelo": {"metodo": CAMPEOES["voto", h].nome, "log_loss": perda[r, h, CAMPEOES["voto", h].nome]}} for h in HORIZONTES}
+            placar_das_regras.gravar({"horizontes": horizontes}, raiz / CONFERENCIA_DO_CAMPEAO[r])
         _PRONTO.update(raiz=raiz, tabelas=tabelas, base=base, variaveis=das_variaveis)
     return SimpleNamespace(**_PRONTO)
 
@@ -178,7 +187,7 @@ def arquivos(raiz: Path) -> dict[str, bytes]:
 def test_registro_valido_completo(tmp_path):
     registrar(tmp_path)
     assert lab.ler_registro(2, tmp_path) == Ciclo(
-        numero=2, pergunta="O que muda?", o_que_se_espera="O candidato vence.", alvo="voto", horizontes=("H1", "H3"),
+        numero=2, pergunta="O que muda?", o_que_se_espera="O candidato vence.", ressalvas="Dado de mentira.", alvo="voto", horizontes=("H1", "H3"),
         candidatos=(
             Candidato("poucas-arvores", "arvores", "todas", PEQUENAS, sem=("dep_votos",), treino="recorte"),
             Candidato("regras-separadas", "regras", (1, 2, 3, 8), {"c": 0.5}, separado_por="partido", minimo_por_grupo=20),
@@ -198,6 +207,8 @@ RECUSAS = {
     "numero diferente": ("numero = 2", "numero = 3", "traz numero = 3"),
     "numero em texto": ("numero = 2", 'numero = "2"', "traz numero"),
     "pergunta vazia": ('pergunta = "O que muda?"', 'pergunta = " "', "pergunta"),
+    "sem ressalvas": ('ressalvas = "Dado de mentira."\n', "", "falta ressalvas"),
+    "ressalvas vazias": ('"Dado de mentira."', '""', "ressalvas"),
     "falta campo": ('pergunta = "O que muda?"', "", "falta pergunta"),
     "alvo": ('alvo = "voto"', 'alvo = "placar"', "alvo"),
     "horizonte": ('["H1", "H3"]', '["H1", "H4"]', "horizontes"),
@@ -209,12 +220,17 @@ RECUSAS = {
     "familia": ('familia = "regras"', 'familia = "redes"', "família"),
     "falta parametro": ("folhas = 4\n", "", "exatamente"),
     "parametro a mais": ("c = 0.5", "c = 0.5\nd = 1", "exatamente"),
-    "parametro zero": ("c = 0.5", "c = 0", "positivo"),
-    "parametro em texto": ("c = 0.5", 'c = "0.5"', "positivo"),
-    "parametro infinito": ("c = 0.5", "c = inf", "positivo"),
-    "parametro logico": ("c = 0.5", "c = true", "positivo"),
+    "parametro zero": ("c = 0.5", "c = 0", "número de 0.0001 a 10000"),
+    "parametro em texto": ("c = 0.5", 'c = "0.5"', "número de 0.0001 a 10000"),
+    "parametro infinito": ("c = 0.5", "c = inf", "número de 0.0001 a 10000"),
+    "parametro logico": ("c = 0.5", "c = true", "número de 0.0001 a 10000"),
+    "parametro nan": ("c = 0.5", "c = nan", "número de 0.0001 a 10000"),
+    "parametro minusculo": ("c = 0.5", "c = 1e-320", "número de 0.0001 a 10000"),
+    "taxa grande": ("taxa_de_aprendizado = 0.1", "taxa_de_aprendizado = 50", "número de 0.001 a 1"),
+    "inteiro de 400 algarismos": ("c = 0.5", "c = " + "9" * 400, "número de 0.0001 a 10000"),
+    "inteiro que o Python nao le": ("c = 0.5", "c = " + "9" * 5000, "TOML válido"),
     "folhas com casa decimal": ("\nfolhas = 4", "\nfolhas = 4.5", "inteiro"),
-    "uma folha": ("\nfolhas = 4", "\nfolhas = 1", "pelo menos 2"),
+    "uma folha": ("\nfolhas = 4", "\nfolhas = 1", "número de 2 a 1024"),
     "entradas vazias": ("[1, 2, 3, 8]", "[]", "vazia"),
     "entradas em texto": ("[1, 2, 3, 8]", '"tudo"', "lista"),
     "regra que nao existe": ("[1, 2, 3, 8]", "[1, 9]", "horizonte nenhum: 9"),
@@ -265,6 +281,17 @@ def test_outras_recusas_do_registro(tmp_path):
     registrar(tmp_path, REGISTRO.replace('[recorte]\nvariavel = "partido"\nvalores = ["PT", "PL"]\n', ""))
     with pytest.raises(ciclo.CicloRecusado, match="não tem recorte"):
         lab.ler_registro(2, tmp_path)
+
+
+def test_candidatos_iguais_com_nomes_diferentes_sao_recusados(tmp_path):
+    copia = REGISTRO[REGISTRO.rindex("[[candidatos]]"):].replace("regras-separadas", "outro-nome")
+    # a mesma lista em outra ordem, ou com uma regra que não existe nos horizontes do ciclo, é a mesma entrada
+    for mesma in (copia, copia.replace("[1, 2, 3, 8]", "[8, 3, 2, 1]"), copia.replace("[1, 2, 3, 8]", '"todas"\nsem = [4, 5, 6, 7]')):
+        registrar(tmp_path, REGISTRO + mesma)
+        with pytest.raises(ciclo.CicloRecusado, match="regras-separadas e outro-nome são o mesmo candidato"):
+            lab.ler_registro(2, tmp_path)
+    registrar(tmp_path, REGISTRO + copia.replace("minimo_por_grupo = 20", "minimo_por_grupo = 21"))
+    assert len(lab.ler_registro(2, tmp_path).candidatos) == 3
 
 
 def test_entradas_por_horizonte():
@@ -336,9 +363,46 @@ def test_clone_raso_e_recusado(repositorio, tmp_path):
         lab.conferir_registro(2, tmp_path / "raso")
 
 
-@pytest.mark.parametrize("arquivo", ["lab/x.py", "lab/novo.py", "requirements.txt", "relatorios/regras.json", "ciclos/ciclo-3.toml"])
-def test_codigo_fora_de_commit_e_recusado(repositorio, arquivo):
+def test_registro_que_nao_foi_publicado_e_recusado(repositorio):
+    registrar(repositorio, REGISTRO.replace("numero = 2", "numero = 3"), 3)
+    em_commit(repositorio, publicar=False)
+    with pytest.raises(ciclo.CicloRecusado, match="não está em ramo remoto nenhum"):
+        lab.conferir_registro(3, repositorio)
+    lab.conferir_registro(2, repositorio)  # o do 2 está, ainda que o commit em uso não esteja
+
+
+def test_registro_diferente_do_que_esta_em_head_e_recusado(repositorio):
+    git(repositorio, "update-index", "--assume-unchanged", "ciclos/ciclo-2.toml")
+    registrar(repositorio, REGISTRO.replace("c = 0.5", "c = 0.9"))
+    assert git(repositorio, "status", "--porcelain") == ""
+    with pytest.raises(ciclo.CicloRecusado, match="não é o que está no commit"):
+        lab.conferir_registro(2, repositorio)
+
+
+@pytest.mark.parametrize("arquivo", ["threadpoolctl.py", "threadpoolctl.so", "numpy/__init__.py", "lab/ignorado.py", "lab/pasta/ignorado.py", "lab/x.so"])
+@pytest.mark.parametrize("ignorado", [True, False])
+def test_codigo_nao_rastreado_e_recusado(repositorio, arquivo, ignorado):
+    if ignorado:
+        (repositorio / ".git/info/exclude").write_text(f"/{arquivo}\n", encoding="utf-8")
     (repositorio / arquivo).parent.mkdir(exist_ok=True)
+    (repositorio / arquivo).write_text("x = 1\n", encoding="utf-8")
+    with pytest.raises(ciclo.CicloRecusado, match=arquivo if ignorado or not arquivo.startswith("lab") else "lab"):
+        lab.conferir_registro(2, repositorio)
+
+
+def test_o_que_o_python_deixa_nao_conta_como_codigo_solto(repositorio):
+    (repositorio / ".git/info/exclude").write_text("__pycache__/\n", encoding="utf-8")
+    for pasta in ("__pycache__", "lab/__pycache__"):
+        (repositorio / pasta).mkdir()
+        (repositorio / pasta / "x.cpython-313.pyc").write_bytes(b"")
+    (repositorio / "dados").mkdir()
+    (repositorio / "dados/conta.py").write_text("x = 1\n", encoding="utf-8")
+    lab.conferir_registro(2, repositorio)
+
+
+@pytest.mark.parametrize("arquivo", ["lab/x.py", "lab/novo.py", "ciclos/ciclo-3.toml", *(c for c in CODIGO_DO_LABORATORIO if "." in c)])
+def test_codigo_fora_de_commit_e_recusado(repositorio, arquivo):
+    (repositorio / arquivo).parent.mkdir(parents=True, exist_ok=True)
     (repositorio / arquivo).write_text("mudou", encoding="utf-8")
     with pytest.raises(ciclo.CicloRecusado, match="decide os números"):
         lab.conferir_registro(2, repositorio)
@@ -494,10 +558,10 @@ def medir_com(pronto, registro: Ciclo, campeao, **candidatos) -> tuple[dict, lab
     regras = {n: com_probabilidade(e, n, 0.7 if n == "regra-8" else 0.6).assign(regra_que_valeu=1) for n in e.das_regras}
     e = dataclasses.replace(e, das_regras=regras)
     por_linha = lambda p: p(e) if callable(p) else p
-    return lab.medir(e, registro, (com_probabilidade(e, "modelo-arvores", por_linha(campeao)), {}), {n: (com_probabilidade(e, f"ciclo-2-{n}", por_linha(p)), {}) for n, p in candidatos.items()}), e
+    return lab.medir(e, registro, lab.onde_e_medido(e, registro.recorte), (com_probabilidade(e, "modelo-arvores", por_linha(campeao)), {}), {n: (com_probabilidade(e, f"ciclo-2-{n}", por_linha(p)), {}) for n, p in candidatos.items()}), e
 
 
-SEM_RECORTE = Ciclo(2, "p", "e", "voto", ("H3",), ())
+SEM_RECORTE = Ciclo(2, "p", "e", "r", "voto", ("H3",), ())
 
 
 def test_a_referencia_e_a_de_menor_log_loss_regra_ou_campeao(pronto):
@@ -523,7 +587,7 @@ def test_com_recorte_so_contam_as_linhas_dele(pronto):
     no_pt = lambda dentro, fora: lambda e: np.where(e.regra_1["partido"] == "PT", dentro, fora)
     saida, e = medir_com(pronto, registro, no_pt(0.9, 0.51), c=no_pt(0.95, 0.51))
     do_pt = e.regra_1[(e.regra_1["partido"] == "PT") & e.regra_1["voto"].isin(["Sim", "Não"])]
-    assert saida["onde_e_medido"] == {"recorte": {"variavel": "partido", "valores": ["PT"]}, "votos": len(do_pt), "dias": 13, "votacoes": 13}
+    assert saida["onde_e_medido"] == {"recorte": {"variavel": "partido", "valores": ["PT"]}, "votos": len(do_pt), "dias": 13, "votacoes": 13, "minimo_de_dias": 2, "tem_veredito": True}
     c = saida["candidatos"]["c"]
     # no recorte o campeão é a referência e o candidato o vence; no teste inteiro, a regra 8 ganha dos dois
     assert saida["referencia"] == {"metodo": "modelo-arvores", "log_loss": round(-np.log(0.9), 6)}
@@ -549,6 +613,48 @@ def test_descricao_por_valor(pronto, monkeypatch):
     # o recorte nunca é agrupado, mesmo com 13 votos; na outra variável, o valor pequeno vai para (outros)
     assert partido["agrupados_em_outros"] == [] and "PEC" in tipo["agrupados_em_outros"] and set(tipo["valores"]) == {"PL", "(outros)"}
     assert (partido["melhor_regra"], partido["campeao"]) == ("regra-8", "modelo-arvores")
+    assert (partido["onde"], partido["vale_para_o_ganho"]) == ("teste inteiro", False)
+    # a contribuição absoluta é a soma das diferenças sobre todos os votos do teste, e as dos valores somam a diferença total
+    votos = sum(d["votos"] for d in partido["valores"].values())
+    assert pt["contribuicao_em_log_loss"] == pytest.approx(13 * (np.log(0.7) - np.log(0.9)) / votos, abs=1e-6)
+    assert sum(d["contribuicao_em_log_loss"] for d in partido["valores"].values()) == pytest.approx(partido["diferenca_total_de_log_loss"], abs=3e-6)
+
+
+def test_descricao_usa_a_melhor_regra_do_teste_inteiro(pronto):
+    e = etapa(pronto)
+    pt = (e.regra_1["partido"] == "PT").to_numpy()
+    regras = {n: com_probabilidade(e, n, np.where(pt, 0.9, 0.5) if n == "regra-2" else 0.8 if n == "regra-8" else 0.55) for n in e.das_regras}
+    e = dataclasses.replace(e, das_regras=regras)
+    registro = dataclasses.replace(SEM_RECORTE, recorte=Recorte("partido", ("PT",)))
+    saida = lab.medir(e, registro, lab.onde_e_medido(e, registro.recorte), (com_probabilidade(e, "modelo-arvores", 0.6), {}), {})
+    assert saida["referencia"]["metodo"] == "regra-2" and saida["descricoes"]["partido"]["melhor_regra"] == "regra-8"
+
+
+def test_abaixo_do_minimo_de_dias_nao_ha_veredito(pronto, monkeypatch):
+    registro = dataclasses.replace(SEM_RECORTE, recorte=Recorte("partido", ("PT",)))
+    for minimo, veredito in ((13, medidas.VENCE_COM_RELEVANCIA), (14, SEM_VEREDITO)):
+        monkeypatch.setattr(lab, "MINIMO_DE_DIAS", minimo)
+        saida, _ = medir_com(pronto, registro, 0.65, c=0.9)
+        c = saida["candidatos"]["c"]
+        assert saida["onde_e_medido"]["tem_veredito"] is (minimo == 13)
+        assert {c["veredito"], *(c[x]["veredito"] for x in ("comparacao", "contra_o_campeao", "contra_a_melhor_regra")), c["no_teste_inteiro"]["comparacao"]["veredito"]} == {veredito}
+        assert c["medidas"]["geral"]["votos"] == 13 and c["comparacao"]["diferenca_de_log_loss"]["valor"] < 0  # as medidas saem
+        ganho = ciclo.ganho_do_ciclo({f"rodada-{i}": {"H3": saida} for i in (1, 2, 3)})
+        assert ganho["ganho"] is (minimo == 13)
+
+
+@pytest.mark.parametrize("dias", [0, 1])
+def test_recorte_de_um_dia_ou_sem_voto_nao_derruba_a_medida(pronto, dias):
+    t = pronto.variaveis["H3"]
+    um_dia = t["id_votacao"].eq("v-065") if dias else t["id_votacao"].eq("v-000")  # v-000 é do treino
+    e = etapa(pronto, tabela=t.assign(objeto=np.where(um_dia, "raro", "comum")))
+    registro = dataclasses.replace(SEM_RECORTE, recorte=Recorte("objeto", ("raro",)))
+    onde = lab.onde_e_medido(e, registro.recorte)
+    assert onde.dias == dias
+    saida = json.loads(json.dumps(lab.medir(e, registro, onde, (com_probabilidade(e, "modelo-arvores", 0.6), {}), {"c": (com_probabilidade(e, "ciclo-2-c", 0.9), {})})))
+    c = saida["candidatos"]["c"]
+    assert (c["veredito"], c["comparacao"]) == (SEM_VEREDITO, None) and (c["medidas"] is None) is (dias == 0) and (saida["referencia"] is None) is (dias == 0)
+    assert c["no_teste_inteiro"]["comparacao"]["votos"] > 0
 
 
 def test_discordancia_entre_variavel_e_previsoes_e_acusada(pronto):
@@ -573,12 +679,23 @@ def test_execucao_inteira(mundo, pronto):
     gravado = (mundo / "relatorios/ciclo-2.json").read_bytes()
     saida = json.loads(gravado)
     assert gravado.decode("utf-8") == json.dumps(saida, ensure_ascii=False, indent=1, sort_keys=True) + "\n"
-    assert set(saida) == {"ciclo", "captura", "execucao", "commit", "registro", "versoes", "usos_anteriores_da_rodada_3", "comparacoes_ate_aqui", "ln2", "conferencia_do_campeao", "rodadas", "ganho_do_ciclo"}
+    assert set(saida) == {"ciclo", "captura", "execucao", "commit", "registro", "versoes", "usos_anteriores_da_rodada_3", "comparacoes_ate_aqui", "comparacoes_do_ciclo_1_nessa_conta", "ln2", "conferencia_do_campeao", "conferencia_das_variaveis", "arquivos_lidos", "rodadas", "ganho_do_ciclo"}
     assert saida["registro"]["conteudo"] == tomllib.loads(REGISTRO)
-    assert (saida["usos_anteriores_da_rodada_3"], saida["comparacoes_ate_aqui"]) == (1, 4)
-    assert {r: set(h) for r, h in saida["conferencia_do_campeao"].items()} == {"rodada-2": {"H1", "H3"}, "rodada-3": {"H1", "H3"}}
+    assert (saida["usos_anteriores_da_rodada_3"], saida["comparacoes_ate_aqui"]) == (1, 6 + 4)
+    assert {r: set(h) for r, h in saida["conferencia_do_campeao"].items()} == {"rodada-1": {"H1", "H3"}, "rodada-2": {"H1", "H3"}, "rodada-3": {"H1", "H3"}}
+
+    das_variaveis = saida["conferencia_das_variaveis"]
+    assert {h: (d["pelo_campeao"], set(d["rodadas"]), d["limite"]) for h, d in das_variaveis.items()} == {"H1": (False, {"rodada-1", "rodada-2"}, lab.LIMITE_DA_RODADA_3), "H3": (True, {"rodada-1", "rodada-2", "rodada-3"}, None)}
+    assert all(c["igual"] and c["metodo"] == "modelo-arvores" for d in das_variaveis.values() for c in d["rodadas"].values())
+    lidos = saida["arquivos_lidos"]
+    esperados = {f"dados/variaveis/{CAPTURA}/{h}.parquet" for h in HORIZONTES} | {f"dados/previsoes/{CAPTURA}/rodada-{r}/{h}/regra-{n}.parquet" for r in (1, 2, 3) for h in HORIZONTES for n in previsao.REGRAS_POR_HORIZONTE[h]}
+    esperados |= {n for n in antes if n.startswith(f"dados/canonico/{CAPTURA}/desenvolvimento/")}
+    assert set(lidos) == esperados and all(h == hashlib.sha256(antes[n]).hexdigest() for n, h in lidos.items())
 
     pasta = mundo / "dados/previsoes" / CAPTURA / "ciclo-2"
+    marca = json.loads((pasta / "execucao.json").read_text(encoding="utf-8"))
+    assert set(marca) == {"execucao", "ciclo", "commit", "sha256_do_registro", "quando", "clone"} and marca["execucao"] == saida["execucao"] and marca["clone"] == str(mundo.resolve())
+    assert {a.name for a in pasta.iterdir()} == {"execucao.json", "rodada-1", "rodada-2", "rodada-3"}
     for r in RODADAS:
         for h in HORIZONTES:
             bloco = saida["rodadas"][f"rodada-{r.numero}"][h]
@@ -628,13 +745,14 @@ def test_campeao_diferente_do_publicado_faz_falhar(mundo):
     certo = dado["horizontes"]["H3"]["modelo"]["log_loss"]
     dado["horizontes"]["H3"]["modelo"]["log_loss"] = round(certo + 1e-6, 6)
     arquivo.write_text(json.dumps(dado), encoding="utf-8")
+    em_commit(mundo)
     with pytest.raises(lab.CampeaoNaoReproduzido, match=f"{certo}.*{round(certo + 1e-6, 6)}"):
         lab.executar(2, CAPTURA, mundo, RODADAS)
     inicio, fim = livro(mundo)
     assert (fim["situacao"], fim["erro"]["tipo"], fim["resultado"], fim["sha256_do_resultado"]) == ("falhou", "CampeaoNaoReproduzido", None, None)
     assert str(certo) in fim["erro"]["mensagem"] and "Traceback" not in fim["erro"]["mensagem"]
     # nem resultado nem previsão: uma falha no meio não deixa nada à vista
-    assert not (mundo / "relatorios/ciclo-2.json").exists() and not (mundo / "dados/previsoes" / CAPTURA / "ciclo-2").exists()
+    assert not (mundo / "relatorios/ciclo-2.json").exists() and pastas(mundo) == [f"ciclo-2-falhou-{fim['execucao']}"]
 
 
 def test_metodo_publicado_que_nao_e_o_campeao_e_acusado(mundo):
@@ -643,7 +761,97 @@ def test_metodo_publicado_que_nao_e_o_campeao_e_acusado(mundo):
     dado["horizontes"]["H1"]["modelo"]["metodo"] = "modelo-arvores"
     arquivo.write_text(json.dumps(dado), encoding="utf-8")
     with pytest.raises(lab.CampeaoNaoReproduzido, match="o campeão é modelo-regras"):
-        lab.ler_publicados("voto", ["H1"], mundo)
+        lab.publicados_do_campeao("voto", ["H1"], mundo)
+    (mundo / "relatorios/ciclo-1.json").write_text(json.dumps({"rodadas": {"rodada-1": {"H1": {"candidatos": {}}}}}), encoding="utf-8")
+    with pytest.raises(lab.CampeaoNaoReproduzido, match="não há modelo-regras"):
+        lab.publicados_do_campeao("voto", ["H1"], mundo)
+
+
+def test_a_rodada_1_do_campeao_tambem_e_conferida(mundo):
+    trocar_no_json(mundo / "relatorios/ciclo-1.json", 0.123456, "rodadas", "rodada-1", "H1", "candidatos", "modelo-regras", "log_loss")
+    with pytest.raises(lab.CampeaoNaoReproduzido, match="rodada 1, H1: o campeão não se repete.*0.123456"):
+        lab.rodar(so_regras(mundo), lab.Fonte(CAPTURA, mundo), RODADAS)
+
+
+def trocar_no_json(arquivo: Path, valor, *caminho) -> None:
+    dado = json.loads(arquivo.read_text(encoding="utf-8"))
+    dentro = dado
+    for chave in caminho[:-1]:
+        dentro = dentro[chave]
+    dentro[caminho[-1]] = valor
+    arquivo.write_text(json.dumps(dado), encoding="utf-8")
+
+
+def so_regras(mundo: Path) -> Ciclo:
+    """Só H1 e só a família das regras: o que há de mais rápido."""
+    registro = lab.ler_registro(2, mundo)
+    return dataclasses.replace(registro, horizontes=("H1",), candidatos=registro.candidatos[1:])
+
+
+def test_variaveis_de_outra_execucao_em_h1_sao_acusadas(mundo, pronto):
+    # é o caso da revisão: em H1 o campeão não lê variável nenhuma, e a troca passava
+    t, g = pronto.variaveis["H1"].copy(), np.random.default_rng(1)
+    for nome in ("dep_taxa_sim", "part_taxa_sim_no_tipo", "dep_votos"):
+        t[nome] = g.random(len(t))
+    variaveis.gravar(t, CAPTURA, mundo / "dados/variaveis")
+    registro = dataclasses.replace(lab.ler_registro(2, mundo), horizontes=("H1",))
+    with pytest.raises(lab.CampeaoNaoReproduzido, match="H1: as variáveis não são as do ciclo 1"):
+        lab.rodar(registro, lab.Fonte(CAPTURA, mundo), RODADAS)
+    # sem candidato de árvores não há o que conferir, e o resultado o diz
+    saida, _ = lab.rodar(so_regras(mundo), lab.Fonte(CAPTURA, mundo), RODADAS)
+    assert saida["conferencia_das_variaveis"] == {"H1": {"pelo_campeao": False, "limite": lab.SEM_ARVORES, "rodadas": {}}}
+
+
+# --- as conferências que a revisão mostrou sem teste (achado 18) ---
+
+
+def test_previsoes_das_regras_que_nao_sao_as_do_relatorio_sao_recusadas(mundo):
+    arquivo = rodada.caminho(CAPTURA, 1, "H1", "regra-3", mundo / "dados/previsoes")
+    t = pd.read_parquet(arquivo)
+    t.assign(p_sim=t["p_sim"] * 0.9).to_parquet(arquivo, index=False)
+    with pytest.raises(ValueError, match="rode `make regras`"):
+        lab.rodar(so_regras(mundo), lab.Fonte(CAPTURA, mundo), RODADAS)
+
+
+def test_previsoes_de_outras_votacoes_de_teste_sao_recusadas(mundo):
+    curta = previsao.Rodada(1, RODADAS[0].treino, ("2023-07-31", "2023-08-11"))
+    with pytest.raises(ValueError, match="não são das votações de teste"):
+        lab.rodar(so_regras(mundo), lab.Fonte(CAPTURA, mundo), (curta,))
+
+
+def test_regras_de_outra_captura_sao_recusadas(mundo):
+    trocar_no_json(mundo / "relatorios/regras.json", "2026-01-01", "captura")
+    with pytest.raises(ciclo.CicloRecusado, match="medidas na captura 2026-01-01"):
+        lab.rodar(so_regras(mundo), lab.Fonte(CAPTURA, mundo), RODADAS)
+
+
+def test_votacao_de_treino_sem_variaveis_e_recusada(pronto):
+    t = pronto.variaveis["H3"]
+    with pytest.raises(ValueError, match="1 votação.* de treino sem variáveis"):
+        etapa(pronto, tabela=t[t["id_votacao"] != "v-010"]).treino("arvores")
+
+
+def test_linha_de_treino_sem_variaveis_e_recusada_nas_regras(pronto):
+    t = pronto.variaveis["H3"]
+    segunda_metade = etapa(pronto, tabela=t[~((t["id_votacao"] == "v-050") & (t["id_deputado"] == 1))], numeros=(1,))
+    with pytest.raises(ValueError, match="1 linha.* de treino sem variáveis"):
+        segunda_metade.categoria_no_treino("regras", "partido")
+
+
+def test_valor_do_recorte_que_nao_existe_para_a_execucao(mundo):
+    registro = dataclasses.replace(so_regras(mundo), recorte=Recorte("partido", ("PT", "PTT")))
+    with pytest.raises(ValueError, match="nunca tem o valor PTT"):
+        lab.rodar(registro, lab.Fonte(CAPTURA, mundo), RODADAS)
+
+
+def test_as_linhas_de_treino_das_arvores_vao_sempre_na_mesma_ordem(pronto):
+    # com mais de 200 mil linhas o scikit-learn sorteia parte delas: a ordem decide o modelo
+    t = pronto.variaveis["H3"]
+    um, outro = (etapa(pronto, tabela=x).treino("arvores") for x in (t, t.sample(frac=1, random_state=3)))
+    assert um.linhas.equals(um.linhas.sort_values(CHAVE).reset_index(drop=True))
+    pd.testing.assert_frame_equal(um.linhas, outro.linhas)
+    pd.testing.assert_frame_equal(um.entradas, outro.entradas)
+    assert np.array_equal(um.sim, outro.sim)
 
 
 def test_valor_do_recorte_que_nao_existe_e_erro(pronto):
@@ -695,8 +903,254 @@ def test_interrompida_com_o_resultado_pronto_conta_como_concluida(mundo, monkeyp
     assert livro(mundo)[-1]["situacao"] == "concluída" and livro(mundo)[-1]["erro"] is None
 
 
+def pastas(raiz: Path) -> list[str]:
+    return sorted(p.name for p in (raiz / "dados/previsoes" / CAPTURA).glob("ciclo-*"))
+
+
+@pytest.fixture()
+def rapido(mundo, monkeypatch) -> Path:
+    """O mesmo repositório, com a medida trocada por uma que não calcula e devolve uma previsão de verdade."""
+    regra_1 = rodada.ler(CAPTURA, 1, "H1", "regra-1", mundo / "dados/previsoes")
+    monkeypatch.setattr(lab, "rodar", lambda *_: ({}, [(1, regra_1.assign(metodo="ciclo-2-x"))]))
+    return mundo
+
+
+def outro_clone(raiz: Path, nome: str) -> Path:
+    """Clone do mesmo commit, ligado aos mesmos dados, como manda o LEIAME."""
+    git(raiz.parent, "clone", "-q", str(raiz), nome)
+    (raiz.parent / nome / "dados").symlink_to(raiz / "dados")
+    return raiz.parent / nome
+
+
+def test_o_segundo_clone_nao_mede_de_novo(rapido):
+    segundo = outro_clone(rapido, "segundo")
+    saida = lab.executar(2, CAPTURA, rapido, RODADAS)
+    pasta = rapido / "dados/previsoes" / CAPTURA / "ciclo-2"
+    antes = {a: a.read_bytes() for a in pasta.rglob("*") if a.is_file()}
+    assert len(antes) == 2
+    with pytest.raises(ciclo.CicloRecusado, match=f"clone: {rapido.resolve()}.*execucao: {saida['execucao']}"):
+        lab.executar(2, CAPTURA, segundo, RODADAS)
+    assert livro(segundo) == [] and not (segundo / "relatorios/ciclo-2.json").exists()
+    assert {a: a.read_bytes() for a in pasta.rglob("*") if a.is_file()} == antes
+
+
+def test_enquanto_um_mede_o_outro_e_recusado(rapido, monkeypatch):
+    segundo, recusas = outro_clone(rapido, "segundo"), []
+
+    def medir_e_tentar_de_novo(*_):
+        um_segundo_depois(monkeypatch)
+        for raiz in (rapido, segundo):
+            with pytest.raises(ciclo.CicloRecusado, match="está sendo medido") as recusa:
+                lab.executar(2, CAPTURA, raiz, RODADAS)
+            recusas.append(recusa)
+        return {}, []
+
+    monkeypatch.setattr(lab, "rodar", medir_e_tentar_de_novo)
+    lab.executar(2, CAPTURA, rapido, RODADAS)
+    assert len(recusas) == 2 and [linha["evento"] for linha in livro(rapido)] == ["inicio", "fim"] and livro(segundo) == []
+
+
+def test_a_trava_vem_antes_do_livro_e_do_dado(rapido, monkeypatch):
+    vistas = []
+    escrever = lab._escrever_no_livro
+    monkeypatch.setattr(lab, "_escrever_no_livro", lambda linha, raiz: vistas.append((linha["evento"], pastas(rapido))) or escrever(linha, raiz))
+    lab.executar(2, CAPTURA, rapido, RODADAS)
+    assert vistas[0] == ("inicio", ["ciclo-2"])
+
+
+def test_falha_apaga_as_previsoes_e_o_ciclo_pode_ser_repetido(rapido, monkeypatch):
+    # disco cheio na hora do resultado: as previsões, que trazem o voto, já estavam gravadas
+    vistas = []
+
+    def disco_cheio(*_):
+        vistas.extend(p.relative_to(rapido / "dados/previsoes" / CAPTURA).as_posix() for p in (rapido / "dados/previsoes" / CAPTURA / "ciclo-2").rglob("*.parquet"))
+        raise OSError("disco cheio")
+
+    with monkeypatch.context() as m:
+        m.setattr(lab, "_gravar_resultado", disco_cheio)
+        with pytest.raises(OSError, match="disco cheio"):
+            lab.executar(2, CAPTURA, rapido, RODADAS)
+    assert vistas == ["ciclo-2/provisoria/rodada-1/H1/ciclo-2-x.parquet"]  # nunca com o nome final antes do resultado
+    fim = livro(rapido)[-1]
+    falhou = rapido / "dados/previsoes" / CAPTURA / f"ciclo-2-falhou-{fim['execucao']}"
+    assert pastas(rapido) == [falhou.name] and [a.name for a in falhou.rglob("*")] == ["execucao.json"]
+    marca = json.loads((falhou / "execucao.json").read_text(encoding="utf-8"))
+    assert marca["erro"] == fim["erro"] == {"tipo": "OSError", "mensagem": "disco cheio"} and marca["execucao"] == fim["execucao"]
+
+    um_segundo_depois(monkeypatch)
+    lab.executar(2, CAPTURA, rapido, RODADAS)
+    assert [linha.get("situacao") for linha in livro(rapido)] == [None, "falhou", None, "concluída"] and set(pastas(rapido)) == {"ciclo-2", falhou.name}
+    assert (rapido / "dados/previsoes" / CAPTURA / "ciclo-2/rodada-1/H1/ciclo-2-x.parquet").is_file()
+
+
+def um_segundo_depois(monkeypatch) -> None:
+    agora = lab._agora
+    monkeypatch.setattr(lab, "_agora", lambda: agora() + pd.Timedelta(seconds=2).to_pytimedelta())
+
+
+def falhar(raiz: Path, monkeypatch) -> dict:
+    def quebrar(*_):
+        raise ValueError("quebrou")
+
+    with monkeypatch.context() as m:
+        m.setattr(lab, "rodar", quebrar)
+        with pytest.raises(ValueError, match="quebrou"):
+            lab.executar(2, CAPTURA, raiz, RODADAS)
+    return livro(raiz)[-1]
+
+
+def test_registro_emendado_depois_de_falha_e_recusado(rapido, monkeypatch):
+    segundo = outro_clone(rapido, "segundo")
+    falhar(rapido, monkeypatch)
+    um_segundo_depois(monkeypatch)
+    for raiz, de_onde in ((rapido, "mudou desde a execução"), (segundo, "que falhou em")):  # pelo livro; pela marca em `dados`
+        registrar(raiz, REGISTRO.replace("c = 0.5", "c = 0.9"))
+        git(raiz, "add", "ciclos")
+        git(raiz, "commit", "-q", "--amend", "-m", "emendado")
+        git(raiz, "update-ref", "refs/remotes/origin/publico", "HEAD")
+        with pytest.raises(ciclo.CicloRecusado, match=de_onde):
+            lab.executar(2, CAPTURA, raiz, RODADAS)
+    # com o mesmo registro, o outro clone pode repetir
+    registrar(segundo)
+    git(segundo, "commit", "-q", "--amend", "-m", "de volta", "ciclos")
+    git(segundo, "update-ref", "refs/remotes/origin/publico", "HEAD")
+    lab.executar(2, CAPTURA, segundo, RODADAS)
+
+
+def test_registro_trocado_so_no_livro_e_recusado(rapido):
+    # a pasta da falha pode ter sumido de `dados`: o livro basta
+    (rapido / "relatorios/execucoes.jsonl").write_text(linha_do_livro(2, "inicio", sha256_do_registro="outro"), encoding="utf-8")
+    with pytest.raises(ciclo.CicloRecusado, match="mudou desde a execução"):
+        lab.executar(2, CAPTURA, rapido, RODADAS)
+
+
+def test_resultado_de_outra_execucao_nao_e_trocado_nem_vira_concluida(rapido, monkeypatch):
+    alheio = json.dumps({"execucao": "ciclo-2-de-outro"})
+
+    def outro_grava_antes(*_):
+        (rapido / "relatorios/ciclo-2.json").write_text(alheio, encoding="utf-8")
+        return {}, []
+
+    monkeypatch.setattr(lab, "rodar", outro_grava_antes)
+    with pytest.raises(FileExistsError):
+        lab.executar(2, CAPTURA, rapido, RODADAS)
+    assert (rapido / "relatorios/ciclo-2.json").read_text(encoding="utf-8") == alheio
+    fim = livro(rapido)[-1]
+    assert (fim["situacao"], fim["erro"]["tipo"], fim["resultado"]) == ("falhou", "FileExistsError", None)
+    assert not list((rapido / "relatorios").glob("*.parcial"))
+
+
+def test_livro_de_head_tem_de_ser_o_comeco_do_livro_em_disco(rapido):
+    arquivo = rapido / "relatorios/execucoes.jsonl"
+    em_head = linha_do_livro(4, "inicio") + linha_do_livro(4, "fim", situacao="falhou")
+    arquivo.write_text(em_head, encoding="utf-8")
+    em_commit(rapido)
+    for texto in (None, "", linha_do_livro(4, "inicio"), linha_do_livro(5, "inicio") + em_head):
+        arquivo.unlink(missing_ok=True) if texto is None else arquivo.write_text(texto, encoding="utf-8")
+        with pytest.raises(ciclo.CicloRecusado, match="não começa pelo que está em commit"):
+            lab.executar(2, CAPTURA, rapido, RODADAS)
+    arquivo.write_text(em_head + linha_do_livro(5, "inicio"), encoding="utf-8")
+    lab.executar(2, CAPTURA, rapido, RODADAS)
+
+
+def test_resultado_em_commit_que_sumiu_do_disco_e_recusado(rapido):
+    (rapido / "relatorios/ciclo-3.json").write_text("{}", encoding="utf-8")
+    em_commit(rapido)
+    (rapido / "relatorios/ciclo-3.json").unlink()
+    with pytest.raises(ciclo.CicloRecusado, match="não está no disco: ciclo 3"):
+        lab.executar(2, CAPTURA, rapido, RODADAS)
+
+
+def test_livro_e_resultados_que_nao_batem_sao_recusados(rapido):
+    resultado, arquivo = rapido / "relatorios/ciclo-3.json", rapido / "relatorios/execucoes.jsonl"
+    resultado.write_text("{}", encoding="utf-8")  # resultado sem linha no livro
+    with pytest.raises(ciclo.CicloRecusado, match="não batem: ciclo 3.*--fechar"):
+        lab.executar(2, CAPTURA, rapido, RODADAS)
+    resultado.unlink()
+    arquivo.write_text(linha_do_livro(3, "fim", situacao="concluída"), encoding="utf-8")  # concluída sem resultado
+    with pytest.raises(ciclo.CicloRecusado, match="não batem: ciclo 3"):
+        lab.executar(2, CAPTURA, rapido, RODADAS)
+    assert pastas(rapido) == []
+
+
+def morrer_depois_de_gravar(raiz: Path, monkeypatch) -> dict:
+    """O que fica de um SIGKILL entre o resultado e a linha do fim."""
+    with monkeypatch.context() as m:
+        m.setattr(lab, "_promover", lambda pasta: None)
+        saida = lab.executar(2, CAPTURA, raiz, RODADAS)
+    arquivo = raiz / "relatorios/execucoes.jsonl"
+    arquivo.write_text(arquivo.read_text(encoding="utf-8").split("\n")[0] + "\n", encoding="utf-8")
+    return saida
+
+
+def test_fechar_escreve_a_linha_que_faltou_e_nao_mede(rapido, monkeypatch):
+    saida = morrer_depois_de_gravar(rapido, monkeypatch)
+    inicio = (rapido / "relatorios/execucoes.jsonl").read_text(encoding="utf-8")
+    resultado = (rapido / "relatorios/ciclo-2.json").read_bytes()
+    monkeypatch.setattr(lab, "rodar", lambda *_: pytest.fail("fechar não mede"))
+    fim = lab.fechar(2, rapido)
+    texto = (rapido / "relatorios/execucoes.jsonl").read_text(encoding="utf-8")
+    assert texto.startswith(inicio) and livro(rapido)[1:] == [fim] and lab.ciclos_concluidos(lab.ler_livro(rapido)) == [2]
+    assert set(fim) == {*CAMPOS_DO_FIM, "fechada_depois"} and fim["fechada_depois"] is True and fim["duracao_em_segundos"] is None
+    assert (fim["execucao"], fim["situacao"], fim["sha256_do_resultado"]) == (saida["execucao"], "concluída", hashlib.sha256(resultado).hexdigest())
+    assert (rapido / "relatorios/ciclo-2.json").read_bytes() == resultado
+    assert (rapido / "dados/previsoes" / CAPTURA / "ciclo-2/rodada-1/H1/ciclo-2-x.parquet").is_file()  # as previsões ganham o nome final
+    with pytest.raises(ciclo.CicloRecusado, match="já tem execução concluída"):
+        lab.fechar(2, rapido)
+
+
+def test_fechar_so_a_execucao_que_gravou_o_resultado(rapido, monkeypatch):
+    with pytest.raises(ciclo.CicloRecusado, match="não existe"):
+        lab.fechar(2, rapido)
+    morrer_depois_de_gravar(rapido, monkeypatch)
+    trocar_no_json(rapido / "relatorios/ciclo-2.json", "ciclo-2-de-outro", "execucao")
+    antes = livro(rapido)
+    with pytest.raises(ciclo.CicloRecusado, match="não é de nenhuma execução"):
+        lab.fechar(2, rapido)
+    # a execução do resultado já tem fim, e ele diz que falhou
+    linhas = linha_do_livro(2, "inicio", execucao="ciclo-2-de-outro") + linha_do_livro(2, "fim", execucao="ciclo-2-de-outro", situacao="falhou")
+    with open(rapido / "relatorios/execucoes.jsonl", "a", encoding="utf-8") as arquivo:
+        arquivo.write(linhas)
+    with pytest.raises(ciclo.CicloRecusado, match="não é de nenhuma execução"):
+        lab.fechar(2, rapido)
+    assert len(livro(rapido)) == len(antes) + 2
+
+
+def test_o_registro_e_lido_uma_vez_so(rapido, monkeypatch):
+    def mudar_no_meio(*_):
+        registrar(rapido, REGISTRO.replace("c = 0.5", "c = 0.9"))
+        return {}, []
+
+    monkeypatch.setattr(lab, "rodar", mudar_no_meio)
+    registro = lab.executar(2, CAPTURA, rapido, RODADAS)["registro"]
+    assert registro["conteudo"] == tomllib.loads(REGISTRO) and registro["sha256"] == hashlib.sha256(REGISTRO.encode()).hexdigest()
+
+
+def test_separador_de_linha_dentro_da_mensagem_nao_quebra_o_livro(rapido, monkeypatch):
+    def quebrar(*_):
+        raise ValueError("a\u2028b\x85c\nd")
+
+    with monkeypatch.context() as m:
+        m.setattr(lab, "rodar", quebrar)
+        with pytest.raises(ValueError):
+            lab.executar(2, CAPTURA, rapido, RODADAS)
+    assert lab.ler_livro(rapido)[-1]["erro"]["mensagem"] == "a\u2028b\x85c\nd"
+    um_segundo_depois(monkeypatch)
+    lab.executar(2, CAPTURA, rapido, RODADAS)
+
+
+@pytest.mark.parametrize("ruim", ["{}", "[]", "1", '{"evento": "inicio"}', "", "{", '{"evento": "fim", "ciclo": 2}'])
+def test_linha_do_livro_fora_do_contrato_e_recusada(tmp_path, ruim):
+    (tmp_path / "relatorios").mkdir()
+    (tmp_path / "relatorios/execucoes.jsonl").write_text(linha_do_livro(3, "inicio") + ruim + "\n", encoding="utf-8")
+    with pytest.raises(ciclo.CicloRecusado, match="linha 2"):
+        lab.ler_livro(tmp_path)
+
+
 def linha_do_livro(numero: int, evento: str, **mais) -> str:
-    return json.dumps({"execucao": f"ciclo-{numero}-20270101T00000{len(mais)}Z", "evento": evento, "ciclo": numero, "quando": "2027-01-01T00:00:00+00:00", **mais}) + "\n"
+    campos = CAMPOS_DO_INICIO if evento == "inicio" else CAMPOS_DO_FIM
+    linha = {**dict.fromkeys(campos), "execucao": f"ciclo-{numero}-20270101T000000Z", "evento": evento, "ciclo": numero, "quando": "2027-01-01T00:00:00+00:00", **mais}
+    return json.dumps(linha, ensure_ascii=False) + "\n"
 
 
 def test_as_contagens_saem_do_livro_e_ele_so_cresce(mundo, monkeypatch):
@@ -706,9 +1160,10 @@ def test_as_contagens_saem_do_livro_e_ele_so_cresce(mundo, monkeypatch):
     em_commit(mundo)
     comeco = linha_do_livro(3, "inicio") + linha_do_livro(3, "fim", situacao="concluída") + linha_do_livro(4, "inicio") + linha_do_livro(4, "fim", situacao="falhou")
     (mundo / "relatorios/execucoes.jsonl").write_text(comeco, encoding="utf-8")
+    (mundo / "relatorios/ciclo-3.json").write_text("{}", encoding="utf-8")
     monkeypatch.setattr(lab, "rodar", lambda *_: ({}, []))
     saida = lab.executar(2, CAPTURA, mundo, RODADAS)
-    assert (saida["usos_anteriores_da_rodada_3"], saida["comparacoes_ate_aqui"]) == (1 + 1, 2 * 1 + 2 * 2)
+    assert (saida["usos_anteriores_da_rodada_3"], saida["comparacoes_ate_aqui"]) == (1 + 1, 6 + 2 * 1 + 2 * 2)
     texto = (mundo / "relatorios/execucoes.jsonl").read_text(encoding="utf-8")
     assert texto.startswith(comeco) and len(texto.splitlines()) == 6
 
@@ -736,11 +1191,14 @@ def test_recusa_antes_do_inicio_nao_vai_ao_livro(mundo):
 def test_so_o_campeao_nao_escreve_nada(mundo):
     antes = arquivos(mundo)
     linhas = list(lab.conferir_campeoes(CAPTURA, HORIZONTES, mundo, RODADAS))
-    assert [(x["horizonte"], x["rodada"], x["igual"]) for x in linhas] == [(h, r, None if r == 1 else True) for h in HORIZONTES for r in (1, 2, 3)]
+    assert [(x["horizonte"], x["rodada"], x["igual"]) for x in linhas] == [(h, r, True) for h in HORIZONTES for r in (1, 2, 3)]
     medido = json.loads((mundo / "relatorios/regras.json").read_text(encoding="utf-8"))
     for x in linhas:
         do_horizonte = medido["rodadas"][f"rodada-{x['rodada']}"][x["horizonte"]]
         assert x["melhor_regra"]["metodo"] == do_horizonte["melhor_regra"]
+    com_variaveis = list(lab.conferir_campeoes(CAPTURA, HORIZONTES, mundo, RODADAS, com_variaveis=True))
+    assert [(x["horizonte"], x["rodada"], x["metodo"]) for x in com_variaveis if x["horizonte"] == "H1"][3:] == [("H1", 1, "modelo-arvores"), ("H1", 2, "modelo-arvores")]
+    assert len(com_variaveis) == 3 + 2 + 3 and all(x["igual"] for x in com_variaveis)  # em H3 o campeão já são elas
     assert arquivos(mundo) == antes
 
 
@@ -750,15 +1208,15 @@ def test_comando_campeao_sai_com_1_se_diferir(monkeypatch, capsys, igual, codigo
 
     linha = {"rodada": 2, "horizonte": "H3", "metodo": "modelo-arvores", "obtido": 0.2, "publicado": 0.2, "igual": igual, "melhor_regra": {"metodo": "regra-8", "log_loss": 0.3}, "segundos": 1.0}
     pedidos = []
-    monkeypatch.setattr(lab, "conferir_campeoes", lambda captura, horizontes: pedidos.append(horizontes) or [linha])
-    monkeypatch.setattr("sys.argv", ["lab", "laboratorio", "--campeao", "--horizonte", "H3"])
+    monkeypatch.setattr(lab, "conferir_campeoes", lambda captura, horizontes, com_variaveis: pedidos.append((horizontes, com_variaveis)) or [linha])
+    monkeypatch.setattr("sys.argv", ["lab", "laboratorio", "--campeao", "--horizonte", "H3", "--variaveis"])
     with pytest.raises(SystemExit) as saida:
         principal.main()
-    assert saida.value.code == codigo and pedidos == [["H3"]]
+    assert saida.value.code == codigo and pedidos == [(["H3"], True)]
     assert "0.200000" in capsys.readouterr().out
 
 
-@pytest.mark.parametrize("argumentos, mensagem", [(["99"], "recusado: ciclos/ciclo-99.toml não existe"), ([], "uso"), (["2", "--campeao"], "uso"), (["2", "--horizonte", "H3"], "uso")])
+@pytest.mark.parametrize("argumentos, mensagem", [(["99"], "recusado: ciclos/ciclo-99.toml não existe"), ([], "uso"), (["2", "--campeao"], "uso"), (["2", "--horizonte", "H3"], "uso"), (["2", "--variaveis"], "uso"), (["2", "--fechar", "2"], "uso"), (["--fechar", "2"], "não existe")])
 def test_comando_laboratorio_recusa(monkeypatch, tmp_path, argumentos, mensagem):
     from lab import __main__ as principal
 

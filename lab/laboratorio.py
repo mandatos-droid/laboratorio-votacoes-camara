@@ -1,22 +1,29 @@
 """O laboratório: roda um ciclo registrado em `ciclos/ciclo-<n>.toml` (protocolo 2.0, seção 3).
 
-    python -m lab laboratorio <n>         ->  relatorios/ciclo-<n>.json e duas linhas no livro
-    python -m lab laboratorio --campeao   ->  refaz só o campeão e confere com o publicado
+    python -m lab laboratorio <n>           ->  relatorios/ciclo-<n>.json e duas linhas no livro
+    python -m lab laboratorio --fechar <n>  ->  a linha do fim que faltou a uma execução com resultado
+    python -m lab laboratorio --campeao     ->  refaz só o campeão e confere com o publicado
 
 As formas e os nomes são os de `lab/contrato_do_laboratorio.py`; o formato do arquivo de ciclo
 está explicado em `ciclos/LEIAME.md`. O ciclo 1 é de antes e fica em `lab/ciclo.py`, de onde
 vêm o corte do treino, a forma das previsões e as conferências.
 
-Ordem de uma execução: ler o registro e conferir o Git; escrever o início no livro; só então
-ler dado; em cada horizonte e rodada, refazer o campeão e conferi-lo com o publicado, ajustar
-os candidatos, prever e medir; gravar as previsões, depois o resultado; escrever o fim no livro.
+Ordem de uma execução: ler o registro e conferir o Git, o livro e os resultados; criar a pasta de
+previsões do ciclo, que é a trava; escrever o início no livro; só então ler dado; em cada horizonte
+e rodada, refazer o campeão e conferi-lo com o publicado, conferir as variáveis, ajustar os
+candidatos, prever e medir; gravar as previsões em pasta provisória, depois o resultado; dar às
+previsões o nome final; escrever o fim no livro.
 
 O desfecho do teste vem nas previsões das regras e só é usado para medir. Os modelos recebem as
 entradas do teste sem ele (`Etapa.entradas_do_teste`).
 
 O que vai ao livro: tudo que acontece depois da linha de início, inclusive erro, Ctrl-C e sinal.
 Recusa anterior a ela (registro inválido ou fora de commit, código alterado, livro ilegível,
-ciclo já medido) não vai: nada foi lido e nada foi medido.
+ciclo já medido, trava de outra execução) não vai: nada foi lido e nada foi medido.
+
+As recusas são um alarme contra o engano, e não um cofre. Quem quiser enganá-las consegue: com
+`git update-index --assume-unchanged` no código, apagando a pasta do ciclo em `dados`, ou
+reescrevendo o ramo remoto. No uso normal, uma segunda medida deixa rastro.
 
 Leituras que o contrato não fecha, feitas aqui:
 
@@ -27,22 +34,28 @@ Leituras que o contrato não fecha, feitas aqui:
   tem o que ajustar. Fica com o modelo geral, e o resultado diz quais foram.
 - **Valor do recorte que não existe** em linha nenhuma das variáveis do horizonte é erro, e não
   recorte vazio.
-- **Ciclo já medido** é o que tem resultado no disco ou execução concluída no livro.
+- **Recorte com menos de dois dias** em uma rodada não tem intervalo, e sem voto não tem medida
+  nenhuma. O que não existe sai nulo, e o veredito é `SEM_VEREDITO`, como em todo recorte com
+  menos de `MINIMO_DE_DIAS`.
+- **Outro registro.** O SHA-256 do registro é comparado com o das execuções do livro e também com o
+  das marcas das execuções que falharam em `dados`, que outro clone pode ter deixado.
 """
 
 from __future__ import annotations
 
+import hashlib
 import json
-import math
 import os
 import re
+import shutil
 import signal
+import subprocess
 import threading
 import time
 import tomllib
 from collections.abc import Callable, Iterable, Iterator, Sequence
 from contextlib import contextmanager
-from dataclasses import MISSING, dataclass, fields
+from dataclasses import MISSING, dataclass, field, fields
 from datetime import datetime, timezone
 from functools import cached_property
 from pathlib import Path
@@ -58,15 +71,22 @@ from .contrato_do_laboratorio import (
     CAMPOS_DO_FIM,
     CAMPOS_DO_INICIO,
     CODIGO_DO_LABORATORIO,
+    COMPARACOES_ANTES_DO_LABORATORIO,
+    CONFERENCIA_DAS_VARIAVEIS,
     CONFERENCIA_DO_CAMPEAO,
+    FAIXAS_DOS_PARAMETROS,
     FAMILIAS,
     LIVRO_DE_EXECUCOES,
+    MARCA_DA_EXECUCAO,
     MAXIMO_DE_CANDIDATOS,
+    MINIMO_DE_DIAS,
     PARAMETROS,
+    PASTA_DA_EXECUCAO_QUE_FALHOU,
     PASTA_DAS_PREVISOES_DO_CICLO,
     PASTA_DOS_CICLOS,
     PRIMEIRO_CICLO,
     RESULTADO_DO_CICLO,
+    SEM_VEREDITO,
     SITUACOES,
     TODAS,
     TREINOS,
@@ -74,6 +94,7 @@ from .contrato_do_laboratorio import (
     Candidato,
     Ciclo,
     Recorte,
+    _ARVORES_DO_CICLO_1,
 )
 from .contrato_dos_modelos import PASTA_DAS_VARIAVEIS, VARIAVEIS, VARIAVEIS_POR_HORIZONTE
 from .previsao import ARQUIVO_DAS_MEDIDAS, COLUNAS_DE_RECORTE, PASTA_DAS_PREVISOES, REGRAS_POR_HORIZONTE, RODADAS, VOTOS_DO_ALVO, Rodada
@@ -87,11 +108,15 @@ CATEGORICAS = {v.nome for v in VARIAVEIS if v.tipo == "categoria"}
 PARAMETROS_INTEIROS = ("arvores", "folhas", "minimo_por_folha")
 MODELOS = {"regras": modelos.ModeloRegras, "arvores": modelos.ModeloArvores}
 SINAIS = (signal.SIGTERM, signal.SIGHUP)
+PROVISORIA = "provisoria"  # subpasta das previsões enquanto o resultado não está gravado
+CODIGO_CARREGAVEL = (".py", ".pyc", ".so")  # o que o Python carregaria da raiz ou de `lab`
+LIMITE_DA_RODADA_3 = "a rodada 3 não tem número publicado das árvores neste horizonte: nela, as variáveis só ficam identificadas pelo SHA-256 em arquivos_lidos"
+SEM_ARVORES = "nenhum candidato lê as variáveis para prever: elas não foram conferidas, só identificadas pelo SHA-256 em arquivos_lidos"
 _NOME = re.compile(r"[a-z0-9-]+")
 
 
 class CampeaoNaoReproduzido(RuntimeError):
-    """O campeão refeito não dá o número publicado: o programa não mede o que a primeira prova mediu."""
+    """Um método já medido, refeito, não dá o número publicado: o programa ou os dados não são os daquela medida."""
 
 
 class Interrompida(BaseException):
@@ -107,13 +132,17 @@ def caminho_do_registro(numero: int) -> str:
     return f"{PASTA_DOS_CICLOS}/ciclo-{numero}.toml"
 
 
-def _ler_toml(numero: int, raiz: Path | str) -> dict:
+def _ler_bytes(numero: int, raiz: Path | str) -> bytes:
     arquivo = Path(raiz) / caminho_do_registro(numero)
     if not arquivo.is_file():
         raise CicloRecusado(f"{caminho_do_registro(numero)} não existe: o ciclo é escrito antes de ser medido")
+    return arquivo.read_bytes()
+
+
+def _ler_toml(numero: int, conteudo: bytes) -> dict:
     try:
-        return tomllib.loads(arquivo.read_text(encoding="utf-8"))
-    except (tomllib.TOMLDecodeError, UnicodeDecodeError) as erro:
+        return tomllib.loads(conteudo.decode("utf-8"))
+    except (ValueError, RecursionError) as erro:  # inclui o texto que não é UTF-8 e o inteiro grande demais para o Python
         raise CicloRecusado(f"{caminho_do_registro(numero)} não é um TOML válido: {erro}") from erro
 
 
@@ -171,10 +200,11 @@ def _parametros(dado: object, familia: str, onde: str) -> dict:
     _exigir(isinstance(dado, dict), f"{onde}: parametros tem de ser uma tabela")
     _exigir(set(dado) == set(PARAMETROS[familia]), f"{onde}: parametros tem de trazer exatamente {', '.join(PARAMETROS[familia])}; veio {', '.join(sorted(dado)) or 'nada'}")
     for nome, valor in dado.items():
-        numero = isinstance(valor, (int, float)) and not isinstance(valor, bool) and math.isfinite(valor)
-        _exigir(numero and valor > 0, f"{onde}: o parâmetro {nome} tem de ser um número positivo")
+        menor, maior = FAIXAS_DOS_PARAMETROS[nome]
+        numero = isinstance(valor, (int, float)) and not isinstance(valor, bool)
+        # a comparação recusa também infinito e NaN, e não estoura com inteiro enorme
+        _exigir(numero and menor <= valor <= maior, f"{onde}: o parâmetro {nome} tem de ser um número de {menor:g} a {maior:g}")
         _exigir(nome not in PARAMETROS_INTEIROS or _inteiro(valor), f"{onde}: o parâmetro {nome} tem de ser inteiro")
-    _exigir(dado.get("folhas", 2) >= 2, f"{onde}: o parâmetro folhas tem de ser pelo menos 2")
     return dict(dado)
 
 
@@ -217,13 +247,22 @@ def _candidato(dado: object, horizontes: Sequence[str], recorte: Recorte | None,
     return candidato
 
 
+def _o_que_o_define(candidato: Candidato, horizontes: Sequence[str]) -> tuple:
+    """Tudo do candidato, menos o nome. Dois iguais nisto são o mesmo candidato."""
+    entradas = tuple(entradas_do_horizonte(candidato, h) for h in horizontes)
+    return candidato.familia, entradas, tuple(sorted(candidato.parametros.items())), candidato.treino, candidato.separado_por, candidato.minimo_por_grupo
+
+
 def ler_registro(numero: int, raiz: Path | str = ".") -> Ciclo:
     """`ciclos/ciclo-<n>.toml` na forma do contrato. Qualquer coisa fora dele é `CicloRecusado`."""
     _exigir(numero >= PRIMEIRO_CICLO, f"os ciclos do laboratório começam no {PRIMEIRO_CICLO}")
-    dado = _ler_toml(numero, raiz)
+    return interpretar_registro(numero, _ler_toml(numero, _ler_bytes(numero, raiz)))
+
+
+def interpretar_registro(numero: int, dado: dict) -> Ciclo:
     _conferir_chaves(dado, Ciclo, caminho_do_registro(numero))
     _exigir(_inteiro(dado["numero"]) and dado["numero"] == numero, f"o arquivo é o do ciclo {numero}, mas traz numero = {dado['numero']!r}")
-    pergunta, espera = (_texto(dado[campo], campo) for campo in ("pergunta", "o_que_se_espera"))
+    pergunta, espera, ressalvas = (_texto(dado[campo], campo) for campo in ("pergunta", "o_que_se_espera", "ressalvas"))
     _exigir(dado["alvo"] in ALVOS, f"alvo {dado['alvo']!r} desconhecido; vale {', '.join(ALVOS)}")
     horizontes = _lista(dado["horizontes"], "horizontes")
     _exigir(set(horizontes) <= set(HORIZONTES), f"horizontes: valem {', '.join(HORIZONTES)}")
@@ -237,33 +276,59 @@ def ler_registro(numero: int, raiz: Path | str = ".") -> Ciclo:
     _exigir(isinstance(dado["candidatos"], list) and 1 <= len(dado["candidatos"]) <= MAXIMO_DE_CANDIDATOS, f"candidatos: de 1 a {MAXIMO_DE_CANDIDATOS}")
     candidatos = tuple(_candidato(c, horizontes, recorte, i) for i, c in enumerate(dado["candidatos"], 1))
     _exigir(len({c.nome for c in candidatos}) == len(candidatos), "candidatos: há nome repetido")
-    return Ciclo(numero, pergunta, espera, dado["alvo"], horizontes, candidatos, recorte, descricoes)
+    vistos: dict[tuple, str] = {}
+    for c in candidatos:
+        igual = vistos.setdefault(_o_que_o_define(c, horizontes), c.nome)
+        _exigir(igual == c.nome, f"candidatos: {igual} e {c.nome} são o mesmo candidato com dois nomes")
+    return Ciclo(numero, pergunta, espera, ressalvas, dado["alvo"], horizontes, candidatos, recorte, descricoes)
 
 
-def conferir_registro(numero: int, raiz: Path | str = ".") -> dict:
-    """Recusa registro ou código fora de commit. Devolve o commit em uso, o hash do registro e o commit dele."""
+def _git(raiz: Path | str, *argumentos: str) -> bytes | None:
+    """A saída do comando, sem tocar nos bytes; None se ele falhou."""
+    feito = subprocess.run(["git", *argumentos], cwd=raiz, capture_output=True)
+    return feito.stdout if feito.returncode == 0 else None
+
+
+def conferir_registro(numero: int, raiz: Path | str = ".", conteudo: bytes | None = None) -> dict:
+    """Recusa registro ou código fora de commit. Devolve o commit em uso, o hash do registro e o commit dele.
+
+    `conteudo` são os bytes já lidos do registro: é deles o hash, e são eles que têm de estar em `HEAD`.
+    """
     arquivo = caminho_do_registro(numero)
-    _exigir((Path(raiz) / arquivo).is_file(), f"{arquivo} não existe: o ciclo é escrito antes de ser medido")
-    _exigir(ciclo._git(raiz, "ls-files", "--error-unmatch", arquivo).returncode == 0, f"{arquivo} não está versionado")
+    conteudo = _ler_bytes(numero, raiz) if conteudo is None else conteudo
+    _exigir(_git(raiz, "ls-files", "--error-unmatch", arquivo) is not None, f"{arquivo} não está versionado")
     _exigir(not _pendentes(raiz, arquivo), f"{arquivo} tem alteração fora de commit")
+    _exigir(_git(raiz, "show", f"HEAD:./{arquivo}") == conteudo, f"{arquivo} não é o que está no commit em uso")
     # `--full-history` mostra também a mudança feita e desfeita em um ramo que depois foi juntado.
-    commits = ciclo._git(raiz, "log", "--full-history", "--format=%H", "--", arquivo).stdout.split()
+    commits = (_git(raiz, "log", "--full-history", "--format=%H", "--", arquivo) or b"").decode().split()
     _exigir(len(commits) == 1, f"{arquivo} foi tocado por {len(commits)} commits; o registro não muda: mudou, é outro ciclo")
-    raso = Path(raiz) / ciclo._git(raiz, "rev-parse", "--git-path", "shallow").stdout.strip()
+    raso = Path(raiz) / (_git(raiz, "rev-parse", "--git-path", "shallow") or b"").decode().strip()
     _exigir(not raso.is_file() or commits[0] not in raso.read_text(encoding="utf-8").split(), f"o clone é raso e não mostra a história de {arquivo}: clone o repositório inteiro")
+    _exigir(bool((_git(raiz, "branch", "-r", "--contains", commits[0]) or b"").strip()), f"o commit do registro, {commits[0][:10]}, não está em ramo remoto nenhum: publique-o antes de rodar")
     pendentes = _pendentes(raiz, *CODIGO_DO_LABORATORIO)
     _exigir(not pendentes, f"há alteração fora de commit no que decide os números: {', '.join(pendentes)}")
+    soltos = _codigo_nao_rastreado(raiz)
+    _exigir(not soltos, f"há código não rastreado, que o Python pode carregar no lugar do que está em commit: {', '.join(soltos)}")
     return {
-        "commit": ciclo._git(raiz, "rev-parse", "HEAD").stdout.strip(),
-        "sha256": coleta.sha256_do_arquivo(Path(raiz) / arquivo),
+        "commit": _git(raiz, "rev-parse", "HEAD").decode().strip(),
+        "sha256": hashlib.sha256(conteudo).hexdigest(),
         "commit_do_registro": commits[0],
     }
 
 
+def _codigo_nao_rastreado(raiz: Path | str) -> list[str]:
+    """Arquivo de código que o Git não rastreia, mesmo ignorado: solto na raiz, pacote na raiz ou dentro de `lab`."""
+    onde = (":(glob)*", ":(glob)*/__init__.py", "lab")
+    saida = _git(raiz, "ls-files", "-z", "--others", "--", *onde)
+    _exigir(saida is not None, "o Git não listou os arquivos não rastreados")
+    nomes = [n for n in saida.decode("utf-8", "surrogateescape").split("\0") if n.endswith(CODIGO_CARREGAVEL)]
+    return sorted(n for n in nomes if "__pycache__" not in Path(n).parts)
+
+
 def _pendentes(raiz: Path | str, *caminhos: str) -> list[str]:
-    saida = ciclo._git(raiz, "status", "--porcelain", "--", *caminhos)
-    _exigir(saida.returncode == 0, f"o Git não respondeu: {saida.stderr.strip()}")
-    return sorted(linha[3:] for linha in saida.stdout.splitlines())
+    saida = _git(raiz, "status", "--porcelain", "--", *caminhos)
+    _exigir(saida is not None, "o Git não respondeu: isto é um repositório?")
+    return sorted(linha[3:] for linha in saida.decode("utf-8", "replace").splitlines())
 
 
 # ---------------------------------------------------------------------------------------
@@ -480,6 +545,8 @@ def descrever(valores: np.ndarray, regra: pd.DataFrame, campeao: pd.DataFrame, c
     As tabelas têm as mesmas linhas, na mesma ordem de `valores`. A contribuição de um valor é a soma,
     nos votos dele, da perda do campeão menos a da regra, dividida pela mesma soma no teste inteiro.
     As contribuições somam 1; negativa quer dizer que ali a diferença é para o lado contrário do total.
+    Com total perto de zero elas ficam enormes, e quem se lê é `contribuicao_em_log_loss`: a mesma soma
+    dividida pelos votos do teste inteiro. As dos valores somam a diferença total de log loss.
     """
     contam = regra["voto"].isin(VOTOS_DO_ALVO).to_numpy()
     sim = _sim(regra.loc[contam, "voto"])
@@ -499,8 +566,11 @@ def descrever(valores: np.ndarray, regra: pd.DataFrame, campeao: pd.DataFrame, c
             "log_loss_do_campeao": _arredondar(perda["campeao"][do_valor].mean()),
             "log_loss_dos_candidatos": {nome: _arredondar(perda[f"candidato {nome}"][do_valor].mean()) for nome in candidatos},
             "contribuicao_para_a_diferenca": _arredondar(diferenca[do_valor].sum() / total) if total else None,
+            "contribuicao_em_log_loss": _arredondar(diferenca[do_valor].sum() / len(diferenca)),
         }
     return {
+        "onde": "teste inteiro",
+        "vale_para_o_ganho": False,
         "melhor_regra": str(regra["metodo"].iloc[0]),
         "campeao": str(campeao["metodo"].iloc[0]),
         "diferenca_total_de_log_loss": _arredondar(diferenca.mean()),
@@ -509,38 +579,65 @@ def descrever(valores: np.ndarray, regra: pd.DataFrame, campeao: pd.DataFrame, c
     }
 
 
-def medir(etapa: Etapa, registro: Ciclo, campeao: tuple[pd.DataFrame, dict], candidatos: dict[str, tuple[pd.DataFrame, dict]]) -> dict:
+@dataclass(frozen=True)
+class Onde:
+    """As linhas do teste em que o ciclo é medido e o que há nelas."""
+
+    linhas: np.ndarray  # uma marca por linha da regra 1
+    votos: int
+    dias: int  # com voto Sim ou Não
+    votacoes: int
+
+
+def onde_e_medido(etapa: Etapa, recorte: Recorte | None) -> Onde:
+    """Conta antes de qualquer ajuste: é daqui que se sabe se a rodada pode ter veredito."""
+    linhas = np.ones(len(etapa.regra_1), dtype=bool)
+    if recorte:
+        linhas = np.isin(etapa.categoria_no_teste(recorte.variavel), recorte.valores)
+    votos = etapa.regra_1[linhas & etapa.regra_1["voto"].isin(VOTOS_DO_ALVO).to_numpy()]
+    return Onde(linhas, len(votos), int(votos["dia"].nunique()), int(votos["id_votacao"].nunique()))
+
+
+def comparar(metodo: pd.DataFrame, referencia: pd.DataFrame, dias: int) -> dict | None:
+    """`medidas.comparar`, com `SEM_VEREDITO` abaixo do mínimo de dias. Com menos de dois não há intervalo, nem comparação."""
+    if dias < 2:
+        return None
+    comparacao = medidas.comparar(metodo, referencia)
+    return comparacao if dias >= MINIMO_DE_DIAS else {**comparacao, "veredito": SEM_VEREDITO}
+
+
+def medir(etapa: Etapa, registro: Ciclo, onde: Onde, campeao: tuple[pd.DataFrame, dict], candidatos: dict[str, tuple[pd.DataFrame, dict]]) -> dict:
     """As medidas de uma rodada e horizonte. As previsões chegam prontas, todas nas linhas da regra 1."""
     do_campeao = CAMPEOES[registro.alvo, etapa.horizonte].nome
     concorrentes = {**etapa.das_regras, do_campeao: campeao[0]}
-    dentro = np.ones(len(etapa.regra_1), dtype=bool)
-    if registro.recorte:
-        dentro = np.isin(etapa.categoria_no_teste(registro.recorte.variavel), registro.recorte.valores)
-        if not etapa.regra_1.loc[dentro, "voto"].isin(VOTOS_DO_ALVO).any():
-            raise ValueError(f"rodada {etapa.r.numero}, {etapa.horizonte}: o recorte não tem voto Sim ou Não no teste")
-    no_recorte = {nome: tabela[dentro] for nome, tabela in concorrentes.items()}
-    perdas, perdas_no_inteiro = _perdas(no_recorte), _perdas(concorrentes)
-    referencia, referencia_no_inteiro = melhor(perdas), melhor(perdas_no_inteiro)
-    das_regras = lambda todas: melhor({nome: todas[nome] for nome in etapa.das_regras})
-    votos = no_recorte["regra-1"][no_recorte["regra-1"]["voto"].isin(VOTOS_DO_ALVO)]
+    no_recorte = {nome: tabela[onde.linhas] for nome, tabela in concorrentes.items()}
+    das_regras = lambda perdas: melhor({nome: perdas[nome] for nome in etapa.das_regras})
+    perdas_no_inteiro = _perdas(concorrentes)
+    referencia_no_inteiro = melhor(perdas_no_inteiro)
+    dias_no_inteiro = onde_e_medido(etapa, None).dias
+    # Recorte sem voto nenhum nesta rodada: não há perda, referência nem medida.
+    perdas = _perdas(no_recorte) if onde.votos else {}
+    referencia, melhor_regra = (melhor(perdas), das_regras(perdas)) if perdas else (None, None)
+    resumir = lambda tabela: medidas.resumo(tabela) if onde.votos else None
+    contra = lambda tabela, nome: comparar(tabela, no_recorte[nome], onde.dias) if nome else None
 
     medidos = {}
     for nome, (previsoes, usado) in candidatos.items():
-        dele = previsoes[dentro]
-        comparacao = medidas.comparar(dele, no_recorte[referencia])
+        dele = previsoes[onde.linhas]
+        comparacao = contra(dele, referencia)
         medidos[nome] = {
             "metodo": str(previsoes["metodo"].iloc[0]),
             "ajuste": usado,
-            "medidas": medidas.resumo(dele),
+            "medidas": resumir(dele),
             "comparacao": comparacao,
-            "veredito": comparacao["veredito"],
-            "contra_o_campeao": medidas.comparar(dele, no_recorte[do_campeao]),
-            "contra_a_melhor_regra": medidas.comparar(dele, no_recorte[das_regras(perdas)]),
+            "veredito": comparacao["veredito"] if comparacao else SEM_VEREDITO,
+            "contra_o_campeao": contra(dele, do_campeao),
+            "contra_a_melhor_regra": contra(dele, melhor_regra),
             "no_teste_inteiro": {
                 "vale_para_o_ganho": False,
                 "log_loss": _arredondar(ciclo._log_loss(previsoes)),
                 "referencia": _citar(perdas_no_inteiro, referencia_no_inteiro),
-                "comparacao": medidas.comparar(previsoes, concorrentes[referencia_no_inteiro]),
+                "comparacao": comparar(previsoes, concorrentes[referencia_no_inteiro], dias_no_inteiro),
             },
         }
     variaveis_descritas = dict.fromkeys([*([registro.recorte.variavel] if registro.recorte else []), *registro.descricoes])
@@ -550,13 +647,15 @@ def medir(etapa: Etapa, registro: Ciclo, campeao: tuple[pd.DataFrame, dict], can
         "votacoes_de_teste": int(etapa.regra_1["id_votacao"].nunique()),
         "onde_e_medido": {
             "recorte": {"variavel": registro.recorte.variavel, "valores": list(registro.recorte.valores)} if registro.recorte else None,
-            "votos": len(votos),
-            "dias": int(votos["dia"].nunique()),
-            "votacoes": int(votos["id_votacao"].nunique()),
+            "votos": onde.votos,
+            "dias": onde.dias,
+            "votacoes": onde.votacoes,
+            "minimo_de_dias": MINIMO_DE_DIAS,
+            "tem_veredito": onde.dias >= MINIMO_DE_DIAS,
         },
         "concorrentes_a_referencia": {nome: _arredondar(perda) for nome, perda in perdas.items()},
-        "referencia": _citar(perdas, referencia),
-        "campeao": {**_citar(perdas, do_campeao), "ajuste": campeao[1], "medidas": medidas.resumo(no_recorte[do_campeao]), "log_loss_no_teste_inteiro": _arredondar(perdas_no_inteiro[do_campeao])},
+        "referencia": _citar(perdas, referencia) if perdas else None,
+        "campeao": {"metodo": do_campeao, "log_loss": _arredondar(perdas[do_campeao]) if perdas else None, "ajuste": campeao[1], "medidas": resumir(no_recorte[do_campeao]), "log_loss_no_teste_inteiro": _arredondar(perdas_no_inteiro[do_campeao])},
         "candidatos": medidos,
         "descricoes": {
             variavel: descrever(
@@ -572,30 +671,55 @@ def medir(etapa: Etapa, registro: Ciclo, campeao: tuple[pd.DataFrame, dict], can
 
 
 # ---------------------------------------------------------------------------------------
-# Campeão
+# Conferência com o que já foi publicado
 # ---------------------------------------------------------------------------------------
 
 
-def ler_publicados(alvo: str, horizontes: Sequence[str], raiz: Path | str = ".") -> dict[tuple[int, str], dict]:
-    """O log loss publicado do campeão, por rodada e horizonte. Recusa se o método publicado não for o campeão."""
+def _publicado(dado: dict, arquivo: str, rodada_: int, horizonte: str, metodo: str) -> float:
+    """O log loss de um método em um arquivo publicado: o do ciclo 1, por rodada, ou o de uma prova, de uma rodada só."""
+    if "rodadas" in dado:
+        candidatos = dado["rodadas"][f"rodada-{rodada_}"][horizonte]["candidatos"]
+        if metodo not in candidatos:
+            raise CampeaoNaoReproduzido(f"{arquivo}, rodada {rodada_}, {horizonte}: não há {metodo} entre os publicados")
+        return candidatos[metodo]["log_loss"]
+    modelo = dado["horizontes"][horizonte]["modelo"]
+    if modelo["metodo"] != metodo:
+        raise CampeaoNaoReproduzido(f"{arquivo}, {horizonte}: o método publicado é {modelo['metodo']}, e o campeão é {metodo}")
+    return modelo["log_loss"]
+
+
+def ler_publicados(arquivos: dict[int, str], metodo_por_horizonte: dict[str, str], raiz: Path | str = ".") -> dict[tuple[int, str], dict]:
+    """O log loss publicado de um método em cada horizonte, por rodada."""
     publicados = {}
-    for numero, arquivo in CONFERENCIA_DO_CAMPEAO.items():
+    for numero, arquivo in arquivos.items():
         dado = json.loads((Path(raiz) / arquivo).read_text(encoding="utf-8"))
-        for horizonte in horizontes:
-            modelo, campeao = dado["horizontes"][horizonte]["modelo"], CAMPEOES[alvo, horizonte].nome
-            if modelo["metodo"] != campeao:
-                raise CampeaoNaoReproduzido(f"{arquivo}, {horizonte}: o método publicado é {modelo['metodo']}, e o campeão é {campeao}")
-            publicados[numero, horizonte] = {"arquivo": arquivo, "publicado": modelo["log_loss"]}
+        for horizonte, metodo in metodo_por_horizonte.items():
+            publicados[numero, horizonte] = {"arquivo": arquivo, "metodo": metodo, "publicado": _publicado(dado, arquivo, numero, horizonte, metodo)}
     return publicados
 
 
+def publicados_do_campeao(alvo: str, horizontes: Sequence[str], raiz: Path | str = ".") -> dict[tuple[int, str], dict]:
+    return ler_publicados(CONFERENCIA_DO_CAMPEAO, {h: CAMPEOES[alvo, h].nome for h in horizontes}, raiz)
+
+
+def publicados_das_arvores(horizontes: Sequence[str], raiz: Path | str = ".") -> dict[tuple[int, str], dict]:
+    """As árvores do ciclo 1, que leem todas as variáveis do horizonte: é com elas que as variáveis se conferem."""
+    return ler_publicados(CONFERENCIA_DAS_VARIAVEIS, {h: _ARVORES_DO_CICLO_1.nome for h in horizontes}, raiz)
+
+
 def comparar_com_o_publicado(etapa: Etapa, previsoes: pd.DataFrame, publicados: dict[tuple[int, str], dict]) -> dict | None:
-    """O log loss do campeão no teste inteiro ao lado do publicado. None na rodada que não tem publicado."""
+    """O log loss obtido no teste inteiro ao lado do publicado. None na rodada que não tem publicado."""
     publicado = publicados.get((etapa.r.numero, etapa.horizonte))
     if publicado is None:
         return None
     obtido = _arredondar(ciclo._log_loss(previsoes))
     return {**publicado, "obtido": obtido, "igual": obtido == publicado["publicado"]}
+
+
+def _exigir_igual(conferido: dict, etapa: Etapa, o_que_falhou: str) -> dict:
+    if not conferido["igual"]:
+        raise CampeaoNaoReproduzido(f"rodada {etapa.r.numero}, {etapa.horizonte}: {o_que_falhou}: o log loss de {conferido['metodo']} é {conferido['obtido']}, e o publicado em {conferido['arquivo']} é {conferido['publicado']}")
+    return conferido
 
 
 # ---------------------------------------------------------------------------------------
@@ -609,9 +733,15 @@ class Fonte:
 
     captura: str
     raiz: Path
+    lidos: dict[str, str] = field(default_factory=dict)  # SHA-256 de cada arquivo lido de `dados`, pelo caminho
+
+    def _anotar(self, *arquivos: Path) -> None:
+        for arquivo in arquivos:
+            self.lidos[arquivo.relative_to(self.raiz).as_posix()] = coleta.sha256_do_arquivo(arquivo)
 
     @cached_property
     def base(self) -> Base:
+        self._anotar(*sorted((self.raiz / "dados/canonico" / self.captura / "desenvolvimento").glob("*.parquet")))
         return Base(placar_das_regras.tabelas_de_desenvolvimento(self.captura, self.raiz / "dados/canonico"))
 
     @cached_property
@@ -626,10 +756,12 @@ class Fonte:
         return self.raiz / PASTA_DAS_PREVISOES
 
     def variaveis(self, horizonte: str) -> pd.DataFrame:
+        self._anotar(variaveis.caminho(self.captura, horizonte, self.raiz / PASTA_DAS_VARIAVEIS))
         return ciclo.conferir_variaveis(variaveis.ler(self.captura, horizonte, self.raiz / PASTA_DAS_VARIAVEIS), horizonte)
 
     def etapa(self, r: Rodada, horizonte: str, tabela: pd.DataFrame | None, metodos: Iterable[Candidato]) -> Etapa:
         """Junta e confere: as regras gravadas são as do relatório e as das votações de teste."""
+        self._anotar(*(rodada.caminho(self.captura, r.numero, horizonte, f"regra-{n}", self.previsoes) for n in REGRAS_POR_HORIZONTE[horizonte]))
         das_regras = ciclo.ler_regras(self.captura, r, horizonte, self.previsoes)
         if set(das_regras["regra-1"]["id_votacao"]) != set(rodada.votacoes_do_periodo(self.base, r.teste)):
             raise ValueError(f"rodada {r.numero}, {horizonte}: as previsões das regras não são das votações de teste")
@@ -647,51 +779,77 @@ def _conferir_valores(tabela: pd.DataFrame, recorte: Recorte | None, horizonte: 
 
 def rodar(registro: Ciclo, fonte: Fonte, rodadas: Sequence[Rodada] = RODADAS) -> tuple[dict, list[tuple[int, pd.DataFrame]]]:
     """Todas as rodadas e horizontes do ciclo. Devolve as medidas e as previsões, sem gravar nada."""
-    publicados = ler_publicados(registro.alvo, registro.horizontes, fonte.raiz)
+    publicados = publicados_do_campeao(registro.alvo, registro.horizontes, fonte.raiz)
+    das_arvores = publicados_das_arvores(registro.horizontes, fonte.raiz)
+    tem_arvores = any(c.familia == "arvores" for c in registro.candidatos)
     por_rodada: dict = {f"rodada-{r.numero}": {} for r in rodadas}
-    conferencia: dict = {}
+    dos_campeoes: dict = {}
+    das_variaveis: dict = {}
     previsoes = []
     for horizonte in registro.horizontes:  # por fora, para ler a tabela de variáveis uma vez só
         campeao, tabela = CAMPEOES[registro.alvo, horizonte], fonte.variaveis(horizonte)
+        pelo_campeao = campeao == _ARVORES_DO_CICLO_1  # ele já lê todas as variáveis: não se refaz duas vezes
+        limite = None if pelo_campeao else LIMITE_DA_RODADA_3 if tem_arvores else SEM_ARVORES
+        das_variaveis[horizonte] = {"pelo_campeao": pelo_campeao, "limite": limite, "rodadas": {}}
         _conferir_valores(tabela, registro.recorte, horizonte)
         for r in rodadas:
+            nome = f"rodada-{r.numero}"
             etapa = fonte.etapa(r, horizonte, tabela, (campeao, *registro.candidatos))
+            onde = onde_e_medido(etapa, registro.recorte)
             do_campeao = prever(etapa, campeao, campeao.nome)
             conferido = comparar_com_o_publicado(etapa, do_campeao[0], publicados)
             if conferido:
-                if not conferido["igual"]:
-                    raise CampeaoNaoReproduzido(f"rodada {r.numero}, {horizonte}: o log loss de {campeao.nome} é {conferido['obtido']}, e o publicado em {conferido['arquivo']} é {conferido['publicado']}")
-                conferencia.setdefault(f"rodada-{r.numero}", {})[horizonte] = conferido
+                dos_campeoes.setdefault(nome, {})[horizonte] = _exigir_igual(conferido, etapa, "o campeão não se repete")
+            if pelo_campeao and conferido:
+                das_variaveis[horizonte]["rodadas"][nome] = conferido
+            elif tem_arvores and not pelo_campeao and (r.numero, horizonte) in das_arvores:
+                refeitas, _ = prever(etapa, _ARVORES_DO_CICLO_1, _ARVORES_DO_CICLO_1.nome)
+                conferidas = comparar_com_o_publicado(etapa, refeitas, das_arvores)
+                das_variaveis[horizonte]["rodadas"][nome] = _exigir_igual(conferidas, etapa, "as variáveis não são as do ciclo 1")
             dos_candidatos = {c.nome: prever(etapa, c, f"ciclo-{registro.numero}-{c.nome}", registro.recorte) for c in registro.candidatos}
-            por_rodada[f"rodada-{r.numero}"][horizonte] = medir(etapa, registro, do_campeao, dos_candidatos)
+            por_rodada[nome][horizonte] = medir(etapa, registro, onde, do_campeao, dos_candidatos)
             previsoes += [(r.numero, t) for t, _ in (do_campeao, *dos_candidatos.values())]
-    saida = {"conferencia_do_campeao": conferencia, "rodadas": por_rodada, "ganho_do_ciclo": ciclo.ganho_do_ciclo(por_rodada)}
+    saida = {
+        "conferencia_do_campeao": dos_campeoes,
+        "conferencia_das_variaveis": das_variaveis,
+        "arquivos_lidos": dict(fonte.lidos),
+        "rodadas": por_rodada,
+        "ganho_do_ciclo": ciclo.ganho_do_ciclo(por_rodada),  # `SEM_VEREDITO` não está entre os que vencem
+    }
     return saida, previsoes
 
 
-def conferir_campeoes(captura: str, horizontes: Sequence[str] = HORIZONTES, raiz: Path | str = ".", rodadas: Sequence[Rodada] = RODADAS, alvo: str = "voto") -> Iterator[dict]:
-    """Refaz o campeão de cada horizonte nas rodadas e o compara com o publicado. Não grava nada."""
+def conferir_campeoes(captura: str, horizontes: Sequence[str] = HORIZONTES, raiz: Path | str = ".", rodadas: Sequence[Rodada] = RODADAS, alvo: str = "voto", com_variaveis: bool = False) -> Iterator[dict]:
+    """Refaz o campeão de cada horizonte nas rodadas e o compara com o publicado. Não grava nada.
+
+    `com_variaveis` refaz também as árvores do ciclo 1, nas rodadas em que têm publicado, onde o
+    campeão não são elas. Só refaz método já medido.
+    """
     fonte = Fonte(captura, Path(raiz))
-    publicados = ler_publicados(alvo, horizontes, raiz)
+    do_campeao, das_arvores = publicados_do_campeao(alvo, horizontes, raiz), publicados_das_arvores(horizontes, raiz)
     for horizonte in horizontes:
         campeao = CAMPEOES[alvo, horizonte]
-        tabela = fonte.variaveis(horizonte) if campeao.familia == "arvores" else None
-        for r in rodadas:
-            relogio = time.monotonic()
-            etapa = fonte.etapa(r, horizonte, tabela, (campeao,))
-            previsoes, _ = prever(etapa, campeao, campeao.nome)
-            das_regras = _perdas(etapa.das_regras)
-            conferido = comparar_com_o_publicado(etapa, previsoes, publicados)
-            yield {
-                "rodada": r.numero,
-                "horizonte": horizonte,
-                "metodo": campeao.nome,
-                "obtido": _arredondar(ciclo._log_loss(previsoes)),
-                "publicado": conferido and conferido["publicado"],
-                "igual": conferido and conferido["igual"],
-                "melhor_regra": _citar(das_regras, melhor(das_regras)),
-                "segundos": round(time.monotonic() - relogio, 1),
-            }
+        metodos = [(campeao, do_campeao, rodadas)]
+        if com_variaveis and campeao != _ARVORES_DO_CICLO_1:
+            metodos.append((_ARVORES_DO_CICLO_1, das_arvores, [r for r in rodadas if (r.numero, horizonte) in das_arvores]))
+        tabela = fonte.variaveis(horizonte) if any(metodo.familia == "arvores" for metodo, *_ in metodos) else None
+        for metodo, publicados, em in metodos:
+            for r in em:
+                relogio = time.monotonic()
+                etapa = fonte.etapa(r, horizonte, tabela, (metodo,))
+                previsoes, _ = prever(etapa, metodo, metodo.nome)
+                das_regras = _perdas(etapa.das_regras)
+                conferido = comparar_com_o_publicado(etapa, previsoes, publicados)
+                yield {
+                    "rodada": r.numero,
+                    "horizonte": horizonte,
+                    "metodo": metodo.nome,
+                    "obtido": _arredondar(ciclo._log_loss(previsoes)),
+                    "publicado": conferido and conferido["publicado"],
+                    "igual": conferido and conferido["igual"],
+                    "melhor_regra": _citar(das_regras, melhor(das_regras)),
+                    "segundos": round(time.monotonic() - relogio, 1),
+                }
 
 
 # ---------------------------------------------------------------------------------------
@@ -699,27 +857,74 @@ def conferir_campeoes(captura: str, horizontes: Sequence[str] = HORIZONTES, raiz
 # ---------------------------------------------------------------------------------------
 
 
+def _conferir_linha(texto: str, posicao: int) -> dict:
+    onde = f"{LIVRO_DE_EXECUCOES}, linha {posicao}"
+    try:
+        linha = json.loads(texto)
+    except ValueError as erro:
+        raise CicloRecusado(f"{onde}: ilegível: {erro}") from erro
+    _exigir(isinstance(linha, dict) and linha.get("evento") in ("inicio", "fim"), f"{onde}: não é um início nem um fim")
+    faltam = [c for c in (CAMPOS_DO_INICIO if linha["evento"] == "inicio" else CAMPOS_DO_FIM) if c not in linha]
+    _exigir(not faltam, f"{onde}: falta {', '.join(faltam)}")
+    _exigir(_inteiro(linha["ciclo"]) and isinstance(linha["execucao"], str), f"{onde}: ciclo ou execução em forma errada")
+    _exigir(linha["evento"] == "inicio" or linha["situacao"] in SITUACOES, f"{onde}: situação desconhecida")
+    return linha
+
+
 def ler_livro(raiz: Path | str = ".") -> list[dict]:
-    """As linhas do livro, na ordem. Livro que ainda não existe é livro vazio; linha ilegível é recusa."""
+    """As linhas do livro, na ordem. Livro que ainda não existe é livro vazio; linha fora do contrato é recusa.
+
+    Só `\\n` separa linhas: outros separadores podem vir dentro de uma mensagem de erro.
+    """
     arquivo = Path(raiz) / LIVRO_DE_EXECUCOES
     if not arquivo.exists():
         return []
-    texto = arquivo.read_text(encoding="utf-8")
     try:
-        linhas = [json.loads(linha) for linha in texto.splitlines()]
-    except json.JSONDecodeError as erro:
-        raise CicloRecusado(f"{LIVRO_DE_EXECUCOES} tem linha ilegível: {erro}") from erro
-    _exigir(not texto or texto.endswith("\n"), f"{LIVRO_DE_EXECUCOES} não termina em fim de linha: a última escrita ficou pela metade")
-    return linhas
+        *linhas, resto = arquivo.read_bytes().decode("utf-8").split("\n")
+    except UnicodeDecodeError as erro:
+        raise CicloRecusado(f"{LIVRO_DE_EXECUCOES} é ilegível: {erro}") from erro
+    _exigir(not resto, f"{LIVRO_DE_EXECUCOES} não termina em fim de linha: a última escrita ficou pela metade")
+    return [_conferir_linha(linha, i) for i, linha in enumerate(linhas, 1)]
 
 
 def ciclos_concluidos(livro: Iterable[dict]) -> list[int]:
     return sorted({linha["ciclo"] for linha in livro if linha["evento"] == "fim" and linha["situacao"] == CONCLUIDA})
 
 
-def _comparacoes(numero: int, raiz: Path | str) -> int:
+def _numeros_dos_resultados(nomes: Iterable[str]) -> set[int]:
+    achados = (re.fullmatch(r"ciclo-([1-9]\d*)\.json", nome) for nome in nomes)
+    return {int(a[1]) for a in achados if a and int(a[1]) >= PRIMEIRO_CICLO}
+
+
+def conferir_historia(numero: int, sha256: str, livro: Sequence[dict], raiz: Path) -> list[int]:
+    """Recusa se o ciclo já foi medido ou se o livro, os resultados e o commit contam histórias diferentes.
+
+    Devolve os ciclos concluídos antes deste.
+    """
+    resultado, pasta = RESULTADO_DO_CICLO.format(numero=numero), raiz / Path(LIVRO_DE_EXECUCOES).parent
+    concluidos = ciclos_concluidos(livro)
+    _exigir(not (raiz / resultado).exists(), f"o ciclo {numero} já foi medido: {resultado} existe")
+    _exigir(numero not in concluidos, f"o ciclo {numero} já foi medido: {LIVRO_DE_EXECUCOES} traz uma execução concluída dele")
+
+    em_commit = _git(raiz, "ls-tree", "--name-only", "-z", "HEAD", f"./{Path(LIVRO_DE_EXECUCOES).parent}/")
+    _exigir(em_commit is not None, "o Git não listou os resultados em commit")
+    nomes = {Path(n).name for n in em_commit.decode("utf-8", "replace").split("\0") if n}
+    if Path(LIVRO_DE_EXECUCOES).name in nomes:
+        do_commit, arquivo = _git(raiz, "show", f"HEAD:./{LIVRO_DE_EXECUCOES}"), raiz / LIVRO_DE_EXECUCOES
+        no_disco = arquivo.read_bytes() if arquivo.exists() else b""
+        _exigir(do_commit is not None and no_disco.startswith(do_commit), f"{LIVRO_DE_EXECUCOES} em disco não começa pelo que está em commit: o livro só cresce")
+    no_disco = _numeros_dos_resultados(a.name for a in pasta.glob("ciclo-*.json"))
+    sumidos = sorted(_numeros_dos_resultados(nomes) - no_disco)
+    _exigir(not sumidos, f"há resultado em commit que não está no disco: ciclo {', '.join(map(str, sumidos))}")
+    diferem = sorted(no_disco ^ set(concluidos))
+    _exigir(not diferem, f"o livro e os resultados não batem: ciclo {', '.join(map(str, diferem))}. Se o resultado existe e falta a linha do fim, rode `python -m lab laboratorio --fechar <n>`")
+    outros = {linha["execucao"] for linha in livro if linha["ciclo"] == numero and linha["sha256_do_registro"] != sha256}
+    _exigir(not outros, f"o registro do ciclo {numero} mudou desde a execução {', '.join(sorted(outros))}: mudou, é outro ciclo")
+    return concluidos
+
+
+def _comparacoes(dado: dict) -> int:
     """Candidatos vezes horizontes, pelo registro do ciclo."""
-    dado = _ler_toml(numero, raiz)
     return len(dado["candidatos"]) * len(dado["horizontes"])
 
 
@@ -757,28 +962,114 @@ def _agora() -> datetime:
     return datetime.now(timezone.utc)
 
 
-def _gravar_resultado(saida: dict, destino: Path) -> None:
-    """Na forma de `placar_das_regras.gravar`, ao lado, e troca o nome no fim: ou não existe, ou está inteiro."""
+def _sem_interrupcao():
+    return _tratar_sinais((signal.SIGINT, *SINAIS), signal.SIG_IGN)
+
+
+def _gravar_json(dado: dict, destino: Path) -> None:
+    """Na forma de `placar_das_regras.gravar`, ao lado, e troca o nome no fim: está sempre inteiro."""
     parcial = destino.with_name(destino.name + ".parcial")
     try:
-        placar_das_regras.gravar(saida, parcial)
-        with open(parcial, "rb") as arquivo:
-            os.fsync(arquivo.fileno())
+        _gravar_no_disco(dado, parcial)
         os.replace(parcial, destino)
     finally:
         parcial.unlink(missing_ok=True)
+
+
+def _gravar_no_disco(dado: dict, arquivo: Path) -> None:
+    placar_das_regras.gravar(dado, arquivo)
+    with open(arquivo, "rb") as aberto:
+        os.fsync(aberto.fileno())
+
+
+def _gravar_resultado(saida: dict, destino: Path) -> None:
+    """Inteiro ou nada, e nunca por cima: se `destino` já existe, `FileExistsError`."""
+    parcial = destino.with_name(f"{destino.name}.{os.getpid()}.parcial")
+    try:
+        _gravar_no_disco(saida, parcial)
+        os.link(parcial, destino)
+    finally:
+        parcial.unlink(missing_ok=True)
+
+
+# ---------------------------------------------------------------------------------------
+# Pasta do ciclo: a trava e o rastro, comuns a todos os clones ligados aos mesmos `dados`
+# ---------------------------------------------------------------------------------------
+
+
+def _pasta_do_ciclo(numero: int, captura: str, raiz: Path) -> Path:
+    return raiz / PASTA_DAS_PREVISOES / captura / PASTA_DAS_PREVISOES_DO_CICLO.format(numero=numero)
+
+
+def _ler_marca(pasta: Path) -> dict | None:
+    try:
+        marca = json.loads((pasta / MARCA_DA_EXECUCAO).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    return marca if isinstance(marca, dict) else None
+
+
+def _travar(pasta: Path, marca: dict) -> None:
+    """Cria a pasta do ciclo com a marca. Se ela já existe, outra execução mediu ou está medindo o ciclo."""
+    numero = marca["ciclo"]
+    falhou = pasta.with_name(PASTA_DA_EXECUCAO_QUE_FALHOU.format(numero=numero, execucao=marca["execucao"]))
+    _exigir(not falhou.exists(), f"já houve uma execução {marca['execucao']}: rode de novo daqui a um segundo")
+    for anterior in sorted(pasta.parent.glob(PASTA_DA_EXECUCAO_QUE_FALHOU.format(numero=numero, execucao="*"))):
+        dela = _ler_marca(anterior)
+        _exigir(dela is not None, f"{anterior} não tem marca legível: não se sabe com que registro ela rodou")
+        _exigir(dela.get("sha256_do_registro") == marca["sha256_do_registro"], f"o registro do ciclo {numero} mudou desde a execução {dela.get('execucao')}, que falhou em {dela.get('clone')}: mudou, é outro ciclo")
+    pasta.parent.mkdir(parents=True, exist_ok=True)
+    with _sem_interrupcao():
+        try:
+            os.mkdir(pasta)
+        except FileExistsError:
+            dela = _ler_marca(pasta)
+            quem = "sem marca legível" if dela is None else ", ".join(f"{campo}: {valor}" for campo, valor in dela.items())
+            raise CicloRecusado(f"o ciclo {numero} já foi medido, está sendo medido ou foi morto no meio: {pasta} existe ({quem}). Ver ciclos/LEIAME.md, \"Se a execução falhar\"") from None
+        _gravar_json(marca, pasta / MARCA_DA_EXECUCAO)
+
+
+def _promover(pasta: Path) -> None:
+    """Dá às previsões o nome final. Pode ser repetida: só move o que ainda está na provisória."""
+    provisoria = pasta / PROVISORIA
+    if provisoria.is_dir():
+        for da_rodada in sorted(provisoria.iterdir()):
+            os.rename(da_rodada, pasta / da_rodada.name)
+        provisoria.rmdir()
+
+
+def _guardar_falha(pasta: Path, marca: dict, erro: dict) -> None:
+    """Apaga as previsões, anota o erro na marca e muda o nome da pasta: o ciclo pode ser repetido."""
+    if (pasta / PROVISORIA).exists():
+        shutil.rmtree(pasta / PROVISORIA)
+    _gravar_json({**marca, "erro": erro}, pasta / MARCA_DA_EXECUCAO)
+    os.rename(pasta, pasta.with_name(PASTA_DA_EXECUCAO_QUE_FALHOU.format(numero=marca["ciclo"], execucao=marca["execucao"])))
+
+
+def _e_o_resultado_de(execucao: str, arquivo: Path) -> bool:
+    """Se o resultado no disco foi gravado por esta execução. Existir não basta: pode ser de outra."""
+    try:
+        return json.loads(arquivo.read_text(encoding="utf-8")).get("execucao") == execucao
+    except (OSError, ValueError, AttributeError):
+        return False
+
+
+# ---------------------------------------------------------------------------------------
+# Execução
+# ---------------------------------------------------------------------------------------
 
 
 def executar(numero: int, captura: str, raiz: Path | str = ".", rodadas: Sequence[Rodada] = RODADAS) -> dict:
     """Roda o ciclo, grava o resultado e deixa no livro o início e o fim. `rodadas` existe para os testes."""
     raiz, resultado = Path(raiz), RESULTADO_DO_CICLO.format(numero=numero)
     # O que está daqui até a linha de início recusa sem ler dado e não vai ao livro.
-    registro, procedencia = ler_registro(numero, raiz), conferir_registro(numero, raiz)
+    _exigir(numero >= PRIMEIRO_CICLO, f"os ciclos do laboratório começam no {PRIMEIRO_CICLO}")
+    lido = _ler_bytes(numero, raiz)  # uma leitura só: o ciclo, o hash e o resultado saem dos mesmos bytes
+    conteudo = _ler_toml(numero, lido)
+    registro, procedencia = interpretar_registro(numero, conteudo), conferir_registro(numero, raiz, lido)
     livro = ler_livro(raiz)
-    antes = ciclos_concluidos(livro)
-    _exigir(not (raiz / resultado).exists(), f"o ciclo {numero} já foi medido: {resultado} existe")
-    _exigir(numero not in antes, f"o ciclo {numero} já foi medido: {LIVRO_DE_EXECUCOES} traz uma execução concluída dele")
-    comparacoes = sum(_comparacoes(n, raiz) for n in (*antes, numero))
+    antes = conferir_historia(numero, procedencia["sha256"], livro, raiz)
+    comparacoes = COMPARACOES_ANTES_DO_LABORATORIO + _comparacoes(conteudo) + sum(_comparacoes(_ler_toml(n, _ler_bytes(n, raiz))) for n in antes)
     quando, relogio = _agora(), time.monotonic()
     identidade = {
         "execucao": f"ciclo-{numero}-{quando:%Y%m%dT%H%M%SZ}",
@@ -789,48 +1080,93 @@ def executar(numero: int, captura: str, raiz: Path | str = ".", rodadas: Sequenc
         "versoes": prova.versoes(),
     }
     _exigir(identidade["execucao"] not in {linha["execucao"] for linha in livro}, f"já há uma execução {identidade['execucao']} no livro")
+    pasta = _pasta_do_ciclo(numero, captura, raiz)
+    marca = {campo: identidade[campo] for campo in ("execucao", "ciclo", "commit", "sha256_do_registro")}
+    marca |= {"quando": quando.isoformat(timespec="seconds"), "clone": str(raiz.resolve())}
+    iniciada = False
 
     def anotar(evento: str, campos: Sequence[str], momento: datetime, **mais) -> None:
         linha = {**identidade, "evento": evento, "quando": momento.isoformat(timespec="seconds"), **mais}
-        with _tratar_sinais((signal.SIGINT, *SINAIS), signal.SIG_IGN):
-            _escrever_no_livro({campo: linha[campo] for campo in campos}, raiz)
+        _escrever_no_livro({campo: linha[campo] for campo in campos}, raiz)
 
-    def anotar_fim(erro: BaseException | None) -> None:
-        # Interrompida logo depois de o resultado existir, a execução terminou: não falhou.
-        pronto = (raiz / resultado).exists()
-        anotar(
-            "fim",
-            CAMPOS_DO_FIM,
-            _agora(),
-            situacao=CONCLUIDA if pronto else FALHOU,
-            duracao_em_segundos=round(time.monotonic() - relogio, 1),
-            erro=None if pronto else {"tipo": type(erro).__name__, "mensagem": str(erro)},
-            resultado=resultado if pronto else None,
-            sha256_do_resultado=coleta.sha256_do_arquivo(raiz / resultado) if pronto else None,
-        )
+    def encerrar(erro: BaseException | None) -> None:
+        # Interrompida logo depois de gravar o resultado, a execução terminou: não falhou.
+        pronto = _e_o_resultado_de(identidade["execucao"], raiz / resultado)
+        falha = None if pronto else {"tipo": type(erro).__name__, "mensagem": str(erro)}
+        try:
+            _promover(pasta) if pronto else _guardar_falha(pasta, marca, falha)
+        finally:  # a linha do fim sai mesmo que a pasta não possa ser arrumada
+            if iniciada:
+                anotar(
+                    "fim",
+                    CAMPOS_DO_FIM,
+                    _agora(),
+                    situacao=CONCLUIDA if pronto else FALHOU,
+                    duracao_em_segundos=round(time.monotonic() - relogio, 1),
+                    erro=falha,
+                    resultado=resultado if pronto else None,
+                    sha256_do_resultado=coleta.sha256_do_arquivo(raiz / resultado) if pronto else None,
+                )
 
     with _tratar_sinais(SINAIS, _interromper):
-        anotar("inicio", CAMPOS_DO_INICIO, quando)
+        _travar(pasta, marca)
+        falha = None
         try:
+            with _sem_interrupcao():
+                anotar("inicio", CAMPOS_DO_INICIO, quando)
+                iniciada = True
             medido, previsoes = rodar(registro, Fonte(captura, raiz), rodadas)
             saida = {
                 "ciclo": numero,
                 "captura": captura,
                 "execucao": identidade["execucao"],
                 "commit": procedencia["commit"],
-                "registro": {"arquivo": caminho_do_registro(numero), "sha256": procedencia["sha256"], "commit_do_registro": procedencia["commit_do_registro"], "conteudo": _ler_toml(numero, raiz)},
+                "registro": {"arquivo": caminho_do_registro(numero), "sha256": procedencia["sha256"], "commit_do_registro": procedencia["commit_do_registro"], "conteudo": conteudo},
                 "versoes": identidade["versoes"],
                 "usos_anteriores_da_rodada_3": USOS_DA_RODADA_3_ANTES_DO_LABORATORIO + len(antes),
                 "comparacoes_ate_aqui": comparacoes,
+                "comparacoes_do_ciclo_1_nessa_conta": COMPARACOES_ANTES_DO_LABORATORIO,
                 "ln2": _arredondar(ciclo.LN_2),
                 **medido,
             }
-            # As previsões trazem o voto: só vão para o disco com todas as rodadas e horizontes prontos.
+            # As previsões trazem o voto: só ganham o nome final depois de o resultado existir.
             for numero_da_rodada, tabela in previsoes:
-                rodada.gravar(tabela, PASTA_DAS_PREVISOES_DO_CICLO.format(numero=numero), numero_da_rodada, raiz / PASTA_DAS_PREVISOES / captura)
+                rodada.gravar(tabela, PROVISORIA, numero_da_rodada, pasta)
             _gravar_resultado(saida, raiz / resultado)
         except BaseException as erro:
-            anotar_fim(erro)
+            falha = erro
             raise
-        anotar_fim(None)
+        finally:
+            with _sem_interrupcao():
+                encerrar(falha)
     return saida
+
+
+def fechar(numero: int, raiz: Path | str = ".") -> dict:
+    """Escreve a linha do fim de uma execução que gravou o resultado e morreu antes de anotá-lo. Não mede nada."""
+    raiz, resultado = Path(raiz), RESULTADO_DO_CICLO.format(numero=numero)
+    _exigir(numero >= PRIMEIRO_CICLO, f"os ciclos do laboratório começam no {PRIMEIRO_CICLO}")
+    _exigir((raiz / resultado).is_file(), f"{resultado} não existe: não há execução a fechar. Se ela falhou, o ciclo é rodado de novo")
+    livro = ler_livro(raiz)
+    _exigir(numero not in ciclos_concluidos(livro), f"o ciclo {numero} já tem execução concluída no livro")
+    com_fim = {linha["execucao"] for linha in livro if linha["evento"] == "fim"}
+    abertas = [linha for linha in livro if linha["ciclo"] == numero and linha["evento"] == "inicio" and linha["execucao"] not in com_fim]
+    dona = next((linha for linha in abertas if _e_o_resultado_de(linha["execucao"], raiz / resultado)), None)
+    _exigir(dona is not None, f"{resultado} não é de nenhuma execução do ciclo {numero} que esteja no livro com início e sem fim")
+    fim = {
+        **{campo: dona[campo] for campo in CAMPOS_DO_INICIO},
+        "evento": "fim",
+        "quando": _agora().isoformat(timespec="seconds"),
+        "situacao": CONCLUIDA,
+        "duracao_em_segundos": None,  # não se sabe: a hora é a do fechamento
+        "erro": None,
+        "resultado": resultado,
+        "sha256_do_resultado": coleta.sha256_do_arquivo(raiz / resultado),
+        "fechada_depois": True,
+    }
+    pasta = _pasta_do_ciclo(numero, dona["captura"], raiz)
+    with _sem_interrupcao():
+        if (_ler_marca(pasta) or {}).get("execucao") == dona["execucao"]:
+            _promover(pasta)
+        _escrever_no_livro(fim, raiz)
+    return fim

@@ -7,11 +7,17 @@ As regras do ciclo estão em `docs/protocolo-2.md`, seção 3. As formas estão 
 ## Regras
 
 - **O registro vem antes.** O arquivo entra em commit, aprovado pelo responsável, antes de qualquer execução.
-- **O registro não muda.** Mudou, é outro ciclo, com outro número. O programa recusa arquivo tocado por mais de um commit.
-- **O código também está em commit.** O programa recusa se houver alteração fora de commit em `lab`, `ciclos`, `requirements.txt` ou `relatorios/regras.json`.
-- **Um ciclo se mede uma vez.** Com resultado gravado, ou com execução concluída no livro, o programa recusa. Execução que falhou pode ser repetida.
+- **O registro não muda.** Mudou, é outro ciclo, com outro número. O programa recusa arquivo tocado por mais de um commit, e recusa repetir um ciclo cujo registro mudou desde uma execução que falhou.
+- **O registro é público antes de rodar.** O commit dele tem de estar em um ramo remoto do clone.
+- **O código também está em commit.** O programa recusa alteração fora de commit no que decide os números (`CODIGO_DO_LABORATORIO`, no contrato). Recusa também código solto, que o Git não rastreia, na raiz ou em `lab`.
+- **Um ciclo se mede uma vez, em qualquer clone.** A pasta `dados/previsoes/<captura>/ciclo-<n>/` é a trava. O programa a cria antes de ler dado, com o arquivo `execucao.json`, que diz quem a criou. Se ela já existe, ele recusa. Execução que falhou pode ser repetida.
+- **O livro e os resultados andam juntos.** O livro em commit tem de ser o começo do livro em disco. Os ciclos com resultado e os ciclos concluídos no livro têm de ser os mesmos. Se não forem, o programa recusa.
+- **Poucos dias, sem veredito.** Se o recorte tem menos de 30 dias de votação em uma rodada, as medidas saem, mas essa rodada não tem veredito. Sem veredito em uma rodada, não há ganho no horizonte.
 - **Todo candidato aparece.** O resultado traz todos, nas três rodadas, com ou sem ganho.
-- **Ganho não é resultado.** Só a segunda prova confirma.
+- **Ganho em recorte vale só para o recorte.** Ele não muda o campeão. Para isso, o método inteiro (o candidato no recorte e o campeão no resto) é registrado em outro ciclo e tem de vencer no teste inteiro.
+- **Ganho não é resultado.** Ele só conta depois da revisão independente, e só a segunda prova confirma.
+
+Estas recusas são um alarme contra o engano. Não são um cofre: quem quiser contorná-las consegue.
 
 ## Campos
 
@@ -22,6 +28,7 @@ Nome de campo errado é recusado: não vira valor padrão. Nada aqui tem padrão
 | `numero` | sim | O número do ciclo, igual ao do nome do arquivo |
 | `pergunta` | sim | O que o responsável quer saber, em uma frase |
 | `o_que_se_espera` | sim | O resultado que confirmaria a hipótese, escrito antes de medir |
+| `ressalvas` | sim | O que já se sabia antes de medir e limita a leitura do resultado. Sem nada a dizer, escreva `"nenhuma"` |
 | `alvo` | sim | Hoje só `"voto"` |
 | `horizontes` | sim | Um ou mais de `"H1"`, `"H2"`, `"H3"` |
 | `descricoes` | não | Variáveis categóricas pelas quais o resultado também é descrito. Não valem para o ganho |
@@ -42,11 +49,23 @@ Em cada `[[candidatos]]`:
 | `nome` | sim | Letras minúsculas, números e hífen. Não pode ser o nome do campeão |
 | `familia` | sim | `"regras"` (regressão sobre as regras simples) ou `"arvores"` |
 | `entradas` | sim | `"todas"`, ou uma lista. Em `regras`, números de regra; em `arvores`, nomes de variável. Em cada horizonte valem as que existem nele |
-| `parametros` | sim | Todos os da família. `regras`: `c`. `arvores`: `taxa_de_aprendizado`, `arvores`, `folhas`, `minimo_por_folha` |
+| `parametros` | sim | Todos os da família, dentro das faixas abaixo. `regras`: `c`. `arvores`: `taxa_de_aprendizado`, `arvores`, `folhas`, `minimo_por_folha` |
 | `sem` | não | Entradas a tirar. Padrão: nenhuma |
-| `treino` | não | `"tudo"` (padrão) ou `"recorte"`: ajusta só com as linhas de treino do recorte |
+| `treino` | não | `"tudo"` (padrão) ou `"recorte"`: ajusta só com as linhas de treino do recorte. Em `regras`, só a regressão, na segunda metade do treino, fica no recorte: as regras continuam contadas com todas as linhas da primeira metade |
 | `separado_por` | não | Variável categórica. Ajusta um modelo para cada valor dela, e um geral para os demais |
 | `minimo_por_grupo` | com `separado_por` | Votos de treino que um valor precisa ter para ganhar modelo próprio |
+
+Faixas dos parâmetros, com as duas pontas:
+
+| Parâmetro | De | Até |
+| --- | --- | --- |
+| `c` | 0,0001 | 10.000 |
+| `taxa_de_aprendizado` | 0,001 | 1 |
+| `arvores` | 1 | 5.000 |
+| `folhas` | 2 | 1.024 |
+| `minimo_por_folha` | 1 | 100.000 |
+
+Dois candidatos iguais em tudo, menos no nome, são recusados.
 
 Três detalhes de `separado_por`:
 
@@ -62,6 +81,7 @@ Três detalhes de `separado_por`:
 numero = 99
 pergunta = "Quando o partido não orienta, dá para prever o voto melhor que a regra 8?"
 o_que_se_espera = "O candidato vence a referência nas três rodadas, só nos votos sem orientação do partido."
+ressalvas = "A primeira prova já mostrou, nestes votos de 2025 e 2026, o campeão à frente da regra 8."
 alvo = "voto"
 horizontes = ["H3"]
 descricoes = ["partido"]
@@ -102,6 +122,8 @@ O ciclo roda em clone limpo do commit que será medido. O clone tem de ser intei
 git clone <repositório> clone && cd clone && git checkout <commit>
 ```
 
+`<repositório>` é o endereço público. Em clone feito de uma pasta local, "ramo remoto" quer dizer só a pasta de onde ele veio, e o programa não tem como ver a diferença.
+
 O livro e os resultados dos ciclos anteriores têm de estar nesse commit. É do livro que o programa tira quantos ciclos já usaram a rodada 3 e quantas comparações já foram feitas.
 
 Os dados e o ambiente não são versionados. Ligue os que já existem:
@@ -116,7 +138,9 @@ O `touch` evita que o `make` reinstale o ambiente do projeto: no clone, `require
 make laboratorio CICLO=<n>
 ```
 
-As previsões vão para `dados/previsoes/<captura>/ciclo-<n>/`, que por causa da ligação fica no projeto. O resultado e o livro ficam no clone. Traga os dois de volta, também quando a execução falhar (aí só há o livro):
+O programa cria a trava, `dados/previsoes/<captura>/ciclo-<n>/`. Por causa da ligação, ela fica no projeto e vale para todos os clones. As previsões entram nela em uma subpasta provisória e só ganham o nome final depois de o resultado estar gravado.
+
+O resultado e o livro ficam no clone. Traga os dois de volta, também quando a execução falhar (aí só há o livro), e ponha-os em commit antes do próximo ciclo:
 
 ```bash
 cp relatorios/ciclo-<n>.json relatorios/execucoes.jsonl <projeto>/relatorios/
@@ -125,3 +149,15 @@ cp relatorios/ciclo-<n>.json relatorios/execucoes.jsonl <projeto>/relatorios/
 O livro só cresce. Antes de copiar, confira que o do projeto é o começo do que está no clone. Se outra execução entrou nele nesse meio-tempo, acrescente só as linhas novas.
 
 Depois, `make painel` escreve `relatorios/painel.html` com todos os ciclos.
+
+## Se a execução falhar
+
+**Falhou com erro, Ctrl-C ou sinal.** O programa apaga as previsões, muda o nome da pasta para `ciclo-<n>-falhou-<execução>` e escreve o erro nela e no livro. Não apague essa pasta: é o rastro. Traga o livro de volta e rode de novo, com o mesmo registro.
+
+**Morreu depois de gravar o resultado.** O resultado existe e o livro só tem o início. No mesmo clone, feche a linha que falta. O comando não mede nada:
+
+```bash
+.venv/bin/python -m lab laboratorio --fechar <n>
+```
+
+**Morreu antes de gravar o resultado** (falta de energia, `kill -9`). O livro só tem o início e a pasta do ciclo continua lá, com o nome de trava. Confira em `execucao.json` qual foi a execução e que nenhum processo dela está vivo. Então faça à mão o que o programa faria: apague a subpasta `provisoria`, se houver, e mude o nome da pasta para `ciclo-<n>-falhou-<execução>`. A linha de início sem fim fica no livro e diz o que houve.

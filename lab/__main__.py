@@ -184,23 +184,27 @@ def base(captura: str) -> dict:
     return medidas
 
 
-def laboratorio(numero: int | None, conferir_campeao: bool, horizontes: list[str] | None) -> None:
-    """Roda um ciclo registrado ou, com `--campeao`, só refaz o campeão e o compara com o publicado."""
+def laboratorio(numero: int | None, conferir_campeao: bool, horizontes: list[str] | None, com_variaveis: bool = False, a_fechar: int | None = None) -> None:
+    """Roda um ciclo registrado; com `--campeao`, só refaz o campeão; com `--fechar`, só escreve a linha do fim que faltou."""
     from . import ciclo, laboratorio as programa, tempo
 
-    if conferir_campeao == (numero is not None) or (horizontes and not conferir_campeao):
-        raise SystemExit("uso: `laboratorio <n>` ou `laboratorio --campeao [--horizonte H3]`")
+    if [numero is not None, conferir_campeao, a_fechar is not None].count(True) != 1 or ((horizontes or com_variaveis) and not conferir_campeao):
+        raise SystemExit("uso: `laboratorio <n>`, `laboratorio --campeao [--variaveis] [--horizonte H3]` ou `laboratorio --fechar <n>`")
     try:
         if conferir_campeao:
             seis = lambda valor: "-" if valor is None else f"{valor:.6f}"
-            print(f"{'rodada':<8}{'horizonte':<11}{'campeão':<16}{'obtido':<10}{'publicado':<11}{'igual':<7}{'melhor regra':<22}segundos")
+            print(f"{'rodada':<8}{'horizonte':<11}{'método':<16}{'obtido':<10}{'publicado':<11}{'igual':<7}{'melhor regra':<22}segundos", flush=True)
             iguais = True
-            for x in programa.conferir_campeoes(captura_padrao(), list(dict.fromkeys(horizontes or tempo.HORIZONTES))):
+            for x in programa.conferir_campeoes(captura_padrao(), list(dict.fromkeys(horizontes or tempo.HORIZONTES)), com_variaveis=com_variaveis):
                 iguais &= x["igual"] is not False
                 igual = {True: "sim", False: "NÃO", None: "-"}[x["igual"]]
                 regra = f"{x['melhor_regra']['metodo']} {seis(x['melhor_regra']['log_loss'])}"
                 print(f"{x['rodada']:<8}{x['horizonte']:<11}{x['metodo']:<16}{seis(x['obtido']):<10}{seis(x['publicado']):<11}{igual:<7}{regra:<22}{x['segundos']}", flush=True)
             raise SystemExit(0 if iguais else 1)
+        if a_fechar is not None:
+            fim = programa.fechar(a_fechar)
+            print(f"ciclo {a_fechar}: a execução {fim['execucao']} foi fechada no livro como {fim['situacao']}; nada foi medido")
+            return
         saida = programa.executar(numero, captura_padrao())
     except (ciclo.CicloRecusado, programa.CampeaoNaoReproduzido) as erro:
         raise SystemExit(f"laboratório recusado: {erro}")
@@ -232,6 +236,8 @@ def main() -> None:
     n.add_argument("numero", type=int, nargs="?", help="número do ciclo, a partir do 2")
     n.add_argument("--campeao", action="store_true", help="só refaz o campeão nas três rodadas e o compara com o publicado; não grava nada")
     n.add_argument("--horizonte", action="append", choices=("H1", "H2", "H3"), help="com --campeao, só este horizonte; pode repetir")
+    n.add_argument("--variaveis", action="store_true", help="com --campeao, refaz também as árvores do ciclo 1 em H1 e H2, que conferem as variáveis")
+    n.add_argument("--fechar", type=int, metavar="N", help="escreve no livro a linha do fim de um ciclo que gravou o resultado e morreu antes de anotá-lo; não mede nada")
     comandos.add_parser("painel", help="escreve relatorios/painel.html, só a partir dos JSON de relatorios/")
     args = analisador.parse_args()
     if args.comando in ("base", "regras", "ciclo", "laboratorio", "prova"):
@@ -258,7 +264,7 @@ def main() -> None:
         destino = ciclo.gravar(saida)
         print(f"ciclo {args.numero}: {'com' if saida['ganho_do_ciclo']['ganho'] else 'sem'} ganho; medidas em {destino}")
     elif args.comando == "laboratorio":
-        laboratorio(args.numero, args.campeao, args.horizonte)
+        laboratorio(args.numero, args.campeao, args.horizonte, args.variaveis, args.fechar)
     elif args.comando == "painel":
         from . import painel
 
