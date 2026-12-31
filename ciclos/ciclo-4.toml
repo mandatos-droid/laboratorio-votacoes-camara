@@ -1,0 +1,48 @@
+# Ciclo 4 do laboratório: participação.
+# Registrado antes de qualquer candidato deste alvo ser medido. As regras de referência
+# P1 a P5 já estão medidas (relatorios/regras-de-participacao.json).
+# Este arquivo não muda: mudou, é outro ciclo.
+# Autorizado sem aprovação prévia do responsável pela decisão D-088.
+
+numero = 4
+alvo = "participacao"
+horizontes = ["H1", "H2", "H3"]
+
+pergunta = "Dá para prever quem registra voto (Sim ou Não) melhor que a taxa histórica do deputado e que as regras simples de participação?"
+
+o_que_se_espera = "Que um candidato de árvores vença a melhor regra de participação nas três rodadas, em pelo menos um horizonte. Em H1 a régua é só o histórico do deputado, e é onde se espera o maior ganho. Em H2 e H3 a régua já usa o que o deputado fez na última votação do dia, e o ganho esperado é menor."
+
+ressalvas = "Escritas antes de medir. (1) O alvo só existe em votação que teve quórum: as votações sem quórum estão fora da base. A probabilidade daqui não serve como previsão de presença nem de quórum. (2) A variável de histórico (dep_participacao) conta como ausência o tempo em que o deputado estava fora do exercício. Isso atinge 6%, 6% e 11% das linhas das rodadas 1, 2 e 3, e nelas a régua erra para baixo. Parte de um ganho pode ser só a correção disso. (3) Em H3, o sinal novo é quase todo a orientação de Obstrução (1,5%, 2,9% e 0,3% das linhas), e a hora em que ela foi dada não é conhecida: é o mesmo limite de H3 no voto. (4) A regra P5 entrou na régua de H3 depois de P1 a P4 medidas. Ainda assim a revisão mostrou que usar a P4 na obstrução e a P3 no resto ficaria de 0,4% a 0,5% abaixo da melhor regra. Ganho menor que 1% em H3 não deve ser lido como ganho do modelo. (5) O candidato de árvores rasas vem de um resultado já visto: no ciclo 3, no alvo do voto, as árvores rasas foram melhores que as do ciclo 1 em H2. (6) As variáveis foram desenhadas para o voto. Nenhuma foi feita para a participação. (7) A rodada 3 nunca foi teste de candidato de participação, mas as regras P foram medidas nela, e ela já foi usada três vezes no alvo do voto. (8) Na rodada 3 de H1 e H2 não há número publicado das árvores para conferir as variáveis gravadas."
+
+# A obstrução lida à parte, como o protocolo pede (seção 4.1). Só existe em H3 e não vale para o ganho.
+descricoes = ["orientacao_do_partido"]
+
+# 1. Árvores com os parâmetros do ciclo 1, todas as variáveis do horizonte.
+[[candidatos]]
+nome = "arvores"
+familia = "arvores"
+entradas = "todas"
+[candidatos.parametros]
+taxa_de_aprendizado = 0.1
+arvores = 200
+folhas = 31
+minimo_por_folha = 50
+
+# 2. Árvores rasas, com os parâmetros do ciclo 3.
+[[candidatos]]
+nome = "arvores-rasas"
+familia = "arvores"
+entradas = "todas"
+[candidatos.parametros]
+taxa_de_aprendizado = 0.05
+arvores = 300
+folhas = 8
+minimo_por_folha = 200
+
+# 3. Regressão sobre as regras de participação do horizonte. É o candidato simples: se ele bastar, não é preciso árvore.
+[[candidatos]]
+nome = "regras-p"
+familia = "regras"
+entradas = "todas"
+[candidatos.parametros]
+c = 1.0
