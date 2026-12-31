@@ -1,6 +1,6 @@
 # Protocolo do laboratório e da segunda prova
 
-**Versão 2.0, aprovada pelo responsável em 31/12/2026 (D-087).** Vale para a Fase 3 em diante. O [protocolo do primeiro experimento](protocolo.md) fica como está: ele não muda depois de aberta a prova.
+**Versão 2.1.** A versão 2.0 foi aprovada pelo responsável em 31/12/2026 (D-087); a 2.1 acrescenta duas regras mais estritas, pedidas pela revisão independente da troca dos períodos (seção 8), e espera a confirmação dele. Vale para a Fase 3 em diante. O [protocolo do primeiro experimento](protocolo.md) fica como está: ele não muda depois de aberta a prova.
 
 A partir daqui, mudança neste protocolo é registrada na seção 8 e em `docs/decisoes.md`, com data e motivo. Nenhuma mudança é feita depois de aberta a segunda prova.
 
@@ -27,6 +27,7 @@ A partir daqui, mudança neste protocolo é registrada na seção 8 e em `docs/d
 - A rodada 3 é o teste mais limpo que o desenvolvimento tem, e deixa de ser limpo a cada ciclo que a usa. O relatório de cada ciclo diz quantos ciclos já a tinham usado.
 - O que já se sabe de 2025–2026: o resultado da primeira prova, que está no [relatório](relatorio.md). Nenhuma variável, regra ou parâmetro foi ajustado nele.
 - O que já foi visto de 2027 em diante: nada. Qualquer leitura estrutural futura é anotada aqui antes de ser feita.
+- **Leitura estrutural anotada em 31/12/2026, antes de existir dado de 2027:** a captura diária publica, na ficha de cada dia, quantas unidades entraram, mudaram ou saíram em cada tabela, inclusive as de 2027. Ela conta linhas. Não lê o sentido de voto nem de orientação, e nenhuma medida de comportamento é feita sobre 2027.
 
 ## 3. Um ciclo do laboratório
 
@@ -82,6 +83,7 @@ Cada uma vira um ciclo com registro próprio. A ordem é proposta do coordenador
 ## 7. O lacre de 2027
 
 - A construção do desenvolvimento lê até 31/12/2026. Nada de 2027 em diante entra em tabela, variável, regra ou modelo.
+- **O desenvolvimento do laboratório é o da captura de referência, de 28/12/2026.** A fonte regrava os arquivos todo dia, e uma captura feita em 2027 traz, em linhas de anos anteriores, o que aconteceu em 2027: um coautor novo, uma ementa reescrita, a lista de uma frente. Por isso a base, as regras, as variáveis, os modelos e os ciclos só rodam sobre captura anterior a 01/01/2027, e o programa recusa as outras. Trocar a captura de referência é mudança deste protocolo.
 - A captura diária continua guardando 2027 em diante, com o conteúdo, no branch `capturas`. É esse registro que permitirá, na segunda prova, usar só o que o sistema tinha visto antes de cada votação. O laboratório não lê esse registro.
 - **Coleta ao vivo.** A partir de 02/2027, em dia de sessão, uma tarefa agendada consulta as páginas de votação a intervalos curtos e registra a que horas cada orientação apareceu. É o dado que falta para H3: hoje se supõe que as orientações eram públicas antes do voto. O desenho da tarefa é aprovado em separado, antes de fevereiro.
 
@@ -90,3 +92,4 @@ Cada uma vira um ciclo com registro próprio. A ordem é proposta do coordenador
 | Versão | Data | Mudança | Origem |
 | --- | --- | --- | --- |
 | 2.0 | 31/12/2026 | Primeira versão: períodos, ciclo do laboratório, alvos, quatro hipóteses, segunda prova e lacre de 2027 | D-086 e proposta do coordenador, aprovada pelo responsável (D-087) |
+| 2.1 | 31/12/2026 | Seção 7: o desenvolvimento do laboratório é o da captura de 28/12/2026, e o programa recusa captura de 2027 em diante. Seção 2: fica anotada a leitura estrutural que a captura diária faz de 2027 (contagem de linhas). As duas mudanças só apertam o lacre | Revisão independente da troca dos períodos (`docs/revisoes/troca-dos-periodos-revisao.md`, achados 1 e 11). Adotadas pelo coordenador com o responsável ausente; a confirmar por ele (D-091) |
