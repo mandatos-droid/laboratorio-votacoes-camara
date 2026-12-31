@@ -1,27 +1,10 @@
 {
- "alteracoes_fora_do_commit": [
-  "lab/__main__.py",
-  "lab/canonico.py",
-  "lab/ciclo.py",
-  "lab/contratos.py",
-  "lab/exploracao.py",
-  "lab/lacre.py",
-  "lab/legislativo.py",
-  "lab/objetos.py",
-  "lab/placar_das_regras.py",
-  "lab/previsao.py",
-  "lab/prova.py",
-  "lab/qualidade.py",
-  "lab/registro.py",
-  "lab/relatorio.py",
-  "lab/relatorio_da_prova.py",
-  "lab/variaveis.py"
- ],
+ "alteracoes_fora_do_commit": [],
  "captura": "2026-12-28",
- "commit": "2001b31c7e35ff3aebffcbb9e95605e99ec8efc0",
+ "commit": "29b13d1cfbcd43e4dd864e04a79821ed90367089",
  "execucao": {
-  "inicio": "2026-12-31T09:09:35-03:00",
-  "segundos": 3546.5
+  "inicio": "2026-12-31T11:53:41-03:00",
+  "segundos": 3961.4
  },
  "iguais": true,
  "ln2": {
