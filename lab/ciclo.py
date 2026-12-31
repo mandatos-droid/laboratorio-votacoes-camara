@@ -19,7 +19,8 @@ Três leituras que o registro não fecha, feitas aqui:
 - **Dia do meio.** É a mediana dos dias distintos que têm votação no treino, e não a data
   do meio do calendário nem a votação do meio. Com número ímpar de dias, o do meio fica na
   primeira metade. Um dia nunca é dividido.
-- **"Vence nas duas rodadas"** é o mesmo candidato vencendo nas duas.
+- **"Vence em todas as rodadas"** é o mesmo candidato vencendo em cada uma. Eram duas no
+  ciclo 1 e são três desde o protocolo 2.0 (seção 3).
 - **Distância para 0,693** é ln 2 menos o log loss: positiva quando o método é melhor que
   dizer 50% para todo mundo.
 """
@@ -256,7 +257,7 @@ def rodar_horizonte(base: Base, captura: str, r: Rodada, horizonte: str, medido:
 
 
 def ganho_do_ciclo(rodadas: dict) -> dict:
-    """Há ganho se o mesmo candidato vence a referência nas duas rodadas de algum horizonte.
+    """Há ganho se o mesmo candidato vence a referência em todas as rodadas de algum horizonte.
 
     "Vence" vale com ou sem relevância (`docs/ciclos/ciclo-1.md`, "O que conta como ganho").
     Faltando uma das rodadas do protocolo, não há ganho.
@@ -269,7 +270,7 @@ def ganho_do_ciclo(rodadas: dict) -> dict:
     por_horizonte = {}
     for horizonte, candidatos in vereditos.items():
         vencem = sorted(c for c, v in candidatos.items() if len(v) == len(RODADAS) and all(x in VENCE for x in v.values()))
-        por_horizonte[horizonte] = {"ganho": bool(vencem), "vencem_nas_duas_rodadas": vencem, "vereditos": candidatos}
+        por_horizonte[horizonte] = {"ganho": bool(vencem), "vencem_em_todas_as_rodadas": vencem, "vereditos": candidatos}
     return {"ganho": any(h["ganho"] for h in por_horizonte.values()), "por_horizonte": por_horizonte}
 
 

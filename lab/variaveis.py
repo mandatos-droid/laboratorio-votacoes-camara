@@ -53,7 +53,6 @@ import pandas as pd
 
 from .canonico import sigla_de_partido
 from .contrato_dos_modelos import AUSENTE, CHAVE, MINIMO_DE_VOTOS, PASTA_DAS_VARIAVEIS, VARIAVEIS, VARIAVEIS_POR_HORIZONTE
-from .contratos import LACRE_INICIO
 from .previsao import VOTOS_DO_ALVO
 from .regras import AUTOR_DEPUTADO, AUTOR_EXECUTIVO, SEM_PARTIDO, LadoDoGoverno, mandato_em, partido_atual
 from .rodada import _ORIGEM, _visao, votacoes_do_periodo
@@ -675,10 +674,7 @@ def ler(captura: str, horizonte: str, pasta: Path | str = PASTA_DAS_VARIAVEIS) -
 def main(captura: str) -> None:
     from .placar_das_regras import tabelas_de_desenvolvimento
 
-    tabelas = tabelas_de_desenvolvimento(captura)
-    if (tabelas["votacoes"]["data"] >= pd.Timestamp(LACRE_INICIO)).any():
-        raise ValueError("há votação do período lacrado na pasta de desenvolvimento")
-    base = Base(tabelas)
+    base = Base(tabelas_de_desenvolvimento(captura))
     for horizonte in HORIZONTES:
         variaveis = construir(base, horizonte)
         print(f"{gravar(variaveis, captura)}: {len(variaveis)} linhas, {variaveis['id_votacao'].nunique()} votações")

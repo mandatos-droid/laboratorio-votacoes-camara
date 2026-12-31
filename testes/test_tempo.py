@@ -253,8 +253,8 @@ def test_prova_lacrada_sem_registro(tmp_path):
     _repositorio(tmp_path)
     with pytest.raises(lacre.ProvaLacrada, match="não existe"):
         lacre.commit_congelado(tmp_path)
-    with pytest.raises(lacre.ProvaLacrada):
-        lacre.abrir_prova(tmp_path / "bruto", tmp_path)
+    with pytest.raises(lacre.ProvaLacrada, match="não existe"):
+        lacre.conferir_marca(tmp_path)
 
 
 def test_registro_fora_do_git_nao_abre(tmp_path):
@@ -703,11 +703,10 @@ def test_protocolo_alterado_depois_da_correcao_nao_abre(tmp_path):
         lacre.commit_congelado(tmp_path)
 
 
-def test_a_leitura_exige_a_correcao_anotada_na_marca(tmp_path, monkeypatch):
+def test_a_leitura_exige_a_correcao_anotada_na_marca(tmp_path):
     r = _corrigido(tmp_path)
-    monkeypatch.setattr(lacre.canonico, "construir", lambda *_, **__: "tabelas")
     with pytest.raises(lacre.ProvaLacrada, match="a correção não está anotada em commit"):
-        lacre.abrir_prova(tmp_path / "bruto", tmp_path)
+        lacre.conferir_marca(tmp_path)
     marca = {"commit_congelado": r.congelado, "correcao": lacre.correcao(tmp_path), "tentativas": [FALHOU, {**INTERROMPIDA, "metodo": r.corrigido}]}
     _em_commit(tmp_path, r.git, {lacre.MARCA_DE_ABERTURA: marca}, "abre com a correção")
-    assert lacre.abrir_prova(tmp_path / "bruto", tmp_path) == "tabelas"
+    lacre.conferir_marca(tmp_path)  # agora aceita

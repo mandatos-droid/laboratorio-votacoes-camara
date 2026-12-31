@@ -326,6 +326,7 @@ def _gravar_json(arquivos: dict, raiz: Path) -> Path:
     prova = json.dumps(arquivos["prova"])
     arquivos["aberta"]["tentativas"][-1]["fim"]["sha256_do_resultado"] = hashlib.sha256(prova.encode()).hexdigest()
     for nome, arquivo in rp.ARQUIVOS.items():
+        (raiz / "relatorios" / arquivo).parent.mkdir(exist_ok=True)
         (raiz / "relatorios" / arquivo).write_text(prova if nome == "prova" else json.dumps(arquivos[nome]), encoding="utf-8")
     return raiz / "relatorios"
 
@@ -340,7 +341,7 @@ def test_grava_tudo_ou_nada(arquivos, tmp_path):
     (pasta / "prova.json").write_text(json.dumps(arquivos["prova"], indent=1), encoding="utf-8")
     with pytest.raises(rp.RelatorioRecusado, match=r"relatorios/prova\.json não é o que a marca .*SHA-256"):
         rp.gravar(pasta, docs, tmp_path)
-    (pasta / "base.json").unlink()
+    (pasta / "experimento-1/base.json").unlink()
     with pytest.raises(rp.RelatorioRecusado, match="falta o arquivo"):
         rp.gravar(pasta, docs, tmp_path)
     assert destino.read_bytes() == antes

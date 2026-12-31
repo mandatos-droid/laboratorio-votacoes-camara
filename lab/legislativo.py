@@ -53,9 +53,9 @@ def arquivos() -> list[tuple[str, str]]:
     ]
 
 
-def _membros_de_orgao_brutos(pasta: Path, *, incluir_posterior: bool = False) -> pd.DataFrame:
+def _membros_de_orgao_brutos(pasta: Path, *, incluir_prova: bool = False, incluir_posterior: bool = False) -> pd.DataFrame:
     """Um arquivo por legislatura. Só o da que acaba de começar pode faltar."""
-    caminhos = {leg: pasta / f"orgaosDeputados-L{leg}.csv" for leg in canonico.legislaturas_de_leitura(incluir_posterior=incluir_posterior)}
+    caminhos = {leg: pasta / f"orgaosDeputados-L{leg}.csv" for leg in canonico.legislaturas_de_leitura(incluir_prova=incluir_prova, incluir_posterior=incluir_posterior)}
     return pd.concat([canonico.ler_csv(c).assign(legislatura=leg) for leg, c in caminhos.items() if c.exists() or not fontes.pode_faltar(c.name)], ignore_index=True)
 
 
@@ -182,7 +182,7 @@ MEMBROS_DE_ORGAO = Tabela(
 
 FRENTES = Tabela(
     nome="frentes",
-    grao="Uma frente parlamentar registrada a partir da legislatura 56. Frente que só existe na fonte por causa de legislatura posterior ao período lacrado não é pública antes do início dela.",
+    grao="Uma frente parlamentar registrada a partir da legislatura 56. Frente que só existe na fonte por causa de legislatura nova, da 58ª em diante, não é pública antes do início dela.",
     chave=("id_frente",),
     publico_em="Fim do dia de criação da frente.",
     lado_do_lacre="publico_em",
@@ -560,7 +560,7 @@ def construir(pasta_bruta: Path, base: dict[str, pd.DataFrame], *, incluir_prova
 
     `base` é a saída de `canonico.construir` com os mesmos parâmetros (usa
     `votacoes`, `resultados` e `registros_previos`). Por padrão nenhum arquivo
-    anual de 2025 em diante é aberto e a saída só traz o desenvolvimento;
+    anual de 2027 em diante é aberto e a saída só traz o desenvolvimento;
     `incluir_prova` é de uso exclusivo de `lab.lacre`. A pasta bruta precisa ter
     a data da captura no nome, e `fontes.definir_captura` tem de estar nela.
     """
@@ -578,11 +578,10 @@ def construir(pasta_bruta: Path, base: dict[str, pd.DataFrame], *, incluir_prova
     anos_com_linha = sorted(bruto.loc[proposicoes.index, "ano_do_arquivo"].unique())
     del bruto
 
-    # O histórico vem de um arquivo só e é lido inteiro, não o de `base`: um primeiro
-    # exercício em 2025 prova que a assinatura em projeto de 2019 é tardia. De 2027 em
-    # diante só com o lado posterior: a posse de quem já assinava em 2024 não pode
-    # tirar a assinatura do desenvolvimento.
-    mandato = canonico.construir_eventos_de_mandato(pasta / "deputados-historico.jsonl", incluir_posterior=incluir_posterior)
+    # Um primeiro exercício em 2025 prova que a assinatura em projeto de 2019 é tardia.
+    # O de 2027 em diante só conta para quem pede esse lado: a posse de quem já assinava
+    # em 2024 não pode tirar a assinatura do desenvolvimento.
+    mandato = canonico.construir_eventos_de_mandato(pasta / "deputados-historico.jsonl", incluir_prova=incluir_prova, incluir_posterior=incluir_posterior)
     mandato = mandato[mandato["situacao"].fillna("") == "Exercício"]
     primeiro_exercicio = mandato.groupby("id_deputado")["quando"].min()
     na_legislatura = mandato.groupby(["id_deputado", "legislatura"], as_index=False)["quando"].min().rename(columns={"quando": "primeiro_exercicio"})
@@ -590,8 +589,8 @@ def construir(pasta_bruta: Path, base: dict[str, pd.DataFrame], *, incluir_prova
 
     autores = _ler_por_ano(pasta, "proposicoesAutores", ["idProposicao", "idDeputadoAutor", "tipoAutor", "nomeAutor", "siglaPartidoAutor", "siglaUFAutor", "ordemAssinatura", "proponente"], anos_com_linha)
     temas = _ler_por_ano(pasta, "proposicoesTemas", ["uriProposicao", "codTema", "tema", "relevancia"], anos_com_linha)
-    bruto_de_membros = _membros_de_orgao_brutos(pasta, incluir_posterior=incluir_posterior)
-    frentes = construir_frentes(canonico.ler_csv(pasta / "frentes.csv"), captura, canonico.legislaturas_de_leitura(incluir_posterior=incluir_posterior))
+    bruto_de_membros = _membros_de_orgao_brutos(pasta, incluir_prova=incluir_prova, incluir_posterior=incluir_posterior)
+    frentes = construir_frentes(canonico.ler_csv(pasta / "frentes.csv"), captura, canonico.legislaturas_de_leitura(incluir_prova=incluir_prova, incluir_posterior=incluir_posterior))
 
     tabelas = {
         "proposicoes": proposicoes,

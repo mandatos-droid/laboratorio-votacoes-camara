@@ -1,4 +1,6 @@
 """Registro bitemporal: impressão digital, livro, conteúdo das mudanças e modo estrito."""
+import gzip
+import hashlib
 import json
 import subprocess
 import sys
@@ -17,9 +19,9 @@ C3, T3 = "2026-12-30", "2026-12-30T13:00:00Z"
 
 @pytest.fixture()
 def tabelas(bruto):
-    """Base sintética com os dois lados do lacre, só com as três votações que estes testes usam."""
+    """Base sintética de 2024 e 2025, só com as três votações que estes testes usam."""
     usadas = {"100-1", "100-2", "100-9"}
-    completas = canonico.construir(bruto, incluir_prova=True)
+    completas = canonico.construir(bruto)
     return {nome: (t[t["id_votacao"].isin(usadas)].reset_index(drop=True) if "id_votacao" in t else t) for nome, t in completas.items()}
 
 
@@ -44,6 +46,16 @@ def com_retificacao(tabelas, id_votacao="100-1", partido="PSB"):
     novas = copiar(tabelas)
     v = novas["votos"]
     v.loc[(v["id_votacao"] == id_votacao) & (v["id_deputado"] == 1), "partido"] = partido
+    return novas
+
+
+def com_a_prova(tabelas):
+    """As mesmas tabelas com a votação de 2025 levada para 2027, dentro do lacre."""
+    novas = copiar(tabelas)
+    for t in novas.values():
+        if "id_votacao" in t:
+            for coluna in {"data", "publico_em"} & set(t.columns):
+                t[coluna] = t[coluna].where(t["id_votacao"] != "100-9", t[coluna] + pd.DateOffset(years=2)).astype("datetime64[s]")
     return novas
 
 
@@ -87,8 +99,6 @@ def test_impressao_sobrevive_ao_parquet(tabelas, tmp_path):
 
 def test_impressao_tem_valor_fixo():
     """Calculada à mão pela regra escrita no módulo. Se mudar, todo o livro perde a continuidade."""
-    import hashlib
-
     t = pd.DataFrame({"id_evento": pd.array([7, 7], dtype="Int64"), "inicio": pd.to_datetime(["2024-03-05 09:55:00", None]), "tipo": ["Sessão", None]})
     esperado = hashlib.sha256("id_evento=1:7;\nid_evento=1:7;inicio=19:2024-03-05T09:55:00;tipo=6:Sessão;".encode()).hexdigest()
     achado = registro.impressoes({"sessoes": t})
@@ -256,19 +266,105 @@ def test_conteudo_da_primeira_captura_nao_e_guardado(tabelas, tmp_path):
         registro.recuperar_versao("votos", "100-1", C1, tmp_path)
 
 
-def test_conteudo_do_periodo_lacrado_nao_e_gravado(tabelas, tmp_path):
+@pytest.mark.parametrize("preparar, lado, periodo, ano", [(copiar, "desenvolvimento", "2025-2026/", 2025), (com_a_prova, "prova", "posterior/", 2027)], ids=["2025", "2027"])
+def test_o_conteudo_e_gravado_nos_lados_todos_e_separado_por_periodo(tabelas, tmp_path, preparar, lado, periodo, ano):
+    tabelas = preparar(tabelas)
     registrar(C1, T1, tabelas, tmp_path)
     r = registrar(C2, T2, com_retificacao(com_retificacao(tabelas, "100-9"), "100-1"), tmp_path)
-    assert r["mudancas"]["alterada"] == 2 and r["so_impressao_digital"] == ["prova"] and set(r["linhas_guardadas"]) == {"desenvolvimento", "posterior"}
+    assert r["mudancas"]["alterada"] == 2 and r["so_impressao_digital"] == []
+    assert r["linhas_guardadas"] == {"desenvolvimento": 0, "prova": 0, "posterior": 0} | {"desenvolvimento": 3} | {lado: 6 if lado == "desenvolvimento" else 3}
     guardados = {n for n in arquivos(tmp_path) if n.startswith("conteudo")}
-    assert guardados == {f"conteudo/{C2}/votos.parquet"}
-    limite = ts(contratos.LACRE_INICIO)
-    assert (pd.read_parquet(tmp_path / "conteudo" / C2 / "votos.parquet")["data"] < limite).all()
-    with pytest.raises(registro.ErroDeRegistro, match="lacrado"):
-        registro.recuperar_versao("votos", "100-9", C2, tmp_path)
+    assert guardados == {f"conteudo/{C2}/votos.parquet", f"conteudo/{C2}/{periodo}votos.parquet"}
+    anos = lambda pasta: set(pd.read_parquet(tmp_path / "conteudo" / C2 / f"{pasta}votos.parquet")["data"].dt.year)
+    assert anos("") == {2024} and anos(periodo) == {ano}
+    assert "PSB" in set(registro.recuperar_versao("votos", "100-9", C2, tmp_path)["partido"])
+
+
+def test_todo_limite_de_lado_e_limite_de_periodo():
+    inicios = [inicio for inicio, _, _ in registro.PERIODOS]
+    assert {contratos.LACRE_INICIO, contratos.LACRE_FIM} <= set(inicios) and inicios == sorted(inicios)
+    # os três primeiros estão gravados nas capturas de 2026 e não mudam nunca
+    assert registro.PERIODOS[:3] == (("0001-01-01", "", ""), ("2025-01-01", "@prova", "2025-2026"), ("2027-01-01", "@posterior", "posterior"))
+
+
+# --- livro escrito quando 2025-2026 era a prova -----------------------------
+
+
+def registrar_como_antes(captura, instante, tabelas, pasta, conteudo=()):
+    """Primeira captura do livro como o código de 28/12/2026 a escrevia: a prova era 2025-2026.
+
+    Não usa nada de `registro` além de `impressoes`, que é a regra congelada. `conteudo` lista
+    (subpasta, tabela, linhas) que a captura tenha guardado.
+    """
+    def lado(datas):
+        return np.select([datas < "2025-01-01", datas >= "2027-01-01"], ["", "@posterior"], "@prova")
+
+    linhas = []
+    for nome, tabela in tabelas.items():
+        sufixos = lado(tabela[contratos.POR_NOME[nome].lado_do_lacre])
+        for sufixo in ("", "@prova", "@posterior"):
+            parte = registro.impressoes({nome: tabela[sufixos == sufixo]})
+            cruza = nome in ("proposicoes", "autores_de_proposicao", "temas_de_proposicao", "orgaos", "membros_de_orgao", "frentes", "membros_de_frente")
+            linhas += [(nome, u + sufixo * cruza, i, n, "nova") for u, i, n in zip(parte["unidade"], parte["impressao"], parte["linhas"])]
+    texto = "tabela;unidade;impressao;linhas;situacao\n" + "".join(";".join(map(str, linha)) + "\n" for linha in sorted(linhas))
+    (pasta / "livro").mkdir(parents=True, exist_ok=True)
+    (pasta / f"livro/{captura}.csv.gz").write_bytes(gzip.compress(texto.encode("utf-8"), mtime=0))
+    ficha = {"captura": captura, "capturado_em": instante, "codigo_da_base": "antigo", "linhas_guardadas": {"desenvolvimento": 0, "posterior": 0}, "so_impressao_digital": ["prova"], "sha256_do_livro": hashlib.sha256(texto.encode("utf-8")).hexdigest()}
+    (pasta / f"livro/{captura}.json").write_text(json.dumps(ficha), encoding="utf-8")
+    for subpasta, nome, parte in conteudo:
+        destino = pasta / "conteudo" / captura / subpasta
+        destino.mkdir(parents=True, exist_ok=True)
+        parte.to_parquet(destino / f"{nome}.parquet", index=False)
+
+
+@pytest.mark.parametrize("preparar", [copiar, com_a_prova], ids=["2025", "2027"])
+def test_livro_dos_lados_antigos_continua_e_nada_parece_novo(tabelas, tmp_path, preparar):
+    tabelas = preparar(tabelas)
+    registrar_como_antes(C1, T1, tabelas, tmp_path)
+    antigo = arquivos(tmp_path)
+    unidades = registro.estado(registro.ler_livro(tmp_path))["unidade"]
+    assert unidades.str.endswith("@prova").sum() >= 3  # proposições, autores e temas de 2025
+    r = registrar(C2, T2, tabelas, tmp_path)
+    assert r["mudancas"] == {"nova": 0, "alterada": 0, "removida": 0} and r["codigo_mudou"]
+    assert {n: c for n, c in arquivos(tmp_path).items() if n in antigo} == antigo  # o que estava escrito não muda
+    # o modo estrito aceita as tabelas de hoje e guarda o instante em que cada uma foi vista
+    estritas = registro.modo_estrito(tabelas, registro.ler_livro(tmp_path))
+    assert all((estritas[nome]["publico_em"] >= registro.hora_de_brasilia(T1)).all() for nome in contratos.COM_DATA_PUBLICA)
+
+
+def test_mudanca_em_2025_sobre_o_livro_antigo_conta_uma_vez_e_ganha_conteudo(tabelas, tmp_path):
+    registrar_como_antes(C1, T1, tabelas, tmp_path)
+    novas = com_retificacao(tabelas, "100-9")
+    p = novas["proposicoes"]
+    p.loc[p["id_proposicao"] == 200, "tipo"] = "XYZ"
+    r = registrar(C2, T2, novas, tmp_path)
+    livro = registro.ler_livro(tmp_path)
+    da_captura = livro[livro["captura"] == C2]
+    assert sorted(zip(da_captura["tabela"], da_captura["unidade"], da_captura["situacao"])) == [("proposicoes", "2@prova", "alterada"), ("votos", "100-9", "alterada")]
+    assert r["linhas_guardadas"] == {"desenvolvimento": 4, "prova": 0, "posterior": 0}
+    assert registro.recuperar_versao("proposicoes", "2@prova", C2, tmp_path)["tipo"].item() == "XYZ"
+    with pytest.raises(registro.ErroDeRegistro, match="era período lacrado"):
+        registro.recuperar_versao("votos", "100-9", C1, tmp_path)
+
+
+def test_conteudo_de_2027_guardado_pelo_codigo_antigo_e_recuperado(tabelas, tmp_path):
+    """O branch das capturas pode virar o ano com o código antigo: 2027 fica em `posterior/`, e é lá que se procura."""
+    tabelas = com_a_prova(tabelas)
+    votos = tabelas["votos"]
+    p = tabelas["proposicoes"]
+    p.loc[p["id_proposicao"] == 300, "publico_em"] = ts("2027-01-02 10:00:00")
+    temas = tabelas["temas_de_proposicao"].assign(proposicao_publica_em=ts("2027-01-02 10:00:00"))
+    tabelas["temas_de_proposicao"] = temas
+    guardado = [("posterior", "votos", votos[votos["id_votacao"] == "100-9"]), ("posterior", "proposicoes", p[p["id_proposicao"] == 300]), ("posterior", "temas_de_proposicao", temas.drop(columns="proposicao_publica_em"))]
+    registrar_como_antes(C1, T1, tabelas, tmp_path, guardado)
+    assert registrar(C2, T2, tabelas, tmp_path)["mudancas"] == {"nova": 0, "alterada": 0, "removida": 0}
+    assert len(registro.recuperar_versao("votos", "100-9", C2, tmp_path)) == 3
+    assert registro.recuperar_versao("proposicoes", "3@posterior", C2, tmp_path)["id_proposicao"].item() == 300
+    assert len(registro.recuperar_versao("temas_de_proposicao", "1@posterior", C2, tmp_path))  # a data que diz o período não é gravada: vale a pasta
 
 
 def test_linha_lacrada_entre_as_de_desenvolvimento_e_recusada(tabelas, tmp_path):
+    tabelas = com_a_prova(tabelas)
     dev, prova, posterior = canonico.separar(tabelas)
     with pytest.raises(registro.ErroDeRegistro, match="outro lado do lacre"):
         registro.registrar(C1, T1, tabelas, prova, posterior, tmp_path)

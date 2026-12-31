@@ -153,7 +153,7 @@ def base(captura: str) -> dict:
     medidas["comportamento"]["objeto"] = {"geral": do_objeto["geral"], "por_confianca": do_objeto["por_confianca"]}
     # O relatório é o do protocolo: desenvolvimento e prova. Do posterior sai só a contagem.
     if len(posterior["votacoes"]):
-        print(f"      {len(posterior['votacoes'])} votações posteriores à prova ficam fora do relatório")
+        print(f"      {len(posterior['votacoes'])} votações posteriores à prova ({contratos.LACRE_FIM} em diante) ficam fora do relatório")
     del prova, posterior
     medidas = json.loads(json.dumps(medidas, ensure_ascii=False))  # chaves viram texto: o que se grava é o que se usa
     RELATORIOS.mkdir(exist_ok=True)
@@ -171,7 +171,8 @@ def base(captura: str) -> dict:
 
     rec = medidas["desenvolvimento"]["reconciliacao"], medidas["prova"]["reconciliacao"]
     print(f"pronto: {medidas['desenvolvimento']['votacoes']} votações no desenvolvimento, {medidas['prova']['votacoes']} na prova")
-    print(f"diferem do placar oficial: {rec[0]['pct_que_diverge_contando_perdidas']}% no desenvolvimento e {rec[1]['pct_que_diverge_contando_perdidas']}% na prova (limite: {100 * qualidade.MAXIMO_DE_VOTACOES_SEM_RECONCILIAR:g}%)")
+    na_prova = f" e {rec[1]['pct_que_diverge_contando_perdidas']}% na prova" if medidas["prova"]["votacoes"] else ""
+    print(f"diferem do placar oficial: {rec[0]['pct_que_diverge_contando_perdidas']}% no desenvolvimento{na_prova} (limite: {100 * qualidade.MAXIMO_DE_VOTACOES_SEM_RECONCILIAR:g}%)")
     if rec[0]["parada"] or rec[1]["parada"]:
         print("PARADA 1 do protocolo: a base não reconcilia com a fonte dentro do limite. Ver docs/base.md.")
         raise SystemExit(3)
@@ -190,8 +191,10 @@ def main() -> None:
     m = comandos.add_parser("ciclo", help="roda um ciclo de modelagem no desenvolvimento e grava relatorios/ciclo-<n>.json")
     m.add_argument("numero", type=int, help="número do ciclo; o registro docs/ciclos/ciclo-<n>.md tem de estar versionado")
     m.add_argument("--captura", default=None, help="data da captura (AAAA-MM-DD). Padrão: a de referência")
-    p = comandos.add_parser("prova", help="abre a prova lacrada, uma única vez, e grava relatorios/prova.json; exige docs/abertura-da-prova.md")
-    p.add_argument("--ensaio", action="store_true", help="o mesmo percurso sobre o desenvolvimento, sem abrir nada; grava relatorios/prova-ensaio.json")
+    p = comandos.add_parser("prova", help="programa da primeira prova, já aberta: sem opção, recusa")
+    modo = p.add_mutually_exclusive_group()
+    modo.add_argument("--ensaio", action="store_true", help="o mesmo percurso sobre o desenvolvimento, sem abrir nada; grava relatorios/prova-ensaio.json")
+    modo.add_argument("--conferir", action="store_true", help="refaz a primeira prova sobre o desenvolvimento e a compara com relatorios/prova.json; grava relatorios/prova-conferencia.json")
     comandos.add_parser("relatorio", help="escreve docs/relatorio.md e os gráficos dele, só a partir dos JSON de relatorios/")
     args = analisador.parse_args()
     if args.comando == "regras":
@@ -217,12 +220,17 @@ def main() -> None:
 
         # Sem opção de captura: a prova é a da captura de referência.
         try:
-            destino = (prova.ensaiar if args.ensaio else prova.abrir)(captura_padrao())
+            destino = (prova.ensaiar if args.ensaio else prova.conferir if args.conferir else prova.abrir)(captura_padrao())
         except lacre.ProvaLacrada as erro:
             raise SystemExit(f"prova recusada: {erro}")
         except prova.ResultadoForaDoGit as erro:
             raise SystemExit(f"atenção: {erro}")
         saida = json.loads(destino.read_text(encoding="utf-8"))
+        if args.conferir:
+            for horizonte, dele in saida["por_horizonte"].items():
+                print(f"{horizonte}: {dele['valores_que_diferem']} de {dele['valores_comparados']} valores diferem de {prova.RESULTADO}")
+            print(f"conferência: {'igual à prova publicada' if saida['iguais'] else 'DIFERENTE da prova publicada'}; detalhe em {destino}")
+            raise SystemExit(0 if saida["iguais"] else 1)
         for horizonte, veredito in saida["vereditos"].items():
             print(f"{horizonte}: {prova.MODELO_POR_HORIZONTE[horizonte]} {veredito}")
         conferencia = saida.get("conferencia_do_desenvolvimento", {})

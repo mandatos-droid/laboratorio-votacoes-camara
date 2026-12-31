@@ -22,10 +22,15 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-# Período da prova lacrada (protocolo, seção 5): do primeiro dia até a véspera
-# do fim. O que vem depois não é lacrado: é dado novo, da captura diária.
-LACRE_INICIO = "2025-01-01"
-LACRE_FIM = "2027-01-01"  # exclusivo
+# Período da segunda prova lacrada (protocolo 2.0, seções 2 e 7): do primeiro dia
+# até a véspera do fim. A legislatura 58, que começa dentro dele, é desse lado.
+# O que vem depois é dado novo, da captura diária.
+LACRE_INICIO = "2027-01-01"
+LACRE_FIM = "2028-01-01"  # exclusivo
+
+# Primeiro e último dia da primeira prova, aberta em 30/12/2026 (D-083). Desde a
+# D-086 é desenvolvimento: o teste da rodada 3.
+PRIMEIRA_PROVA = ("2025-01-01", "2026-12-31")
 
 LADOS = ("desenvolvimento", "prova", "posterior")
 

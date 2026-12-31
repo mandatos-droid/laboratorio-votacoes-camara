@@ -1,17 +1,24 @@
-"""Lacre da prova: o período 2025-2026 só é montado em dois momentos.
+"""Lacre da prova: as votações de 2027, segunda prova, só são montadas para auditoria.
 
-1. Na auditoria estrutural da base (contagens, chaves, reconciliação,
-   cobertura), feita em memória por `python -m lab base`. As tabelas da prova
-   não são gravadas em disco.
-2. Na abertura da prova, uma única vez, depois de existir no Git o registro
-   de abertura com o commit do método congelado (regra 3 do experimento).
+A primeira prova (2025-2026) foi aberta uma única vez, em 30/12/2026, e o seu
+período é hoje desenvolvimento (D-083 e D-086). A segunda é o ano de 2027, com a
+legislatura 58 (protocolo 2.0, seções 2, 6 e 7):
 
+1. Na auditoria estrutural da base e na captura diária
+   (`tabelas_para_auditoria_estrutural`), 2027 é montado em memória. Não vai
+   para `dados/canonico`; o livro de capturas guarda o que mudou.
+2. A abertura ainda não existe: `abrir_prova` recusa sempre. O programa da
+   segunda prova será construído e revisto antes de julho de 2027.
+
+O resto deste módulo é a conferência do registro da primeira abertura, mantida
+como foi usada para servir de ponto de partida à segunda. Ela exige no Git o
+registro de abertura com o commit do método congelado (regra 3 do experimento).
 Se um defeito de código impedir o programa de terminar depois de aberta a
 prova, uma única correção é aceita, por um segundo registro (`correcao`;
 protocolo, seção 8.1, caso B).
 
-O lacre é disciplina com alarme, não cofre: os arquivos brutos de 2025-2026
-estão no disco e quem escrever código para lê-los consegue. O que o projeto
+O lacre é disciplina com alarme, não cofre: os arquivos brutos de 2027
+estarão no disco e quem escrever código para lê-los consegue. O que o projeto
 garante é que nenhum caminho normal chega lá: `canonico.construir` não lê o
 período lacrado por padrão, e um teste acusa qualquer módulo fora da
 construção da base que tente.
@@ -57,10 +64,21 @@ def _git(raiz: Path, *argumentos: str) -> subprocess.CompletedProcess:
     return subprocess.run(["git", *argumentos], cwd=raiz, capture_output=True, text=True)
 
 
+def exigir_desenvolvimento(tabelas: dict[str, pd.DataFrame]) -> dict[str, pd.DataFrame]:
+    """Devolve as mesmas tabelas, ou recusa se alguma tiver linha de fora do desenvolvimento.
+
+    É a trava de quem carrega as tabelas para regra, variável, modelo ou medida.
+    """
+    fora = [nome for nome, tabela in tabelas.items() if (canonico.lado_de(tabela[contratos.POR_NOME[nome].lado_do_lacre]) != "desenvolvimento").any()]
+    if fora:
+        raise ProvaLacrada(f"há linha de fora do desenvolvimento ({contratos.LACRE_INICIO} em diante) em: {', '.join(sorted(fora))}")
+    return tabelas
+
+
 def carregar_desenvolvimento(pasta_canonica: Path) -> dict[str, pd.DataFrame]:
-    """Tabelas canônicas do período de desenvolvimento (até 31/12/2024)."""
+    """Tabelas canônicas do período de desenvolvimento (até 31/12/2026)."""
     pasta = Path(pasta_canonica) / "desenvolvimento"
-    return {t.nome: pd.read_parquet(pasta / f"{t.nome}.parquet") for t in contratos.TABELAS}
+    return exigir_desenvolvimento({t.nome: pd.read_parquet(pasta / f"{t.nome}.parquet") for t in contratos.TABELAS})
 
 
 def commits_com(raiz: Path, arquivo: str) -> list[str]:
@@ -286,18 +304,12 @@ def commit_congelado(raiz: Path = Path(".")) -> str:
     return commit
 
 
-def abrir_prova(pasta_bruta: Path, raiz: Path = Path(".")) -> dict[str, pd.DataFrame]:
-    """Abre a prova: devolve as tabelas com todos os anos, 2019 a 2026.
+def conferir_marca(raiz: Path = Path(".")) -> None:
+    """Exige a marca de abertura no commit atual, com o mesmo commit congelado e a mesma correção, se houver.
 
-    Vêm os dois lados juntos porque as variáveis de 2025-2026 dependem do
-    histórico anterior. Exige o registro de abertura válido e
-    `fontes.definir_captura` com a captura da pasta (`canonico.construir`
-    confere). Nada de 2027 em diante nem da legislatura 58 é lido: a prova é a
-    mesma em qualquer captura, salvo correção da própria fonte.
-
-    Exige também que a marca de abertura já esteja no commit atual, com o mesmo
-    commit congelado e a mesma correção, se houver: ninguém lê o período lacrado
-    sem que isso fique no Git.
+    Era a última conferência antes da leitura da primeira prova: ninguém lê o
+    período lacrado sem que isso fique no Git. Hoje nenhum caminho a chama; a
+    abertura da segunda prova vai precisar dela.
     """
     commit = commit_congelado(raiz)
     marca = _git(Path(raiz), "show", f"HEAD:{MARCA_DE_ABERTURA}")
@@ -306,7 +318,11 @@ def abrir_prova(pasta_bruta: Path, raiz: Path = Path(".")) -> dict[str, pd.DataF
         raise ProvaLacrada(f"a abertura não está anotada em commit ({MARCA_DE_ABERTURA}): a prova se abre por `make prova`")
     if anotada.get("correcao") != correcao(raiz):
         raise ProvaLacrada(f"a correção não está anotada em commit ({MARCA_DE_ABERTURA}): a prova se abre por `make prova`")
-    return canonico.construir(Path(pasta_bruta), incluir_prova=True)
+
+
+def abrir_prova(pasta_bruta: Path, raiz: Path = Path(".")) -> dict[str, pd.DataFrame]:
+    """Recusa sempre, sem ler nada: a segunda prova ainda não tem programa de abertura."""
+    raise ProvaLacrada("a segunda prova (2027) está lacrada e ainda não tem programa de abertura: ele será construído e revisto antes de julho de 2027 (docs/protocolo-2.md, seção 6)")
 
 
 def _sem_repetir(tabelas: dict[str, pd.DataFrame], anteriores: tuple[dict[str, pd.DataFrame], ...]) -> dict[str, pd.DataFrame]:
@@ -330,12 +346,12 @@ def _sem_repetir(tabelas: dict[str, pd.DataFrame], anteriores: tuple[dict[str, p
 def tabelas_para_auditoria_estrutural(pasta_bruta: Path) -> tuple[dict[str, pd.DataFrame], dict[str, pd.DataFrame], dict[str, pd.DataFrame]]:
     """Monta, em memória, (desenvolvimento, prova, posterior). Uso exclusivo de `python -m lab base` e da captura.
 
-    O desenvolvimento é sempre o da construção padrão, que não abre nenhum
-    arquivo do período lacrado: é essa a base que regras e modelos usam, e é a
-    que vai para o disco e para o livro de capturas. Pelo mesmo motivo a prova
-    é a que `abrir_prova` monta, sem ler nada de 2027 em diante nem da
-    legislatura nova: dado novo não a altera. O lado posterior vem da construção completa, porque quase
-    toda votação de 2027 é sobre proposição de 2025 ou 2026.
+    O desenvolvimento (até 2026) é sempre o da construção padrão, que não abre
+    nenhum arquivo do período lacrado nem da legislatura 58: é essa a base que
+    regras e modelos usam, e é a que vai para o disco e para o livro de capturas.
+    A prova (2027) é montada sem ler nada de 2028 em diante: dado novo não a
+    altera. O lado posterior (2028 em diante) vem da construção completa. O que já
+    está em um lado anterior não se repete no seguinte.
     """
     pasta = Path(pasta_bruta)
     fontes.conferir_captura(pasta.name)
@@ -343,4 +359,5 @@ def tabelas_para_auditoria_estrutural(pasta_bruta: Path) -> tuple[dict[str, pd.D
     _, prova, posterior = canonico.separar(canonico.construir(pasta, incluir_prova=True, incluir_posterior=True))
     if contratos.lado(f"{fontes.ANO_FINAL}-01-01") == "posterior":  # a construção completa leu arquivo posterior
         _, prova, _ = canonico.separar(canonico.construir(pasta, incluir_prova=True))
+    prova = _sem_repetir(prova, (desenvolvimento,))
     return desenvolvimento, prova, _sem_repetir(posterior, (desenvolvimento, prova))

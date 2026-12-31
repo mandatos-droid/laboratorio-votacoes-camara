@@ -22,7 +22,7 @@ from . import graficos
 AVISO = "<!-- Gerado por `python -m lab relatorio`. Não edite à mão: mude o código e rode de novo. -->"
 DOCUMENTO = "relatorio.md"
 REGISTRO = "docs/abertura-da-prova.md"
-ARQUIVOS = {"prova": "prova.json", "aberta": "prova-aberta.json", "ensaio": "prova-ensaio.json", "ciclo": "ciclo-1.json", "regras": "regras.json", "base": "base.json"}
+ARQUIVOS = {"prova": "prova.json", "aberta": "prova-aberta.json", "ensaio": "experimento-1/prova-ensaio.json", "ciclo": "ciclo-1.json", "regras": "experimento-1/regras.json", "base": "experimento-1/base.json"}
 
 # Constantes do protocolo (seções 7 e 8 e decisão D-027). O teste as compara com `medidas` e `qualidade`.
 REDUCAO_MINIMA = 5  # %

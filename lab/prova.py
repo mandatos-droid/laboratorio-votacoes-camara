@@ -1,12 +1,18 @@
-"""Abre a prova lacrada, uma única vez, e mede o método congelado (protocolo, seções 5 e 8).
+"""O programa da primeira prova lacrada, aberta em 30/12/2026 (protocolo, seções 5 e 8).
 
-    python -m lab prova            ->  relatorios/prova.json
-    python -m lab prova --ensaio   ->  relatorios/prova-ensaio.json
+    python -m lab prova             ->  recusa: a primeira prova já foi aberta (relatorios/prova.json)
+    python -m lab prova --ensaio    ->  relatorios/prova-ensaio.json
+    python -m lab prova --conferir  ->  relatorios/prova-conferencia.json
 
-Os dois comandos percorrem a mesma função, `executar`. Só muda a rodada e de onde vêm as
-tabelas: a prova usa `lacre.abrir_prova`; o ensaio lê as tabelas de desenvolvimento do
+O período dela, 2025-2026, é hoje desenvolvimento: a rodada 3 (D-086). `--conferir` refaz a
+conta sobre as tabelas de desenvolvimento e diz se cada medida é a publicada em
+`relatorios/prova.json`, que não muda. O programa que abrirá a segunda prova (2027) ainda não
+existe, e `lacre.abrir_prova` recusa sempre. O que segue descreve a abertura como foi feita.
+
+Todos os comandos percorrem a mesma função, `executar`. Só muda a rodada e de onde vêm as
+tabelas: a prova usava `lacre.abrir_prova`; o ensaio lê as tabelas de desenvolvimento do
 disco, treina em 2019-2022 e testa em 2023-2024, e pode ser repetido à vontade. É ele que
-mostra que o programa chega ao fim antes de a prova ser gasta.
+mostrou que o programa chega ao fim antes de a prova ser gasta.
 
 Ordem da abertura: conferir o que pode ser conferido sem abrir nada, inclusive o ensaio do
 commit congelado, os arquivos brutos contra o manifesto e as bibliotecas contra
@@ -45,24 +51,19 @@ import threading
 import time
 from collections.abc import Callable, Iterator, Sequence
 from contextlib import contextmanager
-from datetime import date, datetime, timedelta
+from datetime import datetime
 from importlib import metadata
 from pathlib import Path
 
 import pandas as pd
 
-from . import canonico, ciclo, coleta, contratos, fontes, lacre, medidas, modelos, placar_das_regras, registro, rodada, variaveis
+from . import canonico, ciclo, coleta, fontes, lacre, medidas, modelos, placar_das_regras, registro, rodada, variaveis
 from . import legislativo, objetos  # noqa: F401  (ao serem importados, registram os contratos das tabelas deles)
 from .previsao import PASTA_DAS_PREVISOES, RODADAS, Rodada
 from .tempo import HORIZONTES, Base
 
 
-def _vespera(dia: str) -> str:
-    return (date.fromisoformat(dia) - timedelta(days=1)).isoformat()
-
-
-# A rodada da prova só existe aqui. `LACRE_FIM` é exclusivo; os períodos da rodada incluem as duas pontas.
-RODADA_DA_PROVA = Rodada(3, ("2019-01-01", _vespera(contratos.LACRE_INICIO)), (contratos.LACRE_INICIO, _vespera(contratos.LACRE_FIM)))
+RODADA_DA_PROVA = RODADAS[2]  # treino 2019-2024, teste 2025-2026: a primeira prova é a rodada 3
 RODADA_DO_ENSAIO = RODADAS[1]
 
 # O que vai à prova em cada horizonte (decisão D-072).
@@ -74,6 +75,8 @@ MODELO_POR_HORIZONTE = {
 
 RESULTADO = lacre.RESULTADO_DA_PROVA
 RESULTADO_DO_ENSAIO = lacre.RESULTADO_DO_ENSAIO
+RESULTADO_DA_CONFERENCIA = "relatorios/prova-conferencia.json"
+MAXIMO_DE_DIFERENCAS = 50  # quantas a conferência mostra de cada bloco; a contagem é sempre a inteira
 ABERTURA = lacre.MARCA_DE_ABERTURA
 MANIFESTOS = "manifestos"
 SINAIS = (signal.SIGTERM, signal.SIGHUP)
@@ -177,17 +180,17 @@ def _diferencas(em_uso: dict[str, pd.DataFrame], gravadas: dict[str, pd.DataFram
 
 
 def conferir_desenvolvimento(tabelas: dict[str, pd.DataFrame], gravadas: dict[str, pd.DataFrame]) -> dict:
-    """Quantas unidades de até 2024 diferem entre as tabelas em uso e o desenvolvimento gravado.
+    """Quantas unidades do desenvolvimento diferem entre as tabelas em uso e o desenvolvimento gravado.
 
-    Diferença não é erro (decisão D-053): a construção que lê 2025-2026 pode mudar linha
+    Diferença não é erro (decisão D-053): a construção que lê o período lacrado pode mudar linha
     antiga, como a autoria de uma proposição. É dado do relatório. `no_que_o_metodo_le` refaz a
     conta só com as linhas e as colunas de `LIDO_PELO_METODO`: é ela que diz se a diferença pode
-    mudar alguma previsão. No ensaio as duas bases são a mesma, e o zero não prova nada.
+    mudar alguma previsão. No ensaio e em `conferir` as duas bases são a mesma, e o zero não prova nada.
     """
-    ate_2024, _, _ = canonico.separar(tabelas)
-    por_tabela = _diferencas(ate_2024, gravadas)
+    em_uso, _, _ = canonico.separar(tabelas)
+    por_tabela = _diferencas(em_uso, gravadas)
     votadas = {*tabelas["votacoes"]["id_proposicao"].dropna(), *gravadas["votacoes"]["id_proposicao"].dropna()}
-    do_metodo = _diferencas(_so_o_lido(ate_2024, votadas), _so_o_lido(gravadas, votadas))
+    do_metodo = _diferencas(_so_o_lido(em_uso, votadas), _so_o_lido(gravadas, votadas))
     return {
         "por_tabela": por_tabela,
         "unidades_que_diferem": sum(t["diferem"] for t in por_tabela.values()),
@@ -338,12 +341,56 @@ def ensaiar(captura: str, raiz: Path | str = ".") -> Path:
     """O caminho da prova sobre o desenvolvimento gravado. Não abre nada e pode ser repetido."""
     raiz, inicio, relogio = Path(raiz), _agora(), time.monotonic()
     procedencia, gravadas = _procedencia(captura, raiz), _desenvolvimento(captura, raiz)
-    if (canonico.lado_de(gravadas["votacoes"]["data"]) != "desenvolvimento").any():
-        raise lacre.ProvaLacrada("há votação de fora do desenvolvimento nas tabelas do ensaio")
     previsoes = raiz / PASTA_DAS_PREVISOES / captura / "prova-ensaio"
     saida = executar(RODADA_DO_ENSAIO, lambda: gravadas, gravadas, previsoes)
     saida = {**procedencia, "modo": "ensaio", "abertura": None, "abertura_em_duas_etapas": False, "execucao": _tempo(inicio, relogio), "previsoes": _previsoes_no_disco(previsoes), **saida}
     return _gravar(saida, raiz / RESULTADO_DO_ENSAIO)
+
+
+def _folhas(valor: object, caminho: str = "") -> Iterator[tuple[str, str]]:
+    """Cada valor de um JSON, com o caminho até ele e o texto exato. Lista ou objeto vazio conta como valor."""
+    filhos = valor.items() if isinstance(valor, dict) else enumerate(valor) if isinstance(valor, list) else ()
+    if not valor or not isinstance(valor, (dict, list)):
+        yield caminho, json.dumps(valor, ensure_ascii=False)
+    for chave, filho in filhos:
+        nome = str(chave).replace("/", "~1")  # a barra só separa níveis
+        yield from _folhas(filho, f"{caminho}/{nome}" if caminho else nome)
+
+
+def _comparar(publicado: object, refeito: object) -> dict:
+    """Valor a valor, sem tolerância. O que falta em um dos lados aparece como `None`."""
+    antes, agora = dict(_folhas(publicado)), dict(_folhas(refeito))
+    diferem = [c for c in sorted({*antes, *agora}) if antes.get(c) != agora.get(c)]
+    ler = lambda texto: None if texto is None else json.loads(texto)
+    return {
+        "iguais": not diferem,
+        "valores_comparados": len({*antes, *agora}),
+        "valores_que_diferem": len(diferem),
+        "diferencas": [{"caminho": c, "na_prova": ler(antes.get(c)), "na_conferencia": ler(agora.get(c))} for c in diferem[:MAXIMO_DE_DIFERENCAS]],
+    }
+
+
+def comparar_com_a_prova(prova: dict, refeita: dict) -> dict:
+    """Por horizonte, se todas as medidas e o veredito são os publicados; à parte, o `ln2`."""
+    refeita = json.loads(json.dumps(refeita, ensure_ascii=False))  # a mesma forma de quem foi lido do disco
+    do_horizonte = lambda saida, h: {"medidas": saida["horizontes"].get(h), "veredito": saida["vereditos"].get(h)}
+    por_horizonte = {h: _comparar(do_horizonte(prova, h), do_horizonte(refeita, h)) for h in sorted({*prova["horizontes"], *refeita["horizontes"]})}
+    ln2 = _comparar(prova["ln2"], refeita["ln2"])
+    return {"iguais": ln2["iguais"] and all(c["iguais"] for c in por_horizonte.values()), "por_horizonte": por_horizonte, "ln2": ln2}
+
+
+def conferir(captura: str, raiz: Path | str = ".") -> Path:
+    """Refaz a primeira prova como rodada 3, sobre o desenvolvimento gravado, e a compara com a publicada.
+
+    Não abre nada, não muda `relatorios/prova.json` e pode ser repetido.
+    """
+    raiz, inicio, relogio = Path(raiz), _agora(), time.monotonic()
+    publicada = json.loads((raiz / RESULTADO).read_text(encoding="utf-8"))
+    procedencia, gravadas = _procedencia(captura, raiz), _desenvolvimento(captura, raiz)
+    previsoes = raiz / PASTA_DAS_PREVISOES / captura / "prova-conferencia"
+    refeita = executar(RODADA_DA_PROVA, lambda: gravadas, gravadas, previsoes)
+    saida = {**procedencia, "modo": "conferência", "sha256_da_prova": coleta.sha256_do_arquivo(raiz / RESULTADO), "execucao": _tempo(inicio, relogio), "previsoes": _previsoes_no_disco(previsoes), **comparar_com_a_prova(publicada, refeita)}
+    return _gravar(saida, raiz / RESULTADO_DA_CONFERENCIA)
 
 
 def _marcas_conhecidas(raiz: Path) -> list[dict]:
@@ -488,7 +535,7 @@ def _anotar_fim(abertura: dict, previsoes: dict, raiz: Path) -> None:
 
 
 def abrir(captura: str, raiz: Path | str = ".") -> Path:
-    """Abre a prova e grava `relatorios/prova.json`. Só acontece uma vez, e não há como forçar."""
+    """Abre a primeira prova e grava `relatorios/prova.json`. Aconteceu em 30/12/2026; desde então recusa, sem ler nada."""
     with _sinais_como_excecao():
         return _abrir(captura, raiz)
 

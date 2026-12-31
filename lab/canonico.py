@@ -35,21 +35,22 @@ def lados_incluidos(*, incluir_prova: bool, incluir_posterior: bool) -> list[str
 
 
 def anos_de_leitura(incluir_prova: bool, *, incluir_posterior: bool = False) -> list[int]:
-    """Anos lidos dos arquivos brutos. Sem os parâmetros, nada de 2025 em diante é aberto."""
+    """Anos lidos dos arquivos brutos. Sem os parâmetros, nada de 2027 em diante é aberto."""
     lados = lados_incluidos(incluir_prova=incluir_prova, incluir_posterior=incluir_posterior)
     return [ano for ano in fontes.anos() if contratos.lado(f"{ano}-01-01") in lados]
 
 
-def legislaturas_de_leitura(*, incluir_posterior: bool = False) -> list[int]:
-    """Legislaturas cujas linhas são lidas. A que começa depois do lacre só entra com o lado posterior.
+def legislaturas_de_leitura(*, incluir_prova: bool = False, incluir_posterior: bool = False) -> list[int]:
+    """Legislaturas cujas linhas são lidas: as que começam em um dos lados pedidos. A 58ª é do lado da prova.
 
     É a regra de `anos_de_leitura` para as fontes que não são divididas por ano:
     histórico de mandato, membros de órgão e frentes. Quem monta o
-    desenvolvimento ou a prova nem lê o que a legislatura nova trouxe, e por
-    isso o que ela trouxe não tem como alterar uma linha deles, qualquer que
-    seja a data escrita na fonte.
+    desenvolvimento nem lê o que a legislatura nova trouxe, e por isso o que
+    ela trouxe não tem como alterar uma linha dele, qualquer que seja a data
+    escrita na fonte.
     """
-    return [leg for leg in fontes.LEGISLATURAS if incluir_posterior or contratos.lado(fontes.inicio_da_legislatura(leg)) != "posterior"]
+    lados = lados_incluidos(incluir_prova=incluir_prova, incluir_posterior=incluir_posterior)
+    return [leg for leg in fontes.LEGISLATURAS if contratos.lado(fontes.inicio_da_legislatura(leg)) in lados]
 
 
 def lado_de(datas: pd.Series) -> pd.Series:
@@ -437,11 +438,11 @@ def _de_legislatura_nova_com_data_antiga(eventos: pd.DataFrame) -> pd.Series:
     return (eventos["quando"] < ano) | (do_inicio & (eventos["quando"] < inicio))
 
 
-def construir_eventos_de_mandato(caminho_jsonl: Path, *, incluir_posterior: bool = False) -> pd.DataFrame:
-    """Histórico de mandato, do desenvolvimento e da prova.
+def construir_eventos_de_mandato(caminho_jsonl: Path, *, incluir_prova: bool = False, incluir_posterior: bool = False) -> pd.DataFrame:
+    """Histórico de mandato, só dos lados pedidos.
 
-    O arquivo é um só, e quem monta o desenvolvimento o lê até o fim da prova.
-    De 2027 em diante, e da legislatura nova, só com `incluir_posterior`.
+    O arquivo é um só. O evento conta pela data e pela legislatura: nada de 2027
+    em diante, nem da 58ª, chega a quem monta o desenvolvimento.
     """
     linhas = []
     with open(caminho_jsonl, encoding="utf-8") as f:
@@ -464,9 +465,8 @@ def construir_eventos_de_mandato(caminho_jsonl: Path, *, incluir_posterior: bool
     eventos = pd.DataFrame(linhas)
     eventos["quando"] = _instante(eventos["quando"])
     eventos["legislatura"] = _inteiro(eventos["legislatura"])
-    eventos = eventos[eventos["legislatura"].isin(legislaturas_de_leitura(incluir_posterior=incluir_posterior)) & eventos["quando"].notna()]
-    if not incluir_posterior:
-        eventos = eventos[lado_de(eventos["quando"]) != "posterior"]
+    eventos = eventos[eventos["legislatura"].isin(legislaturas_de_leitura(incluir_prova=incluir_prova, incluir_posterior=incluir_posterior)) & eventos["quando"].notna()]
+    eventos = eventos[lado_de(eventos["quando"]).isin(lados_incluidos(incluir_prova=incluir_prova, incluir_posterior=incluir_posterior))]
     adiantado = _de_legislatura_nova_com_data_antiga(eventos)
     if adiantado.any():
         warnings.warn(f"{int(adiantado.sum())} evento(s) de legislatura nova com data que não pode ser a deles ficaram fora de eventos_de_mandato", stacklevel=2)
@@ -514,18 +514,17 @@ def construir_sessoes_e_presencas(pasta: Path, votacoes: pd.DataFrame, resultado
 def construir(pasta_bruta: Path, *, incluir_prova: bool = False, incluir_posterior: bool = False) -> dict[str, pd.DataFrame]:
     """Monta as tabelas canônicas.
 
-    Por padrão só lê e devolve o período de desenvolvimento. `incluir_prova`
-    é de uso exclusivo de `lab.lacre`. `incluir_posterior` acrescenta 2027 em
-    diante; sozinho, não abre os arquivos anuais de 2025 e 2026. Exige
-    `fontes.definir_captura` com a captura da pasta.
+    Por padrão só lê e devolve o período de desenvolvimento, até 31/12/2026.
+    `incluir_prova` acrescenta 2027 e é de uso exclusivo de `lab.lacre`.
+    `incluir_posterior` acrescenta 2028 em diante; sozinho, não abre os arquivos
+    anuais de 2027. Exige `fontes.definir_captura` com a captura da pasta.
     """
     fontes.conferir_captura(Path(pasta_bruta).name)
     lados = lados_incluidos(incluir_prova=incluir_prova, incluir_posterior=incluir_posterior)
     tabelas = construir_votacoes_e_votos(pasta_bruta, incluir_prova=incluir_prova, incluir_posterior=incluir_posterior)
-    # O histórico de mandato vem de um arquivo só. O corte vem antes de tudo: sigla que só
-    # aparece em lado não pedido não pode decidir se uma bancada de 2024 é partido.
-    mandato = construir_eventos_de_mandato(pasta_bruta / "deputados-historico.jsonl", incluir_posterior=incluir_posterior)
-    tabelas["eventos_de_mandato"] = mandato[lado_de(mandato["quando"]).isin(lados)]
+    # O histórico de mandato já vem cortado: sigla que só aparece em lado não pedido
+    # não pode decidir se uma bancada de 2024 é partido.
+    tabelas["eventos_de_mandato"] = construir_eventos_de_mandato(pasta_bruta / "deputados-historico.jsonl", incluir_prova=incluir_prova, incluir_posterior=incluir_posterior)
     partidos = set(tabelas["eventos_de_mandato"]["partido"].dropna()) | set(tabelas["votos"]["partido"].dropna())
     tabelas.update(construir_orientacoes(pasta_bruta, tabelas["votacoes"], tabelas["resultados"], partidos, tabelas.pop("correcoes"), incluir_prova=incluir_prova, incluir_posterior=incluir_posterior))
     tabelas.update(construir_sessoes_e_presencas(pasta_bruta, tabelas["votacoes"], tabelas["resultados"], incluir_prova=incluir_prova, incluir_posterior=incluir_posterior))

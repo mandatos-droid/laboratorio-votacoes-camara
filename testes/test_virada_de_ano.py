@@ -1,23 +1,24 @@
-"""Virada de 2026 para 2027: anos e legislaturas da captura, lado posterior, arquivo que ainda não existe.
+"""Virada de ano: anos e legislaturas da captura, prova (2027), lado posterior (2028), arquivo que ainda não existe.
 
 Tudo sem rede: a base sintética do projeto é servida como se fosse a Câmara e
 cada captura simulada acontece no dia do seu nome.
 """
 import json
-from types import SimpleNamespace
 
 import pandas as pd
 import pytest
 import test_legislativo as tl
-from conftest import _csv, _votacao, _voto
+from conftest import FEVEREIRO, JANEIRO, JANEIRO_DE_2028, arquivos_do_ano, virar
 from test_incremental import CADASTRO, LEGISLATURAS, _segunda_fonte_vazia
 from test_segunda_fonte import SESSAO_VAZIA, pagina_do_painel, pagina_do_portal
 
 from lab import __main__ as principal
 from lab import canonico, coleta, contratos, fontes, incremental, lacre, legislativo, registro, tempo
+from lab import relatorio as documentos
 from lab import segunda_fonte as sf
 
-REFERENCIA, JANEIRO, FEVEREIRO = "2026-12-28", "2027-01-05", "2027-02-03"
+REFERENCIA, FEVEREIRO_DE_2031 = "2026-12-28", "2031-02-03"
+RELATORIO_DA_BASE = documentos.relatorio_da_base  # a fixture `projeto` troca o do módulo
 
 
 # --- anos e legislaturas ----------------------------------------------------
@@ -72,16 +73,9 @@ def test_estado_de_outra_captura_e_recusado(tmp_path, monkeypatch):
         incremental.capturar(JANEIRO, lambda _: [], tmp_path, tmp_path, tmp_path, segunda=_sem_rede, tamanho=_sem_rede, baixar=_sem_rede, catalogo=[("deputados.csv", "https://exemplo/deputados.csv")])
 
 
-def _abertura_anotada(monkeypatch) -> None:
-    """Faz `lacre.abrir_prova` ver um método congelado e a marca de abertura dele em commit."""
-    monkeypatch.setattr(lacre, "commit_congelado", lambda raiz: "0" * 40)
-    monkeypatch.setattr(lacre, "_git", lambda *_: SimpleNamespace(returncode=0, stdout=json.dumps({"commit_congelado": "0" * 40})))
-
-
-def test_construcao_recusa_o_estado_de_outra_captura(bruto_2027, monkeypatch):
-    _abertura_anotada(monkeypatch)
+def test_construcao_recusa_o_estado_de_outra_captura(bruto_2027):
     base = canonico.construir(bruto_2027)
-    entradas = (lambda: canonico.construir(bruto_2027, incluir_posterior=True), lambda: lacre.abrir_prova(bruto_2027), lambda: legislativo.construir(bruto_2027, base))
+    entradas = (lambda: canonico.construir(bruto_2027, incluir_posterior=True), lambda: canonico.construir(bruto_2027, incluir_prova=True), lambda: legislativo.construir(bruto_2027, base))
     fontes.definir_captura(REFERENCIA)  # sem a conferência, as votações de 2027 sumiriam em silêncio
     for entrada in entradas:
         with pytest.raises(RuntimeError, match="definir_captura"):
@@ -108,114 +102,146 @@ def test_download_distingue_arquivo_que_nao_existe(tmp_path, monkeypatch):
 # --- três lados -------------------------------------------------------------
 
 
-def _arquivos_de_2027(pasta) -> None:
-    """Uma votação de janeiro de 2027 sobre a MPV de 2025, um pedido apresentado em 2027 e a sessão."""
-    objeto = {"idVotacao": "200-7", "proposicao_id": "200", "proposicao_siglaTipo": "MPV", "proposicao_numero": "1", "proposicao_ano": "2025", "proposicao_titulo": "MPV 1/2025"}
-    _csv(pasta / "votacoes-2027.csv", [_votacao("200-7", "2027-01-04", "2027-01-04T10:30:00", evento="20")])
-    _csv(pasta / "votacoesVotos-2027.csv", [_voto("200-7", "2027-01-04T10:00:00", "Sim", 1, "PT"), _voto("200-7", "2027-01-04T10:05:00", "Sim", 2, "MDB"), _voto("200-7", "2027-01-04T10:06:00", "Não", 3, "PL")])
-    _csv(pasta / "votacoesOrientacoes-2027.csv", [{"idVotacao": "200-7", "siglaBancada": "PL", "orientacao": "Não"}])
-    _csv(pasta / "votacoesProposicoes-2027.csv", [{"idVotacao": "200-7", "proposicao_id": "200", "proposicao_siglaTipo": "MPV", "proposicao_numero": "1", "proposicao_ano": "2025"}])
-    _csv(pasta / "votacoesObjetos-2027.csv", [objeto])
-    _csv(pasta / "eventos-2027.csv", [{"id": "20", "dataHoraInicio": "2027-01-04T09:55:00", "dataHoraFim": "2027-01-04T13:00:00", "descricaoTipo": "Sessão Deliberativa"}])
-    _csv(pasta / "eventosPresencaDeputados-2027.csv", [{"idEvento": "20", "idDeputado": "1"}])
-    tl._csv(pasta / "proposicoes-2027.csv", [tl._prop(400, "2027-01-04T09:00:00", tipo="REQ", ano="2027")])
-    tl._csv(pasta / "proposicoesAutores-2027.csv", [tl._autor(400, 1, 1)])
-    tl._csv(pasta / "proposicoesTemas-2027.csv", [tl._tema(400, 40)])
-
-
-@pytest.fixture()
-def bruto_2027(bruto):
-    _arquivos_de_2027(bruto)
-    pasta = bruto.rename(bruto.parent / JANEIRO)
-    fontes.definir_captura(JANEIRO)
-    return pasta
-
-
 def _ids(tabelas) -> set:
     return set(tabelas["votacoes"]["id_votacao"])
 
 
-def test_construcao_padrao_nao_abre_arquivo_de_2025_em_diante(bruto_2027, monkeypatch):
-    abertos = []
-    ler = canonico.ler_csv
+DO_DESENVOLVIMENTO = {"100-1", "100-2", "100-4", "100-5", "100-9"}
+
+
+def _anotar_abertos(monkeypatch) -> list[str]:
+    abertos, ler = [], canonico.ler_csv
     monkeypatch.setattr(canonico, "ler_csv", lambda caminho, colunas=None: abertos.append(caminho.name) or ler(caminho, colunas))
+    return abertos
+
+
+def test_construcao_padrao_nao_abre_arquivo_de_2027_em_diante(bruto_2028, monkeypatch):
+    _legislatura_58(bruto_2028)
+    abertos = _anotar_abertos(monkeypatch)
     anos = lambda: {n.rsplit("-", 1)[1][:4] for n in abertos if n[-8:-4].isdigit()}
-    tabelas = canonico.construir(bruto_2027)
-    assert anos() == {"2024"}
-    for contrato in contratos.TABELAS:
-        assert (canonico.lado_de(tabelas[contrato.nome][contrato.lado_do_lacre]) == "desenvolvimento").all(), contrato.nome
+    lados = lambda tabelas: {lado for c in contratos.TABELAS for lado in canonico.lado_de(tabelas[c.nome][c.lado_do_lacre])}
+    tabelas = canonico.construir(bruto_2028)
+    assert anos() == {"2024", "2025"} and "orgaosDeputados-L57.csv" in abertos and "orgaosDeputados-L58.csv" not in abertos
+    assert lados(tabelas) == {"desenvolvimento"} and _ids(tabelas) == DO_DESENVOLVIMENTO
 
     abertos.clear()
-    com_posterior = canonico.construir(bruto_2027, incluir_posterior=True)
-    assert anos() == {"2024", "2027"}
-    assert _ids(com_posterior) == _ids(tabelas) | {"200-7"}
-    for contrato in contratos.TABELAS:
-        assert (canonico.lado_de(com_posterior[contrato.nome][contrato.lado_do_lacre]) != "prova").all(), contrato.nome
+    com_posterior = canonico.construir(bruto_2028, incluir_posterior=True)
+    assert anos() == {"2024", "2025", "2028"} and "orgaosDeputados-L58.csv" not in abertos
+    assert _ids(com_posterior) == DO_DESENVOLVIMENTO | {"200-8"} and lados(com_posterior) == {"desenvolvimento", "posterior"}
 
     abertos.clear()
-    com_prova = canonico.construir(bruto_2027, incluir_prova=True)
-    assert anos() == {"2024", "2025"} and _ids(com_prova) == _ids(tabelas) | {"100-9"}
+    com_prova = canonico.construir(bruto_2028, incluir_prova=True)
+    assert anos() == {"2024", "2025", "2027"} and "orgaosDeputados-L58.csv" in abertos
+    assert _ids(com_prova) == DO_DESENVOLVIMENTO | {"200-7"} and lados(com_prova) == {"desenvolvimento", "prova"}
 
 
-def test_ano_novo_nao_altera_desenvolvimento_nem_prova(bruto):
-    antes = lacre.tabelas_para_auditoria_estrutural(bruto)
-    assert all(t.empty for t in antes[2].values())
-    _arquivos_de_2027(bruto)
-    pasta = bruto.rename(bruto.parent / JANEIRO)
-    fontes.definir_captura(JANEIRO)
-    depois = lacre.tabelas_para_auditoria_estrutural(pasta)
-    for lado in (0, 1):
-        i, j = registro.impressoes(antes[lado]), registro.impressoes(depois[lado])
-        pd.testing.assert_frame_equal(i, j)
-    assert _ids(depois[2]) == {"200-7"} and set(depois[2]["proposicoes"]["id_proposicao"]) == {400}
-    # o objeto de 2027 é uma MPV de 2025: a construção completa sabe a data dela
-    assert depois[2]["objetos_possiveis"]["conhecido_em"].item() == pd.Timestamp("2025-01-10 10:00:00")
+@pytest.mark.parametrize("pedido, legislaturas", [({}, [56, 57]), ({"incluir_prova": True}, [56, 57, 58]), ({"incluir_posterior": True}, [56, 57])])
+def test_frentes_da_58_nem_sao_montadas_para_o_desenvolvimento(bruto_2028, monkeypatch, pedido, legislaturas):
+    # a data delas já as deixaria fora; a primeira barreira é não ler a linha (D-061)
+    pedidas, montar = [], legislativo.construir_frentes
+    monkeypatch.setattr(legislativo, "construir_frentes", lambda bruto, captura, legs: pedidas.append(legs) or montar(bruto, captura, legs))
+    canonico.construir(bruto_2028, **pedido)
+    assert pedidas == [legislaturas]
 
 
-def test_abrir_prova_nao_le_2027(bruto_2027, monkeypatch):
-    _abertura_anotada(monkeypatch)
-    _legislatura_58(bruto_2027)
-    prova_da_auditoria = lacre.tabelas_para_auditoria_estrutural(bruto_2027)[1]
-    abertos = []
-    ler = canonico.ler_csv
-    monkeypatch.setattr(canonico, "ler_csv", lambda caminho, colunas=None: abertos.append(caminho.name) or ler(caminho, colunas))
-    tabelas = lacre.abrir_prova(bruto_2027)
-    assert "votacoes-2025.csv" in abertos and not [n for n in abertos if "2027" in n or "L58" in n]
-    _, prova, posterior = canonico.separar(tabelas)
-    assert _ids(prova) == {"100-9"}
-    assert posterior["votacoes"].empty and posterior["eventos_de_mandato"].empty and posterior["proposicoes"].empty
-    pd.testing.assert_frame_equal(registro.impressoes(prova), registro.impressoes(prova_da_auditoria))
+def _iguais(antes: dict, depois: dict) -> None:
+    """Tabela a tabela, com as colunas de auditoria. A de temas vale pela data da captura e compara sem ela."""
+    for contrato in contratos.TABELAS:
+        fora = ["publico_em"] if contrato.nome == "temas_de_proposicao" else []
+        pd.testing.assert_frame_equal(antes[contrato.nome].drop(columns=fora), depois[contrato.nome].drop(columns=fora), obj=contrato.nome)
 
 
-def test_o_primeiro_instante_de_2027_e_posterior_nas_duas_regras():
-    instantes = {"2024-12-31T23:59:59": "desenvolvimento", "2025-01-01T00:00:00": "prova", "2026-12-31T23:59:59": "prova", "2027-01-01T00:00:00": "posterior"}
+def test_desenvolvimento_e_o_mesmo_com_2027_e_a_legislatura_58_envenenados(bruto):
+    """Nada do ano nem da legislatura novos é aberto: os arquivos são lixo e nem assim algo muda ou falha."""
+    antes = canonico.construir(bruto)
+    for ano in (2027, 2028):
+        arquivos_do_ano(bruto, ano)
+    _legislatura_58(bruto)  # nos arquivos únicos, as linhas da 58ª ficam legíveis e com data de 2024
+    veneno = [*bruto.glob("*-2027.csv"), *bruto.glob("*-2028.csv"), bruto / "orgaosDeputados-L58.csv"]
+    assert len(veneno) == 21
+    for arquivo in veneno:
+        arquivo.write_bytes(b"\xff\xfe lixo")
+    (bruto / sf.ARQUIVO).write_text('{"data": "2027-01-04" ESTRAGADA\n', encoding="utf-8")
+    pasta = virar(bruto, JANEIRO_DE_2028)
+    _iguais(antes, canonico.construir(pasta))
+    with pytest.raises((UnicodeDecodeError, ValueError)):  # o veneno é de verdade: quem pede a prova tropeça nele
+        canonico.construir(pasta, incluir_prova=True)
+
+
+def test_ano_novo_nao_altera_lado_anterior(bruto):
+    iguais = lambda a, b: pd.testing.assert_frame_equal(registro.impressoes(a), registro.impressoes(b))
+    dev, prova, posterior = lacre.tabelas_para_auditoria_estrutural(bruto)
+    assert _ids(dev) == DO_DESENVOLVIMENTO and all(t.empty for t in (*prova.values(), *posterior.values()))
+    arquivos_do_ano(bruto, 2027)
+    em_2027 = lacre.tabelas_para_auditoria_estrutural(pasta := virar(bruto, JANEIRO))
+    iguais(dev, em_2027[0])
+    assert _ids(em_2027[1]) == {"200-7"} and set(em_2027[1]["proposicoes"]["id_proposicao"]) == {400} and _ids(em_2027[2]) == set()
+    arquivos_do_ano(pasta, 2028)
+    em_2028 = lacre.tabelas_para_auditoria_estrutural(virar(pasta, JANEIRO_DE_2028))
+    iguais(dev, em_2028[0])
+    iguais(em_2027[1], em_2028[1])
+    assert _ids(em_2028[2]) == {"200-8"} and set(em_2028[2]["proposicoes"]["id_proposicao"]) == {500}
+    # o objeto votado em 2027 e em 2028 é uma MPV de 2025: a construção completa sabe a data dela
+    for lado in (1, 2):
+        assert em_2028[lado]["objetos_possiveis"]["conhecido_em"].item() == pd.Timestamp("2025-01-10 10:00:00")
+
+
+def test_a_prova_nao_le_2028(bruto_2028, monkeypatch):
+    _legislatura_58(bruto_2028)
+    da_auditoria = lacre.tabelas_para_auditoria_estrutural(bruto_2028)[1]
+    abertos = _anotar_abertos(monkeypatch)
+    dev, prova, posterior = canonico.separar(canonico.construir(bruto_2028, incluir_prova=True))
+    assert "votacoes-2027.csv" in abertos and not [n for n in abertos if "2028" in n]
+    assert _ids(prova) == {"200-7"} and all(t.empty for t in posterior.values())
+    pd.testing.assert_frame_equal(registro.impressoes(lacre._sem_repetir(prova, (dev,))), registro.impressoes(da_auditoria))
+
+
+def test_abrir_prova_recusa_sempre_e_nao_le_nada(bruto_2027, monkeypatch):
+    def ler(*_, **__):
+        raise AssertionError("leu a prova")
+
+    # nem com um registro de abertura que as conferências antigas aceitariam
+    monkeypatch.setattr(lacre, "commit_congelado", lambda *_: "0" * 40)
+    monkeypatch.setattr(lacre, "conferir_marca", lambda *_: None)
+    for nome in ("construir", "ler_csv", "ler_anual"):
+        monkeypatch.setattr(canonico, nome, ler)
+    with pytest.raises(lacre.ProvaLacrada, match="segunda prova .*ainda não tem programa de abertura.*julho de 2027"):
+        lacre.abrir_prova(bruto_2027)
+
+
+def test_os_limites_dos_lados_valem_nas_duas_regras():
+    instantes = {"2024-12-31T23:59:59": "desenvolvimento", "2026-12-31T23:59:59": "desenvolvimento", "2027-01-01T00:00:00": "prova", "2027-12-31T23:59:59": "prova", "2028-01-01T00:00:00": "posterior"}
     textos = pd.Series(list(instantes))
     assert list(canonico.lado_de(textos)) == list(canonico.lado_de(pd.to_datetime(textos))) == list(instantes.values())
     assert list(canonico.lado_de(textos.str[:10])) == [contratos.lado(d[:10]) for d in instantes] == list(instantes.values())
+    assert contratos.PRIMEIRA_PROVA == ("2025-01-01", "2026-12-31")
 
 
-def test_o_que_ja_esta_em_lado_anterior_nao_se_repete_no_posterior(bruto):
-    # pedido de coautoria de 2027 em projeto de 2024: só a construção completa o enxerga, e adia o coautor para 2027
-    _arquivos_de_2027(bruto)
-    # e o mesmo em projeto de 2025: a prova não pode perder a assinatura por causa de dado de 2027
-    pedido = lambda id_, principal: tl._prop(id_, "2027-01-04T09:00:00", tipo="REQ", ano="2027", ementa="Requer coautoria.", principal=principal, status="2027-01-04T12:00:00")
-    tl._csv(bruto / "proposicoes-2027.csv", [pedido(401, 100), pedido(402, 200)])
-    tl._csv(bruto / "proposicoesAutores-2025.csv", [tl._autor(200, 1, 1), tl._autor(200, 2, 2)])
-    pasta = bruto.rename(bruto.parent / JANEIRO)
-    fontes.definir_captura(JANEIRO)
-    completa = canonico.separar(canonico.construir(pasta, incluir_prova=True, incluir_posterior=True))[2]["autores_de_proposicao"]
-    assert {100, 200} <= set(completa["id_proposicao"])
+def test_o_que_ja_esta_em_lado_anterior_nao_se_repete_no_seguinte(bruto):
+    # pedido de coautoria de 2027 em projeto de 2024: só quem lê 2027 o enxerga, e adia o coautor para lá
+    pedido = lambda id_, principal, ano: tl._prop(id_, f"{ano}-01-04T09:00:00", tipo="REQ", ano=str(ano), ementa="Requer coautoria.", principal=principal, status=f"{ano}-01-04T12:00:00")
+    arquivos_do_ano(bruto, 2027)
+    arquivos_do_ano(bruto, 2028)
+    tl._csv(bruto / "proposicoes-2027.csv", [pedido(401, 100, 2027), tl._prop(400, "2027-01-04T09:00:00", ano="2027")])
+    tl._csv(bruto / "proposicoesAutores-2027.csv", [tl._autor(400, 1, 1), tl._autor(400, 2, 2)])
+    # e o mesmo em projeto de 2027: a prova não pode perder a assinatura por causa de dado de 2028
+    tl._csv(bruto / "proposicoes-2028.csv", [pedido(402, 400, 2028)])
+    pasta = virar(bruto, JANEIRO_DE_2028)
+    em = lambda tabelas, id_: int((tabelas["autores_de_proposicao"]["id_proposicao"] == id_).sum())
+    _, so_prova, _ = canonico.separar(canonico.construir(pasta, incluir_prova=True))
+    _, _, completa = canonico.separar(canonico.construir(pasta, incluir_prova=True, incluir_posterior=True))
+    assert em(so_prova, 100) == 1 and em(completa, 400) == 1  # sem o cuidado, repetiria
     dev, prova, posterior = lacre.tabelas_para_auditoria_estrutural(pasta)
-    assert not {100, 200} & set(posterior["autores_de_proposicao"]["id_proposicao"])
-    assert (prova["autores_de_proposicao"]["id_proposicao"] == 200).sum() == 2
-    for nome, tabela in canonico.juntar(dev, posterior).items():
+    assert [em(lado, 100) for lado in (dev, prova, posterior)] == [2, 0, 0]
+    assert [em(lado, 400) for lado in (dev, prova, posterior)] == [0, 2, 0]
+    for nome, tabela in canonico.juntar(dev, prova, posterior).items():
         assert not tabela.duplicated(list(contratos.POR_NOME[nome].chave)).any(), nome
 
 
 def test_segunda_fonte_segue_os_tres_lados(tmp_path):
-    fontes.definir_captura(JANEIRO)
+    fontes.definir_captura(JANEIRO_DE_2028)
     linhas = []
-    for ano, evento in ((2024, 1), (2025, 2), (2027, 3)):
+    for ano, evento in ((2026, 1), (2027, 2), (2028, 3)):
         pd.DataFrame([(evento, f"{ano}-01-04T09:00:00", "Sessão Deliberativa", None)], columns=["id", "dataHoraInicio", "descricaoTipo", "localCamara.nome"]).to_csv(tmp_path / f"eventos-{ano}.csv", sep=";", index=False)
         pd.DataFrame([(f"{ano}-01-04", "PLEN", evento)], columns=["data", "siglaOrgao", "idEvento"]).to_csv(tmp_path / f"votacoes-{ano}.csv", sep=";", index=False)
         linhas.append(json.dumps({"data": f"{ano}-01-04", "evento": evento}))
@@ -226,7 +252,7 @@ def test_segunda_fonte_segue_os_tres_lados(tmp_path):
         assert [l["evento"] for l in sf.ler_jsonl(arquivo, **pedido)] == esperado
 
 
-# --- legislatura 58 ---------------------------------------------------------
+# --- legislatura 58 (prova) e 59 (posterior) --------------------------------
 
 
 def _acrescentar(caminho, linhas) -> None:
@@ -244,34 +270,35 @@ def _exercicio(quando, legislatura, partido="PT", descricao="Posse"):
     return {"dataHora": quando, "idLegislatura": legislatura, "situacao": "Exercício", "condicaoEleitoral": "Titular", "siglaPartido": partido, "siglaUf": "SP", "descricaoStatus": descricao}
 
 
-def _membros_da_58(pasta) -> None:
-    """Uma entrada só da 58ª datada de 2024, uma já conhecida com outro fim, e um órgão que só existe nela."""
-    tl._csv(pasta / "orgaosDeputados-L58.csv", [
-        tl._membro(1, "CCJC", 2, "2024-02-01"), tl._membro(1, "CCJC", 1, "2023-03-10", "2024-02-02"), tl._membro(1, "CCJC", 3, "2023-03-10", "2024-06-01"), tl._membro(77, "NOVO", 1, "2024-02-01"),
+def _membros_da_nova(pasta, leg=58) -> None:
+    """Uma entrada só da legislatura nova datada de 2024, uma já conhecida com outro fim, e um órgão que só existe nela."""
+    tl._csv(pasta / f"orgaosDeputados-L{leg}.csv", [
+        tl._membro(1, "CCJC", 2, "2024-02-01"), tl._membro(1, "CCJC", 1, "2023-03-10", "2024-02-02"), tl._membro(1, "CCJC", 3, "2023-03-10", "2024-06-01"), tl._membro(leg + 19, "NOVO", 1, "2024-02-01"),
     ])  # fmt: skip
 
 
-def _frente_da_58(pasta) -> None:
-    _acrescentar(pasta / "frentes.csv", [{"id": "99", "titulo": "Frente 99", "dataCriacao": "2024-02-01", "idLegislatura": "58", "situacao": "", "coordenador_id": "1"}])
-    _acrescentar(pasta / "frentesDeputados.csv", [{"id": "99", "deputado_.id": "1", "deputado_.titulo": "Membro"}])
+def _frente_da_nova(pasta, leg=58) -> None:
+    _acrescentar(pasta / "frentes.csv", [{"id": str(leg + 41), "titulo": "Frente nova", "dataCriacao": "2024-02-01", "idLegislatura": str(leg), "situacao": "", "coordenador_id": "1"}])
+    _acrescentar(pasta / "frentesDeputados.csv", [{"id": str(leg + 41), "deputado_.id": "1", "deputado_.titulo": "Membro"}])
 
 
-def _autor_que_assume_em_2027(pasta) -> None:
-    _acrescentar_historico(pasta, 9, _exercicio("2027-02-01T10:00", 58))
-    # suplente que assume em janeiro, ainda na 57ª: a data é que é posterior, e não a legislatura
-    _acrescentar_historico(pasta, 8, _exercicio("2027-01-04T10:00", 57))
+def _autor_que_assume_nela(pasta, leg=58) -> None:
+    ano = fontes.inicio_da_legislatura(leg)[:4]
+    _acrescentar_historico(pasta, 9, _exercicio(f"{ano}-02-01T10:00", leg))
+    # suplente que assume em janeiro, ainda na anterior: a data é que é do ano novo, e não a legislatura
+    _acrescentar_historico(pasta, 8, _exercicio(f"{ano}-01-04T10:00", leg - 1))
 
 
-def _sigla_que_nasce_em_2027(pasta) -> None:
-    _acrescentar_historico(pasta, 7, _exercicio("2027-02-01T10:00", 58, "Bloco Novo..."))
+def _sigla_que_nasce_nela(pasta, leg=58) -> None:
+    _acrescentar_historico(pasta, 7, _exercicio(f"{fontes.inicio_da_legislatura(leg)}T10:00", leg, "Bloco Novo..."))
 
 
-CAMINHOS_DA_58 = (_membros_da_58, _frente_da_58, _autor_que_assume_em_2027, _sigla_que_nasce_em_2027)
+CAMINHOS_DA_NOVA = (_membros_da_nova, _frente_da_nova, _autor_que_assume_nela, _sigla_que_nasce_nela)
 
 
-def _legislatura_58(pasta) -> None:
-    for caminho in CAMINHOS_DA_58:
-        caminho(pasta)
+def _legislatura_58(pasta, leg=58) -> None:
+    for caminho in CAMINHOS_DA_NOVA:
+        caminho(pasta, leg)
 
 
 def _assinaturas_sem_exercicio(pasta) -> None:
@@ -280,39 +307,50 @@ def _assinaturas_sem_exercicio(pasta) -> None:
     _acrescentar(pasta / "frentesDeputados.csv", [{"id": "10", "deputado_.id": "8", "deputado_.titulo": "Membro"}])
 
 
-@pytest.mark.parametrize("caminho", [*CAMINHOS_DA_58, _legislatura_58], ids=lambda c: c.__name__.strip("_"))
-def test_legislatura_58_nao_altera_desenvolvimento_nem_prova(bruto, caminho):
+TODOS_OS_CAMINHOS = pytest.mark.parametrize("caminho", [*CAMINHOS_DA_NOVA, _legislatura_58], ids=lambda c: c.__name__.strip("_"))
+
+
+@TODOS_OS_CAMINHOS
+def test_legislatura_58_nao_altera_o_desenvolvimento(bruto, caminho):
     _assinaturas_sem_exercicio(bruto)
-    antes = lacre.tabelas_para_auditoria_estrutural(bruto)
-    assert {8, 9} <= set(antes[0]["autores_de_proposicao"]["id_deputado"]) and 8 in set(antes[0]["membros_de_frente"]["id_deputado"])
-    _arquivos_de_2027(bruto)
+    antes = lacre.tabelas_para_auditoria_estrutural(bruto)[0]
+    assert {8, 9} <= set(antes["autores_de_proposicao"]["id_deputado"]) and 8 in set(antes["membros_de_frente"]["id_deputado"])
+    arquivos_do_ano(bruto, 2027)
     caminho(bruto)
-    pasta = bruto.rename(bruto.parent / FEVEREIRO)
-    fontes.definir_captura(FEVEREIRO)
-    depois = lacre.tabelas_para_auditoria_estrutural(pasta)
-    for lado in (0, 1):
-        for contrato in contratos.TABELAS:  # a tabela inteira, com as colunas de auditoria
-            if contrato.nome != "temas_de_proposicao":  # vale pela data da captura
-                pd.testing.assert_frame_equal(antes[lado][contrato.nome], depois[lado][contrato.nome], obj=contrato.nome)
-    visoes = [tempo.Base(t[0]).visao("100-1", "H1") for t in (antes, depois)]
+    depois = lacre.tabelas_para_auditoria_estrutural(virar(bruto, FEVEREIRO))[0]
+    _iguais(antes, depois)
+    visoes = [tempo.Base(t).visao("100-1", "H1") for t in (antes, depois)]
     for nome in ("membros_de_orgao", "frentes", "membros_de_frente", "autores_de_proposicao", "orientacao_por_partido"):
         pd.testing.assert_frame_equal(*(v.tabela(nome) for v in visoes), obj=nome)
 
 
+@TODOS_OS_CAMINHOS
+def test_legislatura_59_nao_altera_desenvolvimento_nem_prova(bruto, caminho):
+    """A 59ª, de 2031, está para a prova como a 58ª está para o desenvolvimento."""
+    arquivos_do_ano(bruto, 2027)
+    _membros_da_nova(bruto)  # a prova já tem o que a 58ª trouxe
+    _acrescentar(bruto / "proposicoesAutores-2027.csv", [tl._autor(400, 2, 8), tl._autor(400, 3, 9)])  # assinam em 2027 sem exercício registrado
+    antes = lacre.tabelas_para_auditoria_estrutural(pasta := virar(bruto, FEVEREIRO))
+    assert {8, 9} <= set(antes[1]["autores_de_proposicao"]["id_deputado"]) and len(antes[1]["membros_de_orgao"])
+    caminho(pasta, 59)
+    depois = lacre.tabelas_para_auditoria_estrutural(virar(pasta, FEVEREIRO_DE_2031))
+    _iguais(antes[0], depois[0])
+    _iguais(antes[1], depois[1])
+
+
 def test_o_que_a_legislatura_58_trouxe_so_e_publico_a_partir_dela(bruto):
     _legislatura_58(bruto)
-    pasta = bruto.rename(bruto.parent / FEVEREIRO)
-    fontes.definir_captura(FEVEREIRO)
-    posterior = lacre.tabelas_para_auditoria_estrutural(pasta)[2]
+    _, prova, posterior = lacre.tabelas_para_auditoria_estrutural(virar(bruto, FEVEREIRO))
+    assert all(t.empty for t in posterior.values())  # a legislatura 58 é toda do lado da prova
     inicio = pd.Timestamp("2027-02-01 23:59:59")
-    membros = posterior["membros_de_orgao"]
+    membros = prova["membros_de_orgao"]
     # entra a linha nova e a saída que só o arquivo novo conta; o que já existia não se repete
     assert set(zip(membros["id_orgao"], membros["id_deputado"], membros["evento"])) == {(1, 2, "entrada"), (77, 1, "entrada"), (1, 1, "saida")}
-    orgao = posterior["orgaos"].set_index("id_orgao").loc[77]
+    orgao = prova["orgaos"].set_index("id_orgao").loc[77]
     assert set(membros["publico_em"]) == {inicio} and orgao["publico_em"] == inicio
     assert membros.loc[membros["id_deputado"] == 2, "inicio"].item() == pd.Timestamp("2024-02-01")  # a data da fonte continua lá
     for nome in ("frentes", "membros_de_frente"):
-        assert list(posterior[nome]["id_frente"]) == [99] and (posterior[nome]["publico_em"] == inicio).all(), nome
+        assert list(prova[nome]["id_frente"]) == [99] and (prova[nome]["publico_em"] == inicio).all(), nome
 
 
 def test_registro_de_inicio_da_58_datado_de_janeiro_fica_fora(bruto):
@@ -320,7 +358,7 @@ def test_registro_de_inicio_da_58_datado_de_janeiro_fica_fora(bruto):
     fontes.definir_captura(FEVEREIRO)
     arquivo = bruto / "deputados-historico.jsonl"
     with pytest.warns(UserWarning, match="1 evento"):
-        eventos = canonico.construir_eventos_de_mandato(arquivo, incluir_posterior=True)
+        eventos = canonico.construir_eventos_de_mandato(arquivo, incluir_prova=True)
     assert list(eventos.loc[eventos["id_deputado"] == 5, "quando"]) == [pd.Timestamp("2027-01-20"), pd.Timestamp("2027-02-01")]
     assert 5 not in set(canonico.construir_eventos_de_mandato(arquivo)["id_deputado"])
 
@@ -328,7 +366,7 @@ def test_registro_de_inicio_da_58_datado_de_janeiro_fica_fora(bruto):
 def test_falta_de_membros_da_57_e_erro_na_leitura(bruto):
     pasta = bruto.rename(bruto.parent / FEVEREIRO)
     fontes.definir_captura(FEVEREIRO)
-    canonico.construir(pasta, incluir_posterior=True)  # sem o arquivo da 58ª, segue
+    canonico.construir(pasta, incluir_prova=True)  # sem o arquivo da 58ª, segue
     (pasta / "orgaosDeputados-L57.csv").unlink()
     with pytest.raises(FileNotFoundError, match="L57"):
         canonico.construir(pasta)
@@ -385,49 +423,60 @@ def camara(bruto, monkeypatch):
     return c
 
 
-def test_votacao_de_2027_entra_no_livro_e_o_conteudo_de_2025_nao_e_gravado(camara):
+def test_votacao_de_2027_entra_no_livro_com_o_conteudo(camara):
     camara.capturar(REFERENCIA)
-    _arquivos_de_2027(camara.pasta)
+    arquivos_do_ano(camara.pasta, 2027)
     votos = camara.pasta / "votacoesVotos-2025.csv"
     votos.write_text(votos.read_text(encoding="utf-8-sig").replace("PSDB", "PSB"), encoding="utf-8-sig")
     r = camara.capturar(JANEIRO)
 
     assert r["mudancas_por_tabela"]["votos"] == {"nova": 1, "alterada": 1, "removida": 0}
     assert r["mudancas_por_tabela"]["votacoes"] == {"nova": 1, "alterada": 0, "removida": 0}
-    assert r["so_impressao_digital"] == ["prova"] and r["linhas_guardadas"]["desenvolvimento"] == 0 and r["linhas_guardadas"]["posterior"] > 0
+    assert r["so_impressao_digital"] == [] and r["linhas_guardadas"]["desenvolvimento"] == 3 and r["linhas_guardadas"]["prova"] > 0 and r["linhas_guardadas"]["posterior"] == 0
     pasta = camara.projeto / "registro"
     guardados = camara.guardados(JANEIRO)
-    assert "posterior/votos.parquet" in guardados and all(n.startswith("posterior/") for n in guardados)
-    assert set(pd.read_parquet(pasta / "conteudo" / JANEIRO / "posterior/votos.parquet")["id_votacao"]) == {"200-7"}
+    # a pasta é a do período, com o nome que ele tem no livro: 2027 é `posterior/` desde antes de ser a prova
+    assert {"2025-2026/votos.parquet", "posterior/votos.parquet", "posterior/votacoes.parquet", "posterior/proposicoes.parquet"} <= guardados
+    assert {n.split("/")[0] for n in guardados} == {"2025-2026", "posterior"}
+    lidos = lambda periodo: set(pd.read_parquet(pasta / "conteudo" / JANEIRO / periodo / "votos.parquet")["id_votacao"])
+    assert lidos("posterior") == {"200-7"} and lidos("2025-2026") == {"100-9"}
     livro = registro.ler_livro(pasta)
     da_captura = livro[livro["captura"] == JANEIRO]
     assert set(da_captura.loc[da_captura["tabela"] == "votos", "unidade"]) == {"200-7", "100-9"}
     assert "4@posterior" in set(da_captura.loc[da_captura["tabela"] == "proposicoes", "unidade"])
 
     assert len(registro.recuperar_versao("votos", "200-7", JANEIRO, pasta)) == 3
+    assert set(registro.recuperar_versao("votos", "100-9", JANEIRO, pasta)["partido"]) == {"PT", "PSB", "PL"}
     assert registro.recuperar_versao("proposicoes", "4@posterior", JANEIRO, pasta)["id_proposicao"].item() == 400
-    with pytest.raises(registro.ErroDeRegistro, match="lacrado"):
-        registro.recuperar_versao("votos", "100-9", JANEIRO, pasta)
+    retrato = {c.nome for c in contratos.POR_NOME["proposicoes"].colunas if c.uso == "auditoria"}
+    assert not retrato & set(registro.recuperar_versao("proposicoes", "4@posterior", JANEIRO, pasta).columns)  # D-060 vale na prova
     repetida = camara.capturar(JANEIRO)
     assert repetida["ja_registrada"] and repetida["unidades_que_diferem_do_livro"] == 0
 
+    # e 2028 entra em período próprio, sem mexer no que 2027 já tinha
+    arquivos_do_ano(camara.pasta, 2028)
+    r = camara.capturar(JANEIRO_DE_2028)
+    assert r["mudancas_por_tabela"]["votos"] == {"nova": 1, "alterada": 0, "removida": 0} and r["linhas_guardadas"]["prova"] == 0
+    assert {n.split("/")[0] for n in camara.guardados(JANEIRO_DE_2028)} == {"2028"}
+    assert registro.recuperar_versao("proposicoes", "5@2028", JANEIRO_DE_2028, pasta)["id_proposicao"].item() == 500
 
-def test_modo_estrito_com_desenvolvimento_e_com_posterior(camara):
+
+def test_modo_estrito_com_desenvolvimento_e_com_a_prova(camara):
     camara.capturar(REFERENCIA)
-    _arquivos_de_2027(camara.pasta)
+    arquivos_do_ano(camara.pasta, 2027)
     camara.capturar(JANEIRO)
     livro = registro.ler_livro(camara.projeto / "registro")
-    dev, _, posterior = lacre.tabelas_para_auditoria_estrutural(camara.projeto / "bruto" / JANEIRO)
+    dev, prova, _ = lacre.tabelas_para_auditoria_estrutural(camara.projeto / "bruto" / JANEIRO)
     visto = {c: registro.hora_de_brasilia(f"{c}T13:01:00Z") for c in (REFERENCIA, JANEIRO)}
 
     so_dev = registro.modo_estrito(dev, livro)
     assert (so_dev["votos"]["publico_em"] == visto[REFERENCIA]).all()
-    estritas = registro.modo_estrito(canonico.juntar(dev, posterior), livro)
+    estritas = registro.modo_estrito(canonico.juntar(dev, prova), livro)
     por_votacao = estritas["votos"].groupby("id_votacao")["publico_em"].first()
     assert por_votacao["100-1"] == visto[REFERENCIA] and por_votacao["200-7"] == visto[JANEIRO]
     # em 04/01/2027 o sistema já tinha o passado visto em 28/12/2026, e não os votos do próprio dia
     visao = tempo.Base(estritas).visao("200-7", "H2")
-    assert set(visao.tabela("votos")["id_votacao"]) == {"100-1", "100-2"}
+    assert set(visao.tabela("votos")["id_votacao"]) == {"100-1", "100-2", "100-9"}
     assert list(visao.em_exercicio()) == [1, 2, 3]
 
 
@@ -458,7 +507,7 @@ def test_arquivo_que_ainda_nao_existe_nao_derruba_a_captura(camara):
     assert not set(m["ausentes_na_fonte"]) & set(m["arquivos"])
     assert "votacoes-2027.csv" not in {c.name for c in (camara.projeto / "bruto" / FEVEREIRO).iterdir()}
     # no dia seguinte os arquivos aparecem e entram
-    _arquivos_de_2027(camara.pasta)
+    arquivos_do_ano(camara.pasta, 2027)
     amanha = camara.capturar("2027-02-04")
     assert amanha["mudancas_por_tabela"]["votacoes"]["nova"] == 1
     assert set(camara.manifesto("2027-02-04")["ausentes_na_fonte"]) == {"orgaosDeputados-L58.csv"}
@@ -476,7 +525,7 @@ def test_arquivo_de_2027_so_com_cabecalho_e_lido(bruto_2027):
         arquivo = bruto_2027 / f"{conjunto}-2027.csv"
         arquivo.write_text(arquivo.read_text(encoding="utf-8-sig").splitlines()[0] + "\n", encoding="utf-8-sig")
     dev, prova, posterior = lacre.tabelas_para_auditoria_estrutural(bruto_2027)
-    assert posterior["votacoes"].empty and len(prova["votacoes"]) == 1 and len(dev["votacoes"]) == 4
+    assert posterior["votacoes"].empty and prova["votacoes"].empty and _ids(dev) == DO_DESENVOLVIMENTO
 
 
 # --- linha de comando -------------------------------------------------------
@@ -547,8 +596,32 @@ def test_base_nao_grava_a_prova_em_disco(projeto):
     assert outros == {f"manifestos/captura-{REFERENCIA}.json", "relatorios/base.json", "docs/base.md", "docs/dicionario-de-dados.md"}
 
 
+def test_o_relatorio_da_base_vale_com_e_sem_a_prova(projeto, monkeypatch):
+    """Sem votação de 2027, nenhuma coluna ou medida da prova aparece; com ela, aparece."""
+    textos = {}
+
+    def escrever(medidas):
+        acertos = medidas["comportamento"]["objeto"]["por_confianca"]  # a base mínima não tem votação de toda confiança
+        medidas["comportamento"]["objeto"]["por_confianca"] = {c: acertos.get(c, {"acerto_de_grupo": 1.0}) for c in ("alta", "media", "baixa")}
+        return textos.setdefault(medidas["captura"], RELATORIO_DA_BASE(medidas))
+
+    monkeypatch.setattr(principal.relatorio, "relatorio_da_base", escrever)
+    pasta = projeto.usar(REFERENCIA)
+    _executar_base(REFERENCIA)
+    sem = textos[REFERENCIA]
+    assert "Desenvolvimento (2019–2026) |\n" in sem and "| Prova" not in sem and "na prova" not in sem and "Nada: a captura não tem votação de 2027." in sem
+    arquivos_do_ano(pasta, 2027)
+    (projeto.pasta / "dados/bruto" / JANEIRO).parent.mkdir(exist_ok=True)
+    virar(pasta, JANEIRO)
+    _executar_base(JANEIRO)
+    com = textos[JANEIRO]
+    assert "| Prova lacrada (2027) |" in com and "2027-01-04 a 2027-01-04" in com and "na prova" in com
+    medidas = json.loads((projeto.pasta / "relatorios/base.json").read_text(encoding="utf-8"))
+    assert medidas["desenvolvimento"]["votacoes"] == 5 and medidas["prova"]["votacoes"] == 1 and set(medidas["comportamento"]["concordancia_com_orientacao_pct"]["por_ano"]) == {"2024", "2025"}
+
+
 def test_base_ajusta_anos_e_legislaturas_antes_de_baixar(projeto):
-    _arquivos_de_2027(projeto.usar(FEVEREIRO))
+    arquivos_do_ano(projeto.usar(FEVEREIRO), 2027)
     _executar_base(FEVEREIRO)
     assert projeto.periodo == (2027, (56, 57, 58))
     assert {"votacoes-2027.csv", "orgaosDeputados-L58.csv"} <= set(projeto.pedidos)

@@ -21,10 +21,11 @@ from typing import Protocol
 
 import pandas as pd
 
+from . import contratos
 from .tempo import Visao
 
 # ---------------------------------------------------------------------------------------
-# Rodadas (protocolo, seção 5). A divisão é pelo dia da sessão.
+# Rodadas (protocolo 2.0, seção 2). A divisão é pelo dia da sessão.
 # ---------------------------------------------------------------------------------------
 
 
@@ -38,10 +39,11 @@ class Rodada:
 RODADAS = (
     Rodada(1, ("2019-01-01", "2020-12-31"), ("2021-01-01", "2022-12-31")),
     Rodada(2, ("2019-01-01", "2022-12-31"), ("2023-01-01", "2024-12-31")),
+    Rodada(3, ("2019-01-01", "2024-12-31"), contratos.PRIMEIRA_PROVA),
 )
-# A rodada da prova (treino 2019-2024, teste 2025-2026) não é definida aqui de propósito:
-# ela só existe em `lab/prova.py`, que só a roda depois de `lab.lacre` conferir o registro
-# de abertura (`docs/abertura-da-prova.md`).
+# A rodada 3 era a da primeira prova, aberta em 30/12/2026, e passou a desenvolvimento
+# (D-086; protocolo 2.0, seção 2). A da segunda prova, que testa em 2027, não é definida
+# aqui de propósito: ela só existirá no programa que a abrir.
 
 # ---------------------------------------------------------------------------------------
 # Previsão

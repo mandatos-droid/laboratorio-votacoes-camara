@@ -1,4 +1,8 @@
-"""O programa que abre a prova, sobre a base sintética e em repositório temporário.
+"""O programa que abriu a primeira prova, sobre a base sintética e em repositório temporário.
+
+`lacre.abrir_prova` recusa sempre desde que a primeira prova foi aberta. Para que os mecanismos
+do registro, da marca e da correção continuem conferidos, estes testes repõem no lugar dela a
+leitura de então (`_ler_como_na_primeira`). `test_abrir_continua_recusando` usa a de verdade.
 
 A abertura de verdade é simulada como em `test_tempo.py`: um repositório Git mínimo, com o
 método e o manifesto em commit e o registro de abertura em outro. Nada aqui toca a base real.
@@ -34,7 +38,21 @@ def _um_nucleo():
         yield
 
 
-# --- a base sintética, com votações bastantes nos dois lados do lacre --------------------
+ABRIR_PROVA = lacre.abrir_prova  # a de verdade
+
+
+def _ler_como_na_primeira(pasta, raiz):
+    """O que `lacre.abrir_prova` fazia em 30/12/2026: conferir a marca e montar 2019 a 2026."""
+    lacre.conferir_marca(raiz)
+    return canonico.construir(pasta)
+
+
+@pytest.fixture(autouse=True)
+def _a_leitura_de_entao(monkeypatch):
+    monkeypatch.setattr(lacre, "abrir_prova", _ler_como_na_primeira)
+
+
+# --- a base sintética, com votações bastantes no treino e no teste da primeira prova ------
 
 
 def _acrescentar(arquivo: Path, linhas: list[dict]) -> None:
@@ -119,7 +137,8 @@ def parar(*_, **__):
 
 
 def test_a_rodada_da_prova_tem_as_datas_do_protocolo():
-    # é o que só existe na prova: o ensaio sai igual mesmo que isto mude
+    # o ensaio sai igual mesmo que isto mude
+    assert prova.RODADA_DA_PROVA == previsao.RODADAS[2]
     assert prova.RODADA_DA_PROVA == previsao.Rodada(3, ("2019-01-01", "2024-12-31"), ("2025-01-01", "2026-12-31"))
     assert prova.RODADA_DA_PROVA.treino == ("2019-01-01", "2024-12-31")
     assert prova.RODADA_DA_PROVA.teste == ("2025-01-01", "2026-12-31")
@@ -189,6 +208,20 @@ def test_linha_de_comando_recusa_sem_registro(projeto, monkeypatch):
     with pytest.raises(SystemExit, match="prova recusada"):
         principal.main()
     assert nada_aconteceu(projeto)
+
+
+def test_abrir_continua_recusando(registrado, monkeypatch):
+    """Com a `abrir_prova` de verdade, nem um registro válido e sem resultado leva à leitura."""
+    monkeypatch.setattr(lacre, "abrir_prova", ABRIR_PROVA)
+    monkeypatch.setattr(canonico, "construir", parar)
+    with pytest.raises(lacre.ProvaLacrada, match="ainda não tem programa de abertura"):
+        prova.abrir(CAPTURA, registrado.raiz)
+    assert not (registrado.raiz / prova.RESULTADO).exists()
+    # e com o resultado da primeira, que é o caso deste repositório, recusa antes de anotar qualquer coisa
+    monkeypatch.setattr(prova, "_anotar_abertura", parar)
+    (registrado.raiz / prova.RESULTADO).write_text("{}\n", encoding="utf-8")
+    with pytest.raises(lacre.ProvaLacrada, match="já foi aberta"):
+        prova.abrir(CAPTURA, registrado.raiz)
 
 
 # --- a abertura fica anotada antes de tudo -----------------------------------------------
@@ -933,7 +966,7 @@ def test_a_referencia_e_a_regra_de_menor_log_loss_do_teste(aberta, monkeypatch):
         return {**medido, "melhor_regra": max(perdas, key=perdas.get)}, previsoes
 
     monkeypatch.setattr(prova.placar_das_regras, "medir_horizonte", aponta_a_pior)
-    base = tempo.Base(canonico.construir(aberta.bruto, incluir_prova=True))
+    base = tempo.Base(canonico.construir(aberta.bruto))
     with pytest.raises(ValueError, match="menor log loss"):
         prova.rodar_horizonte(base, prova.RODADA_DA_PROVA, "H1")
 
@@ -942,7 +975,7 @@ def test_o_veredito_e_contra_a_regra_de_menor_log_loss(aberta, monkeypatch):
     # Na base sintética todas as comparações dão o mesmo veredito, e um veredito contra a regra
     # errada passaria. Aqui o veredito é o nome da regra comparada.
     monkeypatch.setattr(prova.medidas, "comparar", lambda modelo, regra: {"veredito": regra["metodo"].iloc[0]})
-    base = tempo.Base(canonico.construir(aberta.bruto, incluir_prova=True))
+    base = tempo.Base(canonico.construir(aberta.bruto))
     melhores = set()
     for horizonte in tempo.HORIZONTES:
         bloco, previsoes = prova.rodar_horizonte(base, prova.RODADA_DA_PROVA, horizonte)
@@ -985,7 +1018,7 @@ def _trocar(tabelas: dict, ano: int) -> dict:
 
 
 def test_os_votos_de_2025_nao_mudam_nenhum_modelo_ajustado(aberta, monkeypatch):
-    tabelas = canonico.construir(aberta.bruto, incluir_prova=True)
+    tabelas = canonico.construir(aberta.bruto)
     antes, depois = _ajustados(tabelas, monkeypatch), _ajustados(_trocar(tabelas, 2025), monkeypatch)
     assert len(antes["entradas"]) == 3
     for (x, y), (x2, y2), p, p2 in zip(antes["entradas"], depois["entradas"], antes["respostas"], depois["respostas"]):
@@ -1001,7 +1034,7 @@ def test_os_votos_de_2025_nao_mudam_nenhum_modelo_ajustado(aberta, monkeypatch):
 
 def test_conferencia_conta_as_unidades_que_diferem(aberta):
     gravadas = lacre.carregar_desenvolvimento(aberta.raiz / "dados/canonico" / CAPTURA)
-    em_uso = canonico.construir(aberta.bruto, incluir_prova=True)
+    em_uso = canonico.construir(aberta.bruto)
     igual = prova.conferir_desenvolvimento(gravadas, gravadas)
     assert igual["unidades_que_diferem"] == 0 and set(igual["por_tabela"]) == {t.nome for t in contratos.TABELAS}
     assert igual["por_tabela"]["votos"]["unidades"] > 0
@@ -1043,7 +1076,7 @@ def _texto(valor) -> str:
 
 def test_o_metodo_nao_le_nada_fora_do_declarado(aberta):
     """Adultera tudo que `LIDO_PELO_METODO` não declara: nenhuma previsão pode mudar."""
-    tabelas = canonico.construir(aberta.bruto, incluir_prova=True)
+    tabelas = canonico.construir(aberta.bruto)
     votadas = set(tabelas["votacoes"]["id_proposicao"].dropna())
     estrutura = {"publico_em", *{c for t in contratos.TABELAS for c in t.chave}}  # sem data e chave a `Base` nem se monta
     adulteradas, mudadas = {}, set()
@@ -1113,11 +1146,84 @@ def test_prova_e_ensaio_passam_pela_mesma_funcao(registrado, monkeypatch):
     assert set(chamadas[0][1]()) == {t.nome for t in contratos.TABELAS} and chamadas[1][1]() == "tabelas da prova"
 
 
-def test_o_ensaio_recusa_tabela_com_votacao_da_prova(projeto):
-    completas = canonico.construir(projeto.bruto, incluir_prova=True)
-    canonico.gravar(completas, projeto.raiz / "dados/canonico" / CAPTURA / "desenvolvimento")
-    with pytest.raises(lacre.ProvaLacrada, match="fora do desenvolvimento"):
-        prova.ensaiar(CAPTURA, projeto.raiz)
+def test_ensaio_e_conferencia_recusam_tabela_com_votacao_da_prova(aberta, projeto):
+    tabelas = canonico.construir(projeto.bruto)
+    tabelas["votacoes"].loc[tabelas["votacoes"].index[-1], "data"] = pd.Timestamp("2027-01-04")
+    canonico.gravar(tabelas, projeto.raiz / "dados/canonico" / CAPTURA / "desenvolvimento")
+    _publicar(aberta, projeto)
+    for comando in (prova.ensaiar, prova.conferir):
+        with pytest.raises(lacre.ProvaLacrada, match="fora do desenvolvimento"):
+            comando(CAPTURA, projeto.raiz)
+
+
+# --- a primeira prova refeita como rodada 3 ----------------------------------------------
+
+
+def _publicar(aberta, p) -> Path:
+    destino = p.raiz / prova.RESULTADO
+    destino.parent.mkdir(exist_ok=True)
+    shutil.copy(aberta.destino, destino)
+    return destino
+
+
+def test_a_conferencia_repete_a_prova_sem_abrir_nada(aberta, projeto, monkeypatch):
+    publicada = _publicar(aberta, projeto)
+    antes = publicada.read_bytes()
+    for nome in ("abrir_prova", "commit_congelado"):
+        monkeypatch.setattr(lacre, nome, parar)
+    monkeypatch.setattr(canonico, "construir", parar)
+    shutil.rmtree(projeto.bruto)  # nem os arquivos brutos fazem falta
+    destino = prova.conferir(CAPTURA, projeto.raiz)
+    saida = json.loads(destino.read_text(encoding="utf-8"))
+    assert destino == projeto.raiz / "relatorios/prova-conferencia.json" and publicada.read_bytes() == antes
+    assert saida["iguais"] is True and set(saida["por_horizonte"]) == set(tempo.HORIZONTES) and saida["ln2"]["iguais"]
+    assert all(h["iguais"] and h["valores_comparados"] > 100 and h["diferencas"] == [] for h in saida["por_horizonte"].values())
+    assert saida["captura"] == CAPTURA and saida["commit"] == projeto.git("rev-parse", "HEAD") and saida["alteracoes_fora_do_commit"] == []
+    assert saida["execucao"]["segundos"] > 0 and saida["sha256_da_prova"] == hashlib.sha256(antes).hexdigest()
+    pasta = Path("dados/previsoes") / CAPTURA
+    for horizonte, arquivos in saida["previsoes"].items():  # e as previsões também, valor a valor
+        assert set(arquivos) == set(aberta.saida["previsoes"][horizonte])
+        for arquivo in arquivos:
+            ler = lambda raiz, modo: pd.read_parquet(raiz / pasta / modo / horizonte / arquivo)
+            pd.testing.assert_frame_equal(ler(projeto.raiz, "prova-conferencia"), ler(aberta.raiz, "prova"), check_dtype=False)
+    assert [a.name for a in (projeto.raiz / "dados/previsoes" / CAPTURA).iterdir()] == ["prova-conferencia"]
+    assert not (projeto.raiz / prova.ABERTURA).exists()
+
+
+def test_a_conferencia_mostra_cada_valor_que_difere():
+    bloco = lambda valor, veredito="vence": {"horizontes": {"H1": {"a/b": {"x": [1, valor]}, "nulo": None}, "H3": {"y": 2.0}}, "vereditos": {"H1": veredito, "H3": "vence"}, "ln2": 0.69}
+    igual = prova.comparar_com_a_prova(bloco(0.5), bloco(0.5))
+    assert igual["iguais"] and igual["por_horizonte"]["H1"]["valores_comparados"] == 4
+    difere = prova.comparar_com_a_prova(bloco(0.5), bloco(0.500001, "não vence"))
+    assert not difere["iguais"] and difere["por_horizonte"]["H3"]["iguais"]
+    assert difere["por_horizonte"]["H1"]["diferencas"] == [
+        {"caminho": "medidas/a~1b/x/1", "na_prova": 0.5, "na_conferencia": 0.500001},
+        {"caminho": "veredito", "na_prova": "vence", "na_conferencia": "não vence"},
+    ]
+    # o que só existe em um dos lados também é diferença, em qualquer dos dois
+    menor = bloco(0.5)
+    del menor["horizontes"]["H3"]["y"]
+    for par in ((bloco(0.5), menor), (menor, bloco(0.5))):
+        assert not prova.comparar_com_a_prova(*par)["por_horizonte"]["H3"]["iguais"]
+    assert not prova.comparar_com_a_prova(bloco(0.5), {**bloco(0.5), "ln2": 0.7})["iguais"]
+    muitos = lambda n: {"horizontes": {"H1": {"v": [n] * 80}}, "vereditos": {"H1": "vence"}, "ln2": 0.69}
+    h1 = prova.comparar_com_a_prova(muitos(1), muitos(2))["por_horizonte"]["H1"]
+    assert h1["valores_que_diferem"] == 80 and len(h1["diferencas"]) == 50
+
+
+@pytest.mark.parametrize("iguais, codigo", [(True, 0), (False, 1)])
+def test_o_comando_de_conferencia_nao_abre(monkeypatch, tmp_path, capsys, iguais, codigo):
+    from lab import __main__ as principal
+
+    saida = {"iguais": iguais, "por_horizonte": {"H3": {"valores_que_diferem": 0 if iguais else 2, "valores_comparados": 9}}}
+    (tmp_path / "conferencia.json").write_text(json.dumps(saida), encoding="utf-8")
+    for nome in ("abrir", "ensaiar"):
+        monkeypatch.setattr(prova, nome, parar)
+    monkeypatch.setattr(prova, "conferir", lambda captura: tmp_path / "conferencia.json")
+    monkeypatch.setattr("sys.argv", ["lab", "prova", "--conferir"])
+    with pytest.raises(SystemExit) as fim:
+        principal.main()
+    assert fim.value.code == codigo and ("igual à prova" in capsys.readouterr().out) is iguais
 
 
 def test_o_comando_de_ensaio_nao_abre(monkeypatch, tmp_path, capsys):
@@ -1133,7 +1239,7 @@ def test_o_comando_de_ensaio_nao_abre(monkeypatch, tmp_path, capsys):
 
 def test_ensaio_real_bate_com_o_ciclo_1_e_com_o_placar_das_regras():
     """Os números do ensaio gravado são os da rodada 2 já publicada, até a sexta casa."""
-    arquivos = [Path("relatorios") / nome for nome in ("prova-ensaio.json", "ciclo-1.json", "regras.json")]
+    arquivos = [Path("relatorios") / nome for nome in ("experimento-1/prova-ensaio.json", "ciclo-1.json", "experimento-1/regras.json")]
     if not arquivos[0].exists():
         pytest.skip("rode `python -m lab prova --ensaio` antes")
     ensaio, do_ciclo, das_regras = (json.loads(a.read_text(encoding="utf-8")) for a in arquivos)

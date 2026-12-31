@@ -3,7 +3,8 @@ import json
 import pandas as pd
 import pytest
 
-from lab import canonico, contratos
+from conftest import _votacao, _voto
+from lab import canonico, contratos, fontes
 
 
 def test_so_entram_votacoes_nominais_do_plenario(tabelas):
@@ -11,13 +12,39 @@ def test_so_entram_votacoes_nominais_do_plenario(tabelas):
     assert set(tabelas["votos"]["id_votacao"]) == {"100-1", "100-2", "100-4", "100-5", "100-9"}
 
 
-def test_por_padrao_o_periodo_lacrado_nem_e_lido(bruto):
-    so_desenvolvimento = canonico.construir(bruto)
-    limite = pd.Timestamp(contratos.LACRE_INICIO)
-    assert "100-9" not in set(so_desenvolvimento["votacoes"]["id_votacao"])
+def test_por_padrao_o_periodo_lacrado_nem_e_lido(bruto_2028):
+    so_desenvolvimento = canonico.construir(bruto_2028)
+    limite = pd.Timestamp("2027-01-01")
+    assert {"100-1", "100-9"} <= set(so_desenvolvimento["votacoes"]["id_votacao"]) and "200-7" not in set(so_desenvolvimento["votacoes"]["id_votacao"])
     for contrato in contratos.TABELAS:
         assert (so_desenvolvimento[contrato.nome][contrato.lado_do_lacre] < limite).all(), contrato.nome
-    assert canonico.anos_de_leitura(False)[-1] == 2024 and canonico.anos_de_leitura(True)[-1] == 2026
+    assert canonico.anos_de_leitura(False)[-1] == 2026 and canonico.anos_de_leitura(True)[-1] == 2027
+
+
+def test_linha_de_2027_dentro_de_arquivo_de_2026_nao_entra_no_desenvolvimento(bruto):
+    """O arquivo é permitido, a linha não: a sessão que a fonte guardou no ano errado fica fora de todas as tabelas."""
+    antes = canonico.construir(bruto)
+    for conjunto, linhas in {
+        "votacoes": [_votacao("200-7", "2027-01-04", "2027-01-04T10:30:00", evento="20")],
+        "votacoesVotos": [_voto("200-7", "2027-01-04T10:00:00", "Sim", 1, "PT"), _voto("200-7", "2027-01-04T10:05:00", "Não", 3, "PL")],
+        "votacoesOrientacoes": [{"idVotacao": "200-7", "siglaBancada": "PL", "orientacao": "Não"}],
+        "votacoesProposicoes": [{"idVotacao": "200-7", "proposicao_id": "200", "proposicao_siglaTipo": "MPV"}],
+        "votacoesObjetos": [{"idVotacao": "200-7", "proposicao_id": "200", "proposicao_siglaTipo": "MPV", "proposicao_numero": "1", "proposicao_ano": "2025"}],
+        "eventos": [{"id": "20", "dataHoraInicio": "2027-01-04T09:55:00", "dataHoraFim": "2027-01-04T13:00:00", "descricaoTipo": "Sessão Deliberativa"}],
+        "eventosPresencaDeputados": [{"idEvento": "20", "idDeputado": "1"}],
+    }.items():
+        arquivo = bruto / f"{conjunto}-2025.csv"
+        pd.concat([pd.read_csv(arquivo, sep=";", dtype=str, encoding="utf-8-sig"), pd.DataFrame(linhas)]).to_csv(arquivo, sep=";", index=False, encoding="utf-8-sig")
+    depois = canonico.construir(bruto)
+    for nome, tabela in antes.items():
+        pd.testing.assert_frame_equal(tabela, depois[nome], obj=nome)
+
+
+def test_legislatura_e_lida_so_por_quem_pede_o_lado_em_que_ela_comeca():
+    fontes.definir_captura("2031-02-01")
+    pedir = lambda p, q: canonico.legislaturas_de_leitura(incluir_prova=p, incluir_posterior=q)
+    assert canonico.legislaturas_de_leitura() == pedir(False, False) == [56, 57]
+    assert pedir(True, False) == [56, 57, 58] and pedir(False, True) == [56, 57, 59] and pedir(True, True) == [56, 57, 58, 59]
 
 
 def test_nominal_sem_voto_individual_e_contada(bruto):
@@ -169,21 +196,20 @@ def test_bancada_desconhecida_fica_marcada_e_nao_cobre_ninguem(tabelas):
 
 
 def test_sigla_so_vista_no_periodo_lacrado_nao_classifica_bancada_de_2024(bruto):
-    evento = {"dataHora": "2025-03-01T00:00", "idLegislatura": 57, "situacao": "Exercício", "siglaPartido": "Bloco Novo...", "siglaUf": "SP"}
+    evento = {"dataHora": "2027-01-03T00:00", "idLegislatura": 57, "situacao": "Exercício", "siglaPartido": "Bloco Novo...", "siglaUf": "SP"}
     with open(bruto / "deputados-historico.jsonl", "a", encoding="utf-8") as f:
         f.write(json.dumps({"id": 7, "historico": [evento]}) + "\n")
     o = canonico.construir(bruto)["orientacoes"]
     assert o.loc[o["bancada_bruta"] == "Bloco Novo...", "tipo_bancada"].item() == "desconhecida"
 
 
-def test_lacre_separa_por_dia_de_sessao(tabelas):
-    desenvolvimento, prova, posterior = canonico.separar(tabelas)
-    assert all(t.empty for t in posterior.values())
-    limite = pd.Timestamp(contratos.LACRE_INICIO)
-    assert list(prova["votacoes"]["id_votacao"]) == ["100-9"]
+def test_lacre_separa_por_dia_de_sessao(bruto_2028):
+    tabelas = canonico.construir(bruto_2028, incluir_prova=True, incluir_posterior=True)
+    lados = canonico.separar(tabelas)
+    assert [sorted(t["votacoes"]["id_votacao"]) for t in lados] == [["100-1", "100-2", "100-4", "100-5", "100-9"], ["200-7"], ["200-8"]]
     for nome in ("votacoes", "resultados", "votos", "orientacoes", "orientacao_por_partido", "registros_previos"):
-        assert (desenvolvimento[nome]["data"] < limite).all() and (prova[nome]["data"] >= limite).all()
-        assert len(desenvolvimento[nome]) + len(prova[nome]) == len(tabelas[nome])
+        assert [set(t[nome]["data"].dt.year) for t in lados[1:]] == [{2027}, {2028}] and (lados[0][nome]["data"] < pd.Timestamp("2027-01-01")).all()
+        assert sum(len(t[nome]) for t in lados) == len(tabelas[nome])
 
 
 def test_referencia_de_bancadas_e_coerente():

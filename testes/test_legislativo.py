@@ -11,8 +11,8 @@ from lab import contratos, fontes, legislativo
 
 T = pd.Timestamp
 API = "https://dadosabertos.camara.leg.br/api/v2"
-CAPTURA = "2026-12-28"
-FIM_DA_CAPTURA = T("2026-12-28 23:59:59")
+CAPTURA = "2027-06-30"
+FIM_DA_CAPTURA = T("2027-06-30 23:59:59")
 
 
 def _csv(caminho: Path, linhas: list[dict]) -> None:
@@ -47,6 +47,7 @@ def _membro(orgao, sigla, deputado, inicio, fim=None, cargo="Titular"):
 def bruto(tmp_path: Path) -> Path:
     pasta = tmp_path / CAPTURA
     pasta.mkdir()
+    fontes.definir_captura(CAPTURA)
     # Vizinhas regulares, uma por dia antes e depois das proposições de interesse, para dar escala à ordem dos ids.
     regular = lambda id_, dia: _prop(id_, f"{dia:%Y-%m-%d}T10:00:00", tipo="REQ", ementa="Requer audiência.")
     vizinhas = [regular(3960 + i, T("2023-01-01") + pd.Timedelta(days=i)) for i in range(40)] + [regular(5000 + i, T("2023-03-01") + pd.Timedelta(days=i)) for i in range(60)]
@@ -63,29 +64,29 @@ def bruto(tmp_path: Path) -> Path:
         _prop(4004, "2023-02-13T10:00:00", tipo="REQ", descricao="Requerimento de Inclusão ou Retirada de Assinatura em Proposição de Iniciativa Individual", ementa="Requer.", principal=4003, status="2023-06-20T18:00:00"),
         _prop(5060, "2022-11-07T18:00:00"),  # cadastrada meses depois da data que declara
     ])
-    _csv(pasta / "proposicoes-2025.csv", [_prop(9000, "2025-03-01T10:00:00", ano="2025")])
+    _csv(pasta / "proposicoes-2027.csv", [_prop(9000, "2027-03-01T10:00:00", ano="2027")])
     _csv(pasta / "proposicoesAutores-2010.csv", [_autor(100, 1, None, None, "Órgão do Poder Executivo")])
     _csv(pasta / "proposicoesAutores-2023.csv", [
         _autor(4000, 1, 1), _autor(4000, 2, 2, "PATRI", proponente="0"), _autor(4000, 3, 3),
         _autor(4003, 1, 1), _autor(4003, 2, 2), _autor(4002, 1, 3), _autor(7777, 1, 1),
     ])
-    _csv(pasta / "proposicoesAutores-2025.csv", [_autor(9000, 1, 1)])
+    _csv(pasta / "proposicoesAutores-2027.csv", [_autor(9000, 1, 1)])
     _csv(pasta / "proposicoesTemas-2010.csv", [_tema(100, 40)])
     _csv(pasta / "proposicoesTemas-2023.csv", [_tema(4000, 40), _tema(4000, 40, "1"), _tema(4000, 56)])
-    _csv(pasta / "proposicoesTemas-2025.csv", [_tema(9000, 40)])
+    _csv(pasta / "proposicoesTemas-2027.csv", [_tema(9000, 40)])
     _csv(pasta / "votacoesObjetos-2023.csv", [{"idVotacao": "4000-1", "proposicao_id": "100"}, {"idVotacao": "4000-1", "proposicao_id": "4000"}, {"idVotacao": "999-1", "proposicao_id": "101"}])
-    _csv(pasta / "votacoesObjetos-2025.csv", [{"idVotacao": "9000-1", "proposicao_id": "9000"}])
-    _csv(pasta / "orgaos.csv", [_orgao(1, "CCJC", "2011-03-02T00:00:00", "2026-02-10T00:00:00"), _orgao(2, "MESA"), _orgao(3, "MPV1"), _orgao(4, "NOVA", "2025-05-05T00:00:00")])
+    _csv(pasta / "votacoesObjetos-2027.csv", [{"idVotacao": "9000-1", "proposicao_id": "9000"}])
+    _csv(pasta / "orgaos.csv", [_orgao(1, "CCJC", "2011-03-02T00:00:00", "2026-02-10T00:00:00"), _orgao(2, "MESA"), _orgao(3, "MPV1"), _orgao(4, "NOVA", "2027-05-05T00:00:00")])
     _csv(pasta / "orgaosDeputados-L56.csv", [_membro(2, "MESA", 1, "2021-02-03", "2023-01-31", "Presidente")])
     _csv(pasta / "orgaosDeputados-L57.csv", [
-        _membro(1, "CCJC", 1, "2023-03-10", "2024-02-04"), _membro(1, "CCJC", 1, "2024-03-05"), _membro(1, "CCJC", 2, "2023-03-10", "2025-04-01"),
+        _membro(1, "CCJC", 1, "2023-03-10", "2024-02-04"), _membro(1, "CCJC", 1, "2024-03-05"), _membro(1, "CCJC", 2, "2023-03-10", "2027-04-01"),
         _membro(5, "GT", 2, "2023-08-23"), _membro(5, "GT", 2, "2023-08-23", "2024-11-19"),  # a mesma entrada, repetida
         _membro(5, "GT", 3, "2023-09-01", "2019-05-16"),  # fim anterior ao início
     ])
     frente = lambda id_, criada, leg, historico: {"id": str(id_), "titulo": f"Frente {id_}", "dataCriacao": criada, "idLegislatura": str(leg), "situacao": historico, "coordenador_id": "1"}
     _csv(pasta / "frentes.csv", [
         frente(10, "2023-03-28", 57, "24/02/2023 - Recebidos REQ 255/2023 e adesões.\r\n5/8/2024 - Confirmada adesão do Dep. Publique-se."),
-        frente(11, "2023-05-02", 57, "20/04/2023 - Recebidos REQ e adesões."), frente(12, "2015-05-02", 55, ""), frente(13, "2025-05-02", 57, ""),
+        frente(11, "2023-05-02", 57, "20/04/2023 - Recebidos REQ e adesões."), frente(12, "2015-05-02", 55, ""), frente(13, "2027-05-02", 57, ""),
     ])
     integrante = lambda f, d, t="Membro": {"id": str(f), "deputado_.id": d and str(d), "deputado_.titulo": t}
     _csv(pasta / "frentesDeputados.csv", [integrante(10, 1), integrante(10, 1, "Coordenador"), integrante(10, None, "Coordenador"), integrante(11, 1), integrante(11, 3), integrante(12, 1), integrante(13, 1)])
@@ -99,7 +100,7 @@ def bruto(tmp_path: Path) -> Path:
 def _base(prova: bool = False) -> dict[str, pd.DataFrame]:
     ids, props, fins = ["4000-1"], [4000], [T("2023-09-01 18:00:00")]
     if prova:
-        ids, props, fins = [*ids, "9000-1"], [*props, 9000], [*fins, T("2025-09-01 18:00:00")]
+        ids, props, fins = [*ids, "9000-1"], [*props, 9000], [*fins, T("2027-09-01 18:00:00")]
     return {
         "votacoes": pd.DataFrame({"id_votacao": ids, "id_proposicao": pd.array(props, dtype="Int64")}),
         "resultados": pd.DataFrame({"id_votacao": ids, "publico_em": pd.Series(fins, dtype="datetime64[s]")}),
@@ -147,7 +148,7 @@ def test_arquivos_tem_nome_e_url_unicos():
     assert len(nomes) == len(set(nomes)) and all(u.endswith("/" + n) for n, u in legislativo.arquivos())
 
 
-def test_sem_a_prova_nada_de_2025_em_diante(bruto, tabelas):
+def test_sem_a_prova_nada_de_2027_em_diante(bruto, tabelas):
     limite = T(contratos.LACRE_INICIO)
     for contrato in legislativo.TABELAS:
         assert (tabelas[contrato.nome][contrato.lado_do_lacre] < limite).all(), contrato.nome
@@ -156,8 +157,8 @@ def test_sem_a_prova_nada_de_2025_em_diante(bruto, tabelas):
     assert 9000 in set(tudo["proposicoes"]["id_proposicao"]) and 9000 not in set(tabelas["proposicoes"]["id_proposicao"])
 
 
-def test_sem_a_prova_os_arquivos_anuais_de_2025_nem_sao_abertos(bruto):
-    for arquivo in bruto.glob("*-2025.csv"):
+def test_sem_a_prova_os_arquivos_anuais_de_2027_nem_sao_abertos(bruto):
+    for arquivo in bruto.glob("*-2027.csv"):
         arquivo.write_text("lixo")
     legislativo.construir(bruto, _base())
 
@@ -278,7 +279,7 @@ def test_membro_repetido_ou_com_datas_invertidas(tabelas):
 def test_frente_data_publica(tabelas):
     f = tabelas["frentes"].set_index("id_frente")
     assert f.loc[10, "publico_em"] == T("2023-03-28 23:59:59")
-    assert set(f.index) == {10, 11}  # legislatura 55 fora do recorte; 2025 é prova
+    assert set(f.index) == {10, 11}  # legislatura 55 fora do recorte; 2027 é prova
 
 
 def test_membro_de_frente_data_publica(tabelas):

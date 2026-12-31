@@ -1252,7 +1252,9 @@ TABELAS_QUE_ENTRAM = ("votacoes", "resultados", "registros_previos")
 
 def base_de_desenvolvimento(pasta_canonica: Path) -> dict[str, pd.DataFrame]:
     """Lê do período de desenvolvimento só as três tabelas canônicas que este módulo usa."""
-    return {nome: pd.read_parquet(Path(pasta_canonica) / "desenvolvimento" / f"{nome}.parquet") for nome in TABELAS_QUE_ENTRAM}
+    from . import lacre  # importação tardia: `lacre` usa `canonico`, que usa este módulo
+
+    return lacre.exigir_desenvolvimento({nome: pd.read_parquet(Path(pasta_canonica) / "desenvolvimento" / f"{nome}.parquet") for nome in TABELAS_QUE_ENTRAM})
 
 
 def _principal(argumentos: list[str]) -> int:

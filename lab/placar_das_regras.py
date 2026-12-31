@@ -13,17 +13,21 @@ from typing import Sequence
 
 import pandas as pd
 
-from . import medidas, regras, rodada
+from . import lacre, medidas, regras, rodada
 from .previsao import ARQUIVO_DAS_MEDIDAS, PASTA_DAS_PREVISOES, REGRAS_POR_HORIZONTE, RODADAS, Rodada
 from .tempo import HORIZONTES, Base
 
 
 def tabelas_de_desenvolvimento(captura: str, raiz: Path | str = "dados/canonico") -> dict[str, pd.DataFrame]:
+    """As tabelas gravadas por `make base`. É por aqui que regra, variável, modelo e ensaio as recebem.
+
+    Recusa se houver linha de fora do desenvolvimento (`lacre.exigir_desenvolvimento`).
+    """
     pasta = Path(raiz) / captura / "desenvolvimento"
     arquivos = sorted(pasta.glob("*.parquet"))
     if not arquivos:
         raise FileNotFoundError(f"sem tabelas em {pasta}: rode `make base` antes")
-    return {arquivo.stem: pd.read_parquet(arquivo) for arquivo in arquivos}
+    return lacre.exigir_desenvolvimento({arquivo.stem: pd.read_parquet(arquivo) for arquivo in arquivos})
 
 
 def _log_loss(previsoes: pd.DataFrame) -> float:

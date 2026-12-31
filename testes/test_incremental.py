@@ -236,9 +236,9 @@ def test_captura_inteira_registra_retificacao_e_pode_ser_repetida(camara, monkey
     camara.fonte.conteudo[votos] = camara.fonte.conteudo[votos].replace("PSDB", "PSB")
     segunda = camara(camara.dia)
     assert segunda["mudancas_por_tabela"]["votos"] == {"nova": 0, "alterada": 1, "removida": 0}
-    # a mudança é em votação de 2025: o livro registra, o conteúdo não vai para o disco
-    assert segunda["linhas_guardadas"] == {"desenvolvimento": 0, "posterior": 0} and segunda["so_impressao_digital"] == ["prova"]
-    assert not (camara.pasta / "registro/conteudo").exists()
+    # a mudança é em votação de 2025, que é desenvolvimento: o livro registra e o conteúdo é guardado
+    assert segunda["linhas_guardadas"] == {"desenvolvimento": 3, "prova": 0, "posterior": 0} and segunda["so_impressao_digital"] == []
+    assert [str(c.relative_to(camara.pasta / "registro/conteudo")) for c in (camara.pasta / "registro/conteudo").rglob("*.parquet")] == ["2026-12-29/2025-2026/votos.parquet"]
 
     camara.fonte.gets.clear()
     assert camara(camara.dia)["ja_registrada"] and camara.fonte.gets == []

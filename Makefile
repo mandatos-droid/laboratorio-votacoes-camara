@@ -34,10 +34,9 @@ regras: ambiente
 ciclo: ambiente
 	OMP_WAIT_POLICY=PASSIVE $(PY) -W ignore -m lab ciclo 1
 
-# ABRE A PROVA LACRADA, uma única vez (protocolo, seções 5 e 8). Recusa sem
-# docs/abertura-da-prova.md, e também se os arquivos brutos diferirem do manifesto ou as bibliotecas,
-# de requirements.txt. Antes de ler o período lacrado, faz um commit com relatorios/prova-aberta.json:
-# é preciso poder fazer commit. Para ensaiar sem abrir nada: .venv/bin/python -m lab prova --ensaio
+# A primeira prova já foi aberta (30/12/2026): o programa recusa, e a segunda ainda não tem o seu
+# (docs/protocolo-2.md, seção 6). Sem abrir nada: .venv/bin/python -m lab prova --ensaio, o percurso na
+# rodada 2; ou --conferir, que refaz a primeira prova como rodada 3 e a compara com relatorios/prova.json.
 prova: ambiente
 	OMP_WAIT_POLICY=PASSIVE $(PY) -W ignore -m lab prova
 

@@ -30,13 +30,14 @@ flowchart LR
   style F fill:#cce3fd,stroke:#257de0
 ```
 
-Todas as etapas estão concluídas. O período 2025–2026 não serve mais como prova: o que vier depois será medido nas votações de 2027 em diante, lacradas desde já.
+O primeiro experimento está concluído. O período 2025–2026 não serve mais como prova e passou a desenvolvimento. O que vier depois segue o [protocolo do laboratório](docs/protocolo-2.md) e será medido nas votações de 2027 em diante, lacradas desde já.
 
 | Documento                                        | Conteúdo                                                              |
 | ------------------------------------------------ | --------------------------------------------------------------------- |
 | [Relatório do experimento](docs/relatorio.md)    | Veredito por horizonte, o que o resultado não sustenta e como a prova foi aberta |
 | [Registro de abertura](docs/abertura-da-prova.md) | O que foi declarado antes de abrir a prova                           |
 | [Protocolo](docs/protocolo.md)                   | O que é previsto, horizontes, períodos, medidas e critério de sucesso |
+| [Protocolo do laboratório](docs/protocolo-2.md)  | A fase seguinte: três rodadas de desenvolvimento, hipóteses registradas e segunda prova |
 | [Relatório da base](docs/base.md)                | Tamanho, reconciliação com a fonte, horários, cobertura               |
 | [Dicionário de dados](docs/dicionario-de-dados.md) | Cada tabela e coluna, de onde vem e quando se torna pública         |
 | [Regras](docs/regras.md)                         | Como o projeto trabalha                                               |
@@ -57,18 +58,22 @@ A Câmara regenera os arquivos todos os dias. Os números valem para a captura d
 make relatorio
 ```
 
-Gera de novo o relatório do experimento e os gráficos, só a partir dos arquivos de `relatorios/`. A prova não roda de novo: o programa recusa.
+Gera de novo o relatório do experimento e os gráficos, só a partir dos arquivos de `relatorios/`. A prova não roda de novo: o programa recusa. Para refazer a conta dela sobre a base e comparar cada valor com o publicado (cerca de 45 minutos):
+
+```bash
+.venv/bin/python -m lab prova --conferir
+```
 
 ## O que a base mostrou
 
-3.168 votações nominais do Plenário de 2019 a 2026: 2.562 para desenvolvimento (2019–2024) e 606 na prova lacrada (2025–2026). A base junta duas publicações oficiais da Câmara: os arquivos de Dados Abertos e as páginas de votação do portal, que corrigem votos, orientações e horários onde os arquivos falham.
+3.168 votações nominais do Plenário de 2019 a 2026, todas hoje de desenvolvimento. No primeiro experimento, 2.562 eram de desenvolvimento (2019–2024) e 606 da prova lacrada (2025–2026). A base junta duas publicações oficiais da Câmara: os arquivos de Dados Abertos e as páginas de votação do portal, que corrigem votos, orientações e horários onde os arquivos falham.
 
 | Pergunta                                          | Resposta                                                                                 |
 | ------------------------------------------------- | ---------------------------------------------------------------------------------------- |
-| Os votos individuais batem com o placar oficial?  | Sim. Diferem em 0,70% das votações no desenvolvimento e 0,82% na prova, contando as votações válidas que faltam na base. O limite do protocolo é 3% (o original era 1%) |
+| Os votos individuais batem com o placar oficial?  | Sim. Diferem em 0,72% das votações, contando as votações válidas que faltam na base. O limite do protocolo é 3% (o original era 1%) |
 | Dá para saber o que está sendo votado?            | Em parte. Na abertura a regra identifica o objeto em 97% das votações e acerta a família em 94% das que identifica. Na véspera, identifica 5% |
-| Dá para saber quem estava em exercício?           | Sim. De 511 a 513 deputados por votação; 99,998% dos votos vêm de quem a reconstrução prevê |
-| Dá para ordenar as votações dentro do dia?        | Sim. Cada voto tem horário. 83% das votações não são a primeira do dia                   |
+| Dá para saber quem estava em exercício?           | Sim. De 510 a 513 deputados por votação; 99,996% dos votos vêm de quem a reconstrução prevê |
+| Dá para ordenar as votações dentro do dia?        | Sim. Cada voto tem horário. 82% das votações não são a primeira do dia                   |
 | Dá para saber a hora da orientação das bancadas?  | Não. A fonte não informa                                                                 |
 | Dá para ler o tipo da votação na descrição oficial? | Não com segurança. A redação muda conforme o resultado                                 |
 
@@ -90,7 +95,7 @@ Em 2023–2024, a orientação de federação foi seguida em 98% dos votos; a do
 
 ![O que acontece com as 513 cadeiras em uma votação nominal](docs/base-composicao-dos-votos.png)
 
-Os dois últimos gráficos olham para o sentido do voto e por isso cobrem só 2019–2024.
+Os dois últimos gráficos olham para o sentido do voto e por isso cobrem só o desenvolvimento, até 2026.
 
 ## Fonte
 

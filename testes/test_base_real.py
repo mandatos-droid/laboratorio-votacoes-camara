@@ -28,6 +28,93 @@ def test_desenvolvimento_nao_contem_nada_do_periodo_lacrado(real):
         assert (real[contrato.nome][contrato.lado_do_lacre] < limite).all(), contrato.nome
 
 
+def test_o_desenvolvimento_vai_ate_2026(real):
+    assert set(real["votacoes"]["ano"]) == set(range(2019, 2027))
+
+
+def test_carregador_recusa_linha_de_fora_do_desenvolvimento_em_qualquer_tabela(tabelas):
+    assert lacre.exigir_desenvolvimento(tabelas) is tabelas
+    for contrato in contratos.TABELAS:
+        suja = tabelas[contrato.nome].copy()
+        suja.loc[suja.index[-1], contrato.lado_do_lacre] = pd.Timestamp("2027-01-01")
+        with pytest.raises(lacre.ProvaLacrada, match=rf"fora do desenvolvimento.* em: {contrato.nome}$"):
+            lacre.exigir_desenvolvimento({**tabelas, contrato.nome: suja})
+
+
+@pytest.mark.parametrize("carregar", ["regras, modelos e variáveis", "contrato inteiro", "objetos"])
+def test_todo_carregador_do_desenvolvimento_tem_a_trava(tabelas, tmp_path, carregar):
+    from lab import canonico, objetos, placar_das_regras
+
+    pasta = tmp_path / "c"
+    ler = {
+        "regras, modelos e variáveis": lambda: placar_das_regras.tabelas_de_desenvolvimento("c", tmp_path),
+        "contrato inteiro": lambda: lacre.carregar_desenvolvimento(pasta),
+        "objetos": lambda: objetos.base_de_desenvolvimento(pasta),
+    }[carregar]
+    canonico.gravar(tabelas, pasta / "desenvolvimento")
+    assert "100-9" in set(ler()["votacoes"]["id_votacao"])
+    v = tabelas["votacoes"]
+    v.loc[v["id_votacao"] == "100-9", "data"] = pd.Timestamp("2027-01-04")
+    canonico.gravar(tabelas, pasta / "desenvolvimento")
+    with pytest.raises(lacre.ProvaLacrada, match="fora do desenvolvimento.* em: votacoes"):
+        ler()
+
+
+def test_os_arquivos_do_primeiro_experimento_estao_congelados():
+    """O relatório do experimento sai destes arquivos: os que os comandos regravam ficam em `experimento-1/`."""
+    import hashlib
+
+    esperado = {
+        "experimento-1/base.json": "da494dfcc757ad113c466eabbe689de05da506ad2d0347f8d76b1487c9d62903",
+        "experimento-1/regras.json": "afe79aba1bda06320234ad80371fa62f346f05dd90013ead3aae83898a9cf28a",
+        "experimento-1/prova-ensaio.json": "d98879938ca75ca2ddad82c0cd65b933f407993481e9bb3336628b807d896b1b",
+        "ciclo-1.json": "d0efc0adf819ce2bf1b1f1c270dd18a4db55693aa56a8f602323e8b06c855548",
+        "prova.json": "9c0471fc9f2a0f8fed3139762291f71e54483b7f3b1449293473b7599104d88b",
+        "prova-aberta.json": "2a5b5a267808cd24ab68637671bffac931b42c7105594da2f2db020c9ac5ed64",
+    }
+    assert {a: hashlib.sha256((Path("relatorios") / a).read_bytes()).hexdigest() for a in esperado} == esperado
+
+
+def test_as_rodadas_das_regras_sao_as_publicadas():
+    """Trocar o papel dos períodos não muda número: rodadas 1 e 2 do primeiro experimento, e a 3 igual à primeira prova.
+
+    `regras.json` do primeiro experimento é de antes da medida descritiva de ordenação da
+    divergência (D-077). É a única coisa a mais que a execução de hoje traz, e na rodada 2 ela
+    é conferida contra o ensaio, que já a tinha.
+    """
+    from lab.prova import _folhas
+
+    ler = lambda arquivo: json.loads((Path("relatorios") / arquivo).read_text(encoding="utf-8"))
+    agora, antes, prova = ler("regras.json"), ler("experimento-1/regras.json"), ler("prova.json")
+    if "rodada-3" not in agora["rodadas"]:
+        pytest.skip("rode `make regras` antes")
+    assert set(agora["rodadas"]) == {"rodada-1", "rodada-2", "rodada-3"} and agora["captura"] == antes["captura"] == prova["captura"]
+    publicados = dict(_folhas(antes["rodadas"]))
+    medidos = dict(_folhas({r: agora["rodadas"][r] for r in ("rodada-1", "rodada-2")}))
+    assert len(publicados) > 20000 and [c for c in publicados if medidos.get(c) != publicados[c]] == []
+    a_mais = set(medidos) - set(publicados)
+    assert {c.split("/")[1] for c in a_mais} <= {"H3"} and all("/divergencia/ordenacao/" in c for c in a_mais)
+    ensaio = ler("experimento-1/prova-ensaio.json")
+    for horizonte in tempo.HORIZONTES:
+        assert agora["rodadas"]["rodada-2"][horizonte]["regras"] == ensaio["horizontes"][horizonte]["regras"], horizonte
+    assert set(agora["rodadas"]["rodada-3"]) == set(prova["horizontes"]) == set(tempo.HORIZONTES)
+    for horizonte, medido in agora["rodadas"]["rodada-3"].items():
+        publicado = prova["horizontes"][horizonte]
+        assert medido["regras"] == publicado["regras"] and medido["melhor_regra"] == publicado["referencia"]["metodo"], horizonte
+        assert all(medido[campo] == publicado[campo] for campo in ("treino", "teste", "votacoes_de_teste")), horizonte
+
+
+def test_o_livro_de_capturas_reconhece_a_base_com_os_lados_novos(real):
+    """A primeira captura foi escrita com 2025–2026 como prova. Só pode diferir o que a construção muda por ler esses anos (D-083)."""
+    from lab import registro
+
+    livro = registro.estado(registro.ler_livro(Path("registro")), "2026-12-28")
+    assert livro["unidade"].str.endswith("@prova").sum() > 1000
+    mudancas = registro._mudancas(livro, registro._impressoes_no_livro(real))
+    assert mudancas.groupby("tabela").size().to_dict() == {"autores_de_proposicao": 38, "proposicoes": 4}
+    assert not mudancas["unidade"].str.contains("@").any() and "nova" not in set(mudancas["situacao"])
+
+
 def test_a_prova_nao_fica_em_disco():
     pasta = pasta_real()
     if pasta is None:
@@ -191,10 +278,9 @@ def test_mescla_que_altera_o_registro_e_recusada(tmp_path):
         lacre.commit_congelado(tmp_path)
 
 
-def test_abrir_prova_exige_a_marca_em_commit(tmp_path, monkeypatch):
+def test_a_leitura_exige_a_marca_em_commit(tmp_path):
     git, congelado = _dois_ramos(tmp_path)
     git("checkout", "-q", "antigo")
-    monkeypatch.setattr(lacre.canonico, "construir", lambda *_, **__: "tabelas")
     marca = tmp_path / lacre.MARCA_DE_ABERTURA
     marca.parent.mkdir()
     for commit, em_commit in ((congelado, False), ("0" * 40, True)):  # só no disco; de outro método
@@ -203,7 +289,7 @@ def test_abrir_prova_exige_a_marca_em_commit(tmp_path, monkeypatch):
             git("add", "-A")
             git("commit", "-q", "-m", "marca")
         with pytest.raises(lacre.ProvaLacrada, match="não está anotada em commit"):
-            lacre.abrir_prova(tmp_path / "bruto", tmp_path)
+            lacre.conferir_marca(tmp_path)
     marca.write_text(json.dumps({"commit_congelado": congelado}), encoding="utf-8")
     git("commit", "-q", "-am", "marca certa")
-    assert lacre.abrir_prova(tmp_path / "bruto", tmp_path) == "tabelas"
+    lacre.conferir_marca(tmp_path)  # agora aceita

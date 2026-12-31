@@ -365,18 +365,20 @@ COM, SEM, NAO = medidas.VENCE_COM_RELEVANCIA, medidas.VENCE_SEM_RELEVANCIA, medi
 @pytest.mark.parametrize(
     "vereditos, ganho",
     [
-        # o mesmo candidato vence nas duas rodadas de um horizonte, com ou sem relevância
-        ({(1, "H1"): (NAO, NAO), (2, "H1"): (NAO, NAO), (1, "H3"): (NAO, COM), (2, "H3"): (NAO, SEM)}, True),
-        ({(1, "H1"): (SEM, NAO), (2, "H1"): (SEM, NAO)}, True),
+        # o mesmo candidato vence nas três rodadas de um horizonte, com ou sem relevância
+        ({(1, "H1"): (NAO, NAO), (2, "H1"): (NAO, NAO), (3, "H1"): (NAO, NAO), (1, "H3"): (NAO, COM), (2, "H3"): (NAO, SEM), (3, "H3"): (NAO, SEM)}, True),
+        ({(1, "H1"): (SEM, NAO), (2, "H1"): (SEM, NAO), (3, "H1"): (COM, NAO)}, True),
         # vence em uma rodada só
-        ({(1, "H1"): (COM, COM), (2, "H1"): (NAO, NAO)}, False),
-        # vence nas duas, mas em horizontes diferentes
-        ({(1, "H1"): (COM, NAO), (2, "H1"): (NAO, NAO), (1, "H2"): (NAO, NAO), (2, "H2"): (COM, NAO)}, False),
+        ({(1, "H1"): (COM, COM), (2, "H1"): (NAO, NAO), (3, "H1"): (NAO, NAO)}, False),
+        # vence nas duas primeiras e não na terceira: era ganho no ciclo 1 e não é mais (protocolo 2.0, seção 3)
+        ({(1, "H1"): (COM, COM), (2, "H1"): (COM, COM), (3, "H1"): (NAO, NAO)}, False),
+        # vence nas três, mas em horizontes diferentes
+        ({(1, "H1"): (COM, NAO), (2, "H1"): (NAO, NAO), (3, "H1"): (COM, NAO), (1, "H2"): (NAO, NAO), (2, "H2"): (COM, NAO), (3, "H2"): (COM, NAO)}, False),
         # um candidato vence em cada rodada
-        ({(1, "H1"): (COM, NAO), (2, "H1"): (NAO, COM)}, False),
+        ({(1, "H1"): (COM, NAO), (2, "H1"): (NAO, COM), (3, "H1"): (COM, COM)}, False),
         # falta uma rodada
-        ({(1, "H1"): (COM, COM)}, False),
-        ({(1, "H1"): (NAO, NAO), (2, "H1"): (NAO, NAO)}, False),
+        ({(1, "H1"): (COM, COM), (2, "H1"): (COM, COM)}, False),
+        ({(1, "H1"): (NAO, NAO), (2, "H1"): (NAO, NAO), (3, "H1"): (NAO, NAO)}, False),
     ],
 )
 def test_ganho_do_ciclo(vereditos, ganho):
@@ -387,11 +389,11 @@ def test_ganho_do_ciclo(vereditos, ganho):
 
 
 def test_quadro_do_ganho_diz_quem_venceu():
-    quadro = ciclo.ganho_do_ciclo(rodadas_com({(1, "H3"): (NAO, COM), (2, "H3"): (COM, SEM)}))
+    quadro = ciclo.ganho_do_ciclo(rodadas_com({(1, "H3"): (NAO, COM), (2, "H3"): (COM, SEM), (3, "H3"): (COM, COM)}))
     assert quadro["por_horizonte"]["H3"] == {
         "ganho": True,
-        "vencem_nas_duas_rodadas": ["modelo-arvores"],
-        "vereditos": {"modelo-regras": {"rodada-1": NAO, "rodada-2": COM}, "modelo-arvores": {"rodada-1": COM, "rodada-2": SEM}},
+        "vencem_em_todas_as_rodadas": ["modelo-arvores"],
+        "vereditos": {"modelo-regras": {"rodada-1": NAO, "rodada-2": COM, "rodada-3": COM}, "modelo-arvores": {"rodada-1": COM, "rodada-2": SEM, "rodada-3": COM}},
     }
 
 

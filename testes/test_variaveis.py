@@ -8,7 +8,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from lab import contratos, regras, tempo, vazamento
+from lab import contratos, lacre, regras, tempo, vazamento
 from lab import variaveis as var
 from lab.contrato_dos_modelos import CHAVE, VARIAVEIS, VARIAVEIS_POR_HORIZONTE
 from test_regras import H, _autoria, _FimDosTempos, _posicao_no_dia, alinhar, com_passado, historico, muitas, orientar  # noqa: F401 (com_passado é fixture)
@@ -585,12 +585,13 @@ def test_cobertura(tabelas):
 
 
 def test_o_comando_recusa_votacao_do_periodo_lacrado(tabelas, tmp_path, monkeypatch):
+    tabelas["votacoes"].loc[tabelas["votacoes"]["id_votacao"] == "100-9", "data"] = pd.Timestamp("2027-01-01")
     pasta = tmp_path / "dados/canonico/c/desenvolvimento"
     pasta.mkdir(parents=True)
     for nome, t in tabelas.items():
         t.to_parquet(pasta / f"{nome}.parquet")
     monkeypatch.chdir(tmp_path)
-    with pytest.raises(ValueError, match="lacrado"):
+    with pytest.raises(lacre.ProvaLacrada, match="fora do desenvolvimento.*votacoes"):
         var.main("c")
 
 

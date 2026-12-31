@@ -14,7 +14,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from lab import canonico, contratos, objetos, tempo, vazamento
+from lab import canonico, contratos, fontes, objetos, tempo, vazamento
 
 from conftest import pasta_real
 
@@ -79,7 +79,7 @@ VOTACOES_2024 = [
     # fase aberta 40 minutos antes do primeiro voto
     _votacao("500-70", f"{OUTRO_DIA}T11:00:00", "Aprovado o Projeto de Lei nº 5, de 2024. Sim: 2; não: 1; total: 3.", abertura=(f"{OUTRO_DIA}T10:20:00", "Votação em turno único."), aprovacao="1"),
 ]
-VOTACAO_2025 = _votacao("500-90", "2025-02-11T10:00:00", "Rejeitada a Emenda de Plenário nº 7. Sim: 1; não: 2; total: 3.", abertura=("2025-02-11T09:58:00", DTQ_2))
+VOTACAO_2027 = _votacao("500-90", "2027-02-11T10:00:00", "Rejeitada a Emenda de Plenário nº 7. Sim: 1; não: 2; total: 3.", abertura=("2027-02-11T09:58:00", DTQ_2))
 
 ESPERADO = {  # id -> (classe prévia, método, classe auditada)
     "700-5": ("requerimento_de_urgencia", "proposicao_afetada", "requerimento_de_urgencia"),
@@ -100,11 +100,11 @@ def _escrever(pasta: Path, descricao_nos_objetos: str = "VENENO: Aprovado tudo."
     (pasta / "segunda-fonte.jsonl").write_text("", encoding="utf-8")  # segunda fonte sem nada a corrigir
     _csv(pasta / "votacoes-2024.csv", [linha for linha, _ in VOTACOES_2024])
     _csv(pasta / "votacoesVotos-2024.csv", [voto for _, votos in VOTACOES_2024 for voto in votos])
-    _csv(pasta / "votacoes-2025.csv", [VOTACAO_2025[0]])
-    _csv(pasta / "votacoesVotos-2025.csv", VOTACAO_2025[1])
+    _csv(pasta / "votacoes-2027.csv", [VOTACAO_2027[0]])
+    _csv(pasta / "votacoesVotos-2027.csv", VOTACAO_2027[1])
     afetada = lambda votacao, id_, sigla: {"idVotacao": votacao, "uriVotacao": "", "data": "", "descricao": "", "proposicao_id": str(id_), "proposicao_uri": "", "proposicao_titulo": "", "proposicao_ementa": "", "proposicao_codTipo": "", "proposicao_siglaTipo": sigla, "proposicao_numero": "5", "proposicao_ano": "2024"}
     _csv(pasta / "votacoesProposicoes-2024.csv", [afetada("700-5", 700, "REQ"), afetada("800-7", 600, "PL")] + [afetada(linha["id"], 500, "PL") for linha, _ in VOTACOES_2024 if linha["id"].startswith("500-")])
-    _csv(pasta / "votacoesProposicoes-2025.csv", [afetada("500-90", 500, "PL")])
+    _csv(pasta / "votacoesProposicoes-2027.csv", [afetada("500-90", 500, "PL")])
     do_pl_500 = [
         (501, "RPD", 1, "2024"), (502, "SSP", 1, "2024"), (507, "EMP", 7, "2024"), (508, "EMP", 8, "2024"), (512, "DTQ", 2, "2024"), (513, "DTQ", 3, "2024"),
         (520, "RDF", 1, "2024"),  # apresentada só com o dia
@@ -117,7 +117,7 @@ def _escrever(pasta: Path, descricao_nos_objetos: str = "VENENO: Aprovado tudo."
         if linha["id"].startswith("500-"):
             objetos_2024 += [_objeto(linha["id"], id_, sigla, numero, ano, descricao_nos_objetos) for id_, sigla, numero, ano in do_pl_500]
     _csv(pasta / "votacoesObjetos-2024.csv", objetos_2024)
-    _csv(pasta / "votacoesObjetos-2025.csv", [_objeto("500-90", 507, "EMP", 7), _objeto("500-90", 512, "DTQ", 2)])
+    _csv(pasta / "votacoesObjetos-2027.csv", [_objeto("500-90", 507, "EMP", 7), _objeto("500-90", 512, "DTQ", 2)])
     _csv(pasta / "proposicoes-2024.csv", [
         _proposicao(500, "PL", 5, "Projeto de Lei", "2024-02-01T10:00:00", situacao),
         _proposicao(600, "PL", 6, "Projeto de Lei", "2024-02-01T11:00:00", situacao),
@@ -132,7 +132,7 @@ def _escrever(pasta: Path, descricao_nos_objetos: str = "VENENO: Aprovado tudo."
         _proposicao(520, "RDF", 1, "Redação Final", f"{DIA}T00:00:00", situacao),
         _proposicao(599, "REQ", 999, "Requerimento", "2024-03-20T10:00:00", situacao),
     ])
-    _csv(pasta / "proposicoes-2025.csv", [_proposicao(900, "PL", 9, "Projeto de Lei", "2025-01-15T10:00:00", situacao)])
+    _csv(pasta / "proposicoes-2027.csv", [_proposicao(900, "PL", 9, "Projeto de Lei", "2027-01-15T10:00:00", situacao)])
     return pasta
 
 
@@ -353,6 +353,7 @@ def test_datas_dos_objetos_possiveis(novas, base):
 def test_por_padrao_o_periodo_lacrado_nem_e_lido(pasta, novas):
     for tabela in novas.values():
         assert (tabela["data"] < pd.Timestamp(contratos.LACRE_INICIO)).all()
+    fontes.definir_captura("2027-03-01")
     completas = objetos.construir(pasta, _base(pasta, incluir_prova=True), incluir_prova=True)
     assert "500-90" in set(completas["objeto_previo"]["id_votacao"])
     # e o que já existia não muda por causa do período a mais
@@ -491,6 +492,7 @@ def test_medida_que_olha_resultado_recusa_o_periodo_lacrado(pasta, base, novas):
     medidas = objetos.medidas(base, novas)
     assert medidas["geral"]["votacoes"] == len(ESPERADO)
     assert medidas["estrutura"]["identificadas_na_vespera"] == 1
+    fontes.definir_captura("2027-03-01")
     completa = _base(pasta, incluir_prova=True)
     completas = objetos.construir(pasta, completa, incluir_prova=True)
     with pytest.raises(ValueError):
@@ -654,7 +656,9 @@ def test_real_amostra_de_curadoria_e_a_que_o_codigo_gera(real_objetos):
     gravada = pd.read_csv(arquivo, dtype=str, keep_default_na=False)
     assert len(gravada) == 150 and list(gravada.columns) == list(objetos.COLUNAS_DA_AMOSTRA)
     assert gravada["id_votacao"].is_unique and set(gravada["ano"]) == {"2019", "2020", "2021", "2022", "2023", "2024"}
-    gerada = objetos.amostra_para_curadoria(base, novas)
+    # a amostra foi sorteada quando o desenvolvimento ia até 2024, e quem a confere não pode vê-la mudar
+    ate_2024 = lambda tabelas: {nome: t[t["data"] < pd.Timestamp(contratos.PRIMEIRA_PROVA[0])].reset_index(drop=True) for nome, t in tabelas.items()}
+    gerada = objetos.amostra_para_curadoria(ate_2024(base), ate_2024(novas))
     # as colunas do gabarito são de quem confere; o resto tem de bater com o código
     do_codigo = [c for c in objetos.COLUNAS_DA_AMOSTRA if c not in ("conferido_por", "objeto_correto", "observacao")]
     pd.testing.assert_frame_equal(gravada[do_codigo], gerada[do_codigo].astype(str).reset_index(drop=True))

@@ -4,6 +4,7 @@ from __future__ import annotations
 import pandas as pd
 import pytest
 
+from conftest import JANEIRO_DE_2028, arquivos_do_ano, virar
 from lab import canonico, exploracao
 
 
@@ -30,7 +31,7 @@ def pasta(bruto):
 
 def test_cada_votacao_em_um_espaco_uma_materia_e_uma_natureza(pasta):
     t = exploracao.classificar(pasta).set_index("id_votacao")
-    assert len(t) == 8 and t.index.is_unique
+    assert len(t) == 9 and t.index.is_unique
     assert t.loc["100-1", ["espaco", "tipo", "natureza", "desfecho"]].tolist() == ["Plenário", "PL", "nominal", "aprovada"]
     assert t.loc["100-2", "tipo"] == "PL"  # duas proposições: vale a do prefixo do id
     assert t.loc["200-1", ["espaco", "tipo", "natureza"]].tolist() == ["Comissões permanentes", "REQ", "nominal"]  # tipo pelo objeto
@@ -50,16 +51,19 @@ def test_agregado_soma_o_total_e_as_medias_saem_das_somas(pasta):
     assert a.loc[a["natureza"] != "nominal", "media_sim"].isna().all()
 
 
-def test_nao_abre_arquivo_de_2025_em_diante(pasta, monkeypatch):
+def test_nao_abre_arquivo_de_2027_em_diante(pasta, monkeypatch):
+    for ano in (2027, 2028):
+        arquivos_do_ano(pasta, ano)
+    pasta = virar(pasta, JANEIRO_DE_2028)
     abertos, original = [], canonico.ler_csv
     monkeypatch.setattr(canonico, "ler_csv", lambda caminho, *a, **k: abertos.append(caminho.name) or original(caminho, *a, **k))
     t = exploracao.classificar(pasta)
-    assert abertos and not [n for n in abertos if "2025" in n or "2026" in n]
-    assert t["ano"].max() == 2024
+    assert abertos and not [n for n in abertos if "2027" in n or "2028" in n]
+    assert t["ano"].max() == 2025
 
 
 def test_recusa_data_lacrada_dentro_de_arquivo_permitido(pasta):
-    _reescrever(pasta / "votacoes-2024.csv", lambda t: t.assign(data="2025-01-01"))
+    _reescrever(pasta / "votacoes-2024.csv", lambda t: t.assign(data="2027-01-01"))
     with pytest.raises(ValueError, match="lacrada"):
         exploracao.classificar(pasta)
 
@@ -68,10 +72,18 @@ def test_partidos_medem_sim_e_acordo_so_no_que_se_compara(bruto):
     base = canonico.construir(bruto)
     r = base["resultados"]
     p = exploracao.partidos_no_plenario(base["votacoes"], base["votos"], base["orientacao_por_partido"], r.loc[r["elegivel"], "id_votacao"])
-    assert set(p["ano"]) == {2024} and p["n_votacoes"].max() == 2  # 100-4 e 100-5 não são elegíveis
+    assert set(p["ano"]) == {2024, 2025} and p["n_votacoes"].max() == 2  # 100-4 e 100-5 não são elegíveis
     pt = p[p["partido"] == "PT"].iloc[0]
     assert (pt["n_votos"], pt["pct_sim"], pt["n_com_orientacao"]) == (2, 100.0, 2)
     pl = p[p["partido"] == "PL"].iloc[0]
     assert (pl["pct_sim"], pl["n_com_orientacao"], pl["pct_de_acordo"]) == (0.0, 1, 100.0)
     patriota = p[p["partido"] == "PATRIOTA"].iloc[0]  # só obstrução: sem base para percentual
     assert patriota["n_votos"] == 1 and pd.isna(patriota["pct_sim"]) and pd.isna(patriota["pct_de_acordo"])
+
+
+def test_partidos_recusam_voto_do_periodo_lacrado(bruto):
+    base = canonico.construir(bruto)
+    votos = base["votos"]
+    votos.loc[votos["id_votacao"] == "100-9", "data"] = pd.Timestamp("2027-01-04")
+    with pytest.raises(ValueError, match="lacrado"):
+        exploracao.partidos_no_plenario(base["votacoes"], votos, base["orientacao_por_partido"], base["resultados"]["id_votacao"])

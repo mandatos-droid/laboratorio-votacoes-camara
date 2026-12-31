@@ -6,8 +6,14 @@ from http.client import IncompleteRead
 import pandas as pd
 import pytest
 
-from lab import contratos
+from lab import contratos, fontes
 from lab import segunda_fonte as sf
+
+@pytest.fixture(autouse=True)
+def _captura_com_a_prova(_captura_padrao):
+    """Uma captura de janeiro de 2027, em que já há arquivo do período lacrado."""
+    fontes.definir_captura("2027-01-05")
+
 
 SESSAO = """
 <select id="dropDownReunioes" name="itemVotacao">
@@ -106,11 +112,11 @@ def test_portal_ignora_quem_nao_votou_e_a_orientacao_das_bancadas():
 
 
 def test_periodo_lacrado_e_descartado_por_todos_os_interpretadores():
-    assert sf.interpretar_painel(pagina_do_painel("01/01/2025")) is None
-    assert sf.interpretar_portal(pagina_do_portal("16/09/2025")) is None
-    xml = f"<proposicao><Votacoes>{votacao_xml('16/9/2025')}{votacao_xml('31/12/2024')}</Votacoes></proposicao>"
+    assert sf.interpretar_painel(pagina_do_painel("01/01/2027")) is None
+    assert sf.interpretar_portal(pagina_do_portal("16/01/2027")) is None
+    xml = f"<proposicao><Votacoes>{votacao_xml('16/1/2027')}{votacao_xml('31/12/2026')}</Votacoes></proposicao>"
     lidas = sf.interpretar_sitcamara(xml)
-    assert [l["inicio"] for l in lidas] == [pd.Timestamp("2024-12-31 20:13")]
+    assert [l["inicio"] for l in lidas] == [pd.Timestamp("2026-12-31 20:13")]
 
 
 def test_sitcamara_traz_id_e_descarta_ausente():
@@ -198,7 +204,7 @@ def base_pequena(tmp_path):
         linha_da_fonte("2020-05-05", 1, 103, "21:10", votos_de(9, 2)),
         linha_da_fonte("2020-05-05", 1, 104, "22:10", votos_de(8, 5, 3), [("PT", "Liberado")]),
         {**{k: v for k, v in linha_da_fonte("2020-05-05", 1, 105, "23:10", {}).items() if k in ("data", "evento", "item", "sistema", "titulo")}, "erro": "ValueError"},
-        linha_da_fonte("2025-03-03", 2, 201, "19:10", votos_de(7, 7)),
+        linha_da_fonte("2027-01-04", 2, 201, "19:10", votos_de(7, 7)),
     ]
     (tmp_path / sf.ARQUIVO).write_text("".join(json.dumps(l, ensure_ascii=False) + "\n" for l in fonte), encoding="utf-8")
     votacoes = pd.DataFrame(
@@ -209,7 +215,7 @@ def base_pequena(tmp_path):
             ("semobstrucao", "2020-05-05", "PLEN", "1", "2020-05-05T22:11:00", "Aprovado. Sim: 8; não: 5; total: 13."),
             ("repetida", "2020-05-05", "PLEN", "1", "2020-05-05T22:12:00", "Aprovado. Sim: 8; não: 5; total: 13."),
             ("comissao", "2020-05-05", "CCJC", "9", "2020-05-05T22:12:00", "Aprovado. Sim: 8; não: 5; total: 13."),
-            ("lacrada", "2025-03-03", "PLEN", "2", "2025-03-03T19:11:00", "Aprovado. Sim: 7; não: 7; total: 14."),
+            ("lacrada", "2027-01-04", "PLEN", "2", "2027-01-04T19:11:00", "Aprovado. Sim: 7; não: 7; total: 14."),
         ],
         columns=["id", "data", "siglaOrgao", "idEvento", "dataHoraRegistro", "descricao"],
     ).astype("string")
@@ -220,7 +226,7 @@ def base_pequena(tmp_path):
         + [("comissao", None, "Sim", str(d), n, "PT", "SP", str(l)) for d, n in DEPUTADOS.items() for l in (56, 57)],
         columns=["idVotacao", "dataHoraVoto", "voto", "deputado_id", "deputado_nome", "deputado_siglaPartido", "deputado_siglaUf", "deputado_idLegislatura"],
     ).astype("string")
-    for ano, linhas in ((2020, [("dona", "PT", "Sim"), ("trocada", "PT", "Sim")]), (2025, [])):
+    for ano, linhas in ((2020, [("dona", "PT", "Sim"), ("trocada", "PT", "Sim")]), (2027, [])):
         pd.DataFrame(linhas, columns=list(sf.COLUNAS_DE_ORIENTACOES)).to_csv(tmp_path / f"votacoesOrientacoes-{ano}.csv", sep=";", index=False)
     return tmp_path, votacoes, votos
 
@@ -258,13 +264,13 @@ def test_nao_troca_quando_a_segunda_fonte_nao_bate_com_o_texto(base_pequena):
     assert c.loc["trocada", "acao"] == "manter" and "não é certo" in c.loc["trocada", "motivo"]
 
 
-def test_sem_incluir_prova_nada_de_2025_e_lido_nem_devolvido(base_pequena):
+def test_sem_incluir_prova_nada_de_2027_e_lido_nem_devolvido(base_pequena):
     pasta, votacoes, votos = base_pequena
     arquivo = pasta / sf.ARQUIVO
     # a linha lacrada nem é interpretada: estragar o resto dela não muda nada
     antes = sf.construir(pasta, votacoes, votos)
     texto = arquivo.read_text(encoding="utf-8").splitlines()
-    arquivo.write_text("\n".join(l if "2025-03-03" not in l else '{"data": "2025-03-03" ESTRAGADA' for l in texto) + "\n", encoding="utf-8")
+    arquivo.write_text("\n".join(l if "2027-01-04" not in l else '{"data": "2027-01-04" ESTRAGADA' for l in texto) + "\n", encoding="utf-8")
     depois = sf.construir(pasta, votacoes, votos)
     for nome, tabela in antes.items():
         pd.testing.assert_frame_equal(tabela, depois[nome])
@@ -356,7 +362,7 @@ def test_contagem_das_sobras_separa_congresso_eleicao_e_quorum(com_sobras):
 
 def test_sobras_do_periodo_lacrado_nao_aparecem(base_pequena):
     pasta, votacoes, votos = base_pequena
-    sem_par = linha_da_fonte("2025-03-03", 2, 299, "23:10", votos_de(1, 1))
+    sem_par = linha_da_fonte("2027-01-04", 2, 299, "23:10", votos_de(1, 1))
     with open(pasta / sf.ARQUIVO, "a", encoding="utf-8") as f:
         f.write(json.dumps(sem_par, ensure_ascii=False) + "\n")
     assert "299" not in set(sf.construir(pasta, votacoes, votos)["so_na_segunda_fonte"]["item"])
@@ -397,14 +403,14 @@ def site_falso(monkeypatch):
     sessoes = {
         7: ("25/06/2019", '<option value="11">PL Nº 1/2019 - A (Nominal)</option><option value="9">Eleição - B (Nominal)</option>'),
         3: ("26/08/2020", '<option value="40">PL 2/20 - C (nominal)</option>'),
-        5: ("03/03/2025", '<option value="50">PL Nº 3/2025 - D (Nominal)</option>'),
+        5: ("04/01/2027", '<option value="50">PL Nº 3/2026 - D (Nominal)</option>'),
     }
     ruido = iter(range(1000))
 
     def baixar(url, destino):
         destino.parent.mkdir(parents=True, exist_ok=True)
         if "ideVotacao=" in url:
-            pagina = {"11": pagina_do_painel(), "9": PAINEL_SEM_VOTACAO, "50": pagina_do_painel("03/03/2025").replace("<td>Sim</td>", "<td>Novidade</td>", 1)}[url.split("=")[-1]]
+            pagina = {"11": pagina_do_painel(), "9": PAINEL_SEM_VOTACAO, "50": pagina_do_painel("04/01/2027").replace("<td>Sim</td>", "<td>Novidade</td>", 1)}[url.split("=")[-1]]
         elif "itemVotacao" in url:
             pagina = pagina_do_portal()
         else:
@@ -422,7 +428,7 @@ def site_falso(monkeypatch):
 def test_eventos_a_coletar_nao_depende_de_votacao_conhecida(tmp_path):
     plenario = "Plenário da Câmara dos Deputados"
     eventos = [(10, "Sessão Deliberativa", None), (11, "Sessão Preparatória - Eleição", None), (12, "Outro Evento", plenario), (13, "Reunião", "Anexo II"), (14, "Reunião", "Anexo II"), (15, None, None)]
-    for ano, desvio in ((2024, 0), (2025, 100)):
+    for ano, desvio in ((2024, 0), (2027, 100)):
         pd.DataFrame([(i + desvio, f"{ano}-03-03T09:00:00", tipo, local) for i, tipo, local in eventos], columns=["id", "dataHoraInicio", "descricaoTipo", "localCamara.nome"]).to_csv(tmp_path / f"eventos-{ano}.csv", sep=";", index=False)
         votacoes = [(f"{ano}-03-03", "PLEN", 14 + desvio), (f"{ano}-03-03", "CCJC", 13 + desvio), (f"{ano}-03-03", "PLEN", 0)]
         pd.DataFrame(votacoes, columns=["data", "siglaOrgao", "idEvento"]).to_csv(tmp_path / f"votacoes-{ano}.csv", sep=";", index=False)
@@ -442,7 +448,7 @@ def test_jsonl_e_deterministico_ordenado_e_nao_refeito(tmp_path, site_falso, mon
     dois = sf.coletar(tmp_path / "b", [5, 5, 3, 7])  # outra ordem, HTML com outro ruído
     assert um["sha256"] == dois["sha256"] and um["votacoes"] == 4 and um["bytes"] > 0
     linhas = [json.loads(l) for l in (tmp_path / "a" / sf.ARQUIVO).read_text(encoding="utf-8").splitlines()]
-    assert [(l["data"], l["item"]) for l in linhas] == [("2019-06-25", "9"), ("2019-06-25", "11"), ("2020-08-26", "40"), ("2025-03-03", "50")]
+    assert [(l["data"], l["item"]) for l in linhas] == [("2019-06-25", "9"), ("2019-06-25", "11"), ("2020-08-26", "40"), ("2027-01-04", "50")]
     monkeypatch.setattr(sf.coleta, "baixar", lambda *a: pytest.fail("não devia baixar"))
     assert sf.coletar(tmp_path / "a", [7]) == um
 

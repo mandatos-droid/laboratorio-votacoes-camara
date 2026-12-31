@@ -39,7 +39,7 @@ def _captura_padrao():
 
 @pytest.fixture()
 def bruto(tmp_path_factory) -> Path:
-    """Cinco votações nominais (duas no mesmo dia de 2024, duas com defeito no dia seguinte, uma em 2025), uma simbólica, uma de comissão e uma nominal sem voto individual."""
+    """Cinco votações nominais (duas no mesmo dia de 2024, duas com defeito no dia seguinte, uma em 2025), uma simbólica, uma de comissão e uma nominal sem voto individual. Tudo é desenvolvimento."""
     tmp_path = tmp_path_factory.mktemp("captura") / "2026-12-28"  # a pasta bruta leva a data da captura
     tmp_path.mkdir()
     _csv(tmp_path / "votacoes-2024.csv", [
@@ -117,8 +117,53 @@ def _legislativo_minimo(pasta: Path) -> None:
 
 @pytest.fixture()
 def tabelas(bruto: Path) -> dict[str, pd.DataFrame]:
-    """Todos os anos da base sintética, inclusive a votação de 2025."""
-    return canonico.construir(bruto, incluir_prova=True)
+    """O desenvolvimento da base sintética: 2024 e a votação de 2025."""
+    return canonico.construir(bruto)
+
+
+# --- os dois lados que vêm depois do desenvolvimento ---
+
+JANEIRO, FEVEREIRO, JANEIRO_DE_2028 = "2027-01-05", "2027-02-03", "2028-01-05"
+
+
+def arquivos_do_ano(pasta: Path, ano: int) -> None:
+    """Uma votação de 4 de janeiro de 2027 (prova) ou de 2028 (posterior) sobre a MPV de 2025, um pedido do mesmo dia e a sessão."""
+    import test_legislativo as tl
+
+    votacao, evento, pedido = {2027: ("200-7", "20", 400), 2028: ("200-8", "21", 500)}[ano]
+    dia = f"{ano}-01-04"
+    mpv = {"idVotacao": votacao, "proposicao_id": "200", "proposicao_siglaTipo": "MPV", "proposicao_numero": "1", "proposicao_ano": "2025"}
+    _csv(pasta / f"votacoes-{ano}.csv", [_votacao(votacao, dia, f"{dia}T10:30:00", evento=evento)])
+    _csv(pasta / f"votacoesVotos-{ano}.csv", [_voto(votacao, f"{dia}T10:0{m}:00", voto, d, partido) for m, voto, d, partido in ((0, "Sim", 1, "PT"), (5, "Sim", 2, "MDB"), (6, "Não", 3, "PL"))])
+    _csv(pasta / f"votacoesOrientacoes-{ano}.csv", [{"idVotacao": votacao, "siglaBancada": "PL", "orientacao": "Não"}])
+    _csv(pasta / f"votacoesProposicoes-{ano}.csv", [mpv])
+    _csv(pasta / f"votacoesObjetos-{ano}.csv", [{**mpv, "proposicao_titulo": "MPV 1/2025"}])
+    _csv(pasta / f"eventos-{ano}.csv", [{"id": evento, "dataHoraInicio": f"{dia}T09:55:00", "dataHoraFim": f"{dia}T13:00:00", "descricaoTipo": "Sessão Deliberativa"}])
+    _csv(pasta / f"eventosPresencaDeputados-{ano}.csv", [{"idEvento": evento, "idDeputado": "1"}])
+    tl._csv(pasta / f"proposicoes-{ano}.csv", [tl._prop(pedido, f"{dia}T09:00:00", tipo="REQ", ano=str(ano))])
+    tl._csv(pasta / f"proposicoesAutores-{ano}.csv", [tl._autor(pedido, 1, 1)])
+    tl._csv(pasta / f"proposicoesTemas-{ano}.csv", [tl._tema(pedido, 40)])
+
+
+def virar(pasta: Path, captura: str) -> Path:
+    """A mesma pasta bruta, como se fosse a da captura dada."""
+    fontes.definir_captura(captura)
+    return pasta.rename(pasta.parent / captura)
+
+
+@pytest.fixture()
+def bruto_2027(bruto: Path) -> Path:
+    """Captura de janeiro de 2027: o desenvolvimento e uma votação da prova."""
+    arquivos_do_ano(bruto, 2027)
+    return virar(bruto, JANEIRO)
+
+
+@pytest.fixture()
+def bruto_2028(bruto: Path) -> Path:
+    """Captura de janeiro de 2028: os três lados, com uma votação de 2027 e uma de 2028."""
+    arquivos_do_ano(bruto, 2027)
+    arquivos_do_ano(bruto, 2028)
+    return virar(bruto, JANEIRO_DE_2028)
 
 
 def pasta_real() -> Path | None:

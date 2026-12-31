@@ -2,8 +2,10 @@
 
     python -m lab.exploracao dados/bruto/2026-12-28 relatorios/exploracao
 
-Só lê 2019–2024. O período 2025–2026 é a prova lacrada: os arquivos desses anos
-não são abertos, porque a leitura passa por `canonico.ler_anual` sem pedir a prova.
+Só lê o desenvolvimento, até 31/12/2026. De 2027 em diante é prova lacrada: os
+arquivos desses anos não são abertos, porque a leitura passa por `canonico.ler_anual` sem pedir a prova.
+As tabelas de `relatorios/exploracao` são de antes da troca dos períodos (D-086) e
+cobrem 2019–2024.
 
 É descrição do passado, não entrada de previsão: usa o desfecho, o texto do
 resultado e a lista de objetos como está hoje. Nada daqui alimenta regra ou modelo.
@@ -90,10 +92,10 @@ def _votos_por_votacao(pasta: Path, votacoes: pd.DataFrame) -> pd.DataFrame:
 
 
 def classificar(pasta: Path) -> pd.DataFrame:
-    """Uma linha por votação de 2019–2024, com espaço, matéria, natureza, desfecho e votos."""
+    """Uma linha por votação do desenvolvimento, com espaço, matéria, natureza, desfecho e votos."""
     v = canonico.ler_anual(pasta, "votacoes")
     if (canonico.lado_de(v["data"]) != "desenvolvimento").any():
-        raise ValueError(f"há votação a partir de {contratos.LACRE_INICIO} nos arquivos de 2019–2024: a prova é lacrada")
+        raise ValueError(f"há votação a partir de {contratos.LACRE_INICIO} nos arquivos do desenvolvimento: a prova é lacrada")
     if v["id"].duplicated().any():
         raise ValueError("id de votação repetido na fonte")
     orgaos = canonico.ler_csv(Path(pasta) / "orgaos.csv")

@@ -3,7 +3,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from lab import previsao, regras, rodada, tempo
+from lab import contratos, previsao, regras, rodada, tempo
 from test_regras import alinhar, concordar, historico, muitas
 
 # Na base mínima, o treino é o dia 05/03/2024 (100-1 e 100-2) e o teste é 100-9, de 2025.
@@ -53,11 +53,17 @@ def test_contagem_do_treino_conferida_a_mao(tabelas):
 
 
 def test_datas_das_rodadas_sao_as_do_protocolo():
-    # protocolo, seção 5: mudar uma ponta muda todo número publicado
+    # protocolo 2.0, seção 2: mudar uma ponta muda todo número publicado
     assert [(r.numero, r.treino, r.teste) for r in previsao.RODADAS] == [
         (1, ("2019-01-01", "2020-12-31"), ("2021-01-01", "2022-12-31")),
         (2, ("2019-01-01", "2022-12-31"), ("2023-01-01", "2024-12-31")),
+        (3, ("2019-01-01", "2024-12-31"), ("2025-01-01", "2026-12-31")),
     ]
+
+
+def test_nenhuma_rodada_chega_ao_periodo_lacrado():
+    for r in previsao.RODADAS:
+        assert r.treino[0] <= r.treino[1] < r.teste[0] <= r.teste[1] < contratos.LACRE_INICIO, r.numero
 
 
 @pytest.mark.parametrize("horizonte, com_sinal", [("H1", False), ("H2", True)])

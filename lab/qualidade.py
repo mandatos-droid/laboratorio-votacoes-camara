@@ -170,9 +170,9 @@ def estrutural(tabelas: dict[str, pd.DataFrame], eventos_para_universo: pd.DataF
     dentro = 1 - u["fora_do_universo"].sum() / max(u["com_registro"].sum(), 1)
     esperado = u["em_exercicio"].between(*UNIVERSO_ESPERADO).mean() if len(u) else 0.0
     m["universo"] = {
-        "minimo": int(u["em_exercicio"].min()),
-        "mediana": float(u["em_exercicio"].median()),
-        "maximo": int(u["em_exercicio"].max()),
+        "minimo": int(u["em_exercicio"].min()) if len(u) else 0,
+        "mediana": float(u["em_exercicio"].median()) if len(u) else 0.0,
+        "maximo": int(u["em_exercicio"].max()) if len(u) else 0,
         "pct_votacoes_no_intervalo_esperado": round(100 * float(esperado), 3),
         "votos_fora_do_universo": int(u["fora_do_universo"].sum()),
         "pct_votos_dentro_do_universo": round(100 * float(dentro), 4),

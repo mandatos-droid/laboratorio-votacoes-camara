@@ -1,0 +1,111 @@
+{
+ "alteracoes_fora_do_commit": [
+  "lab/__main__.py",
+  "lab/canonico.py",
+  "lab/ciclo.py",
+  "lab/contratos.py",
+  "lab/exploracao.py",
+  "lab/lacre.py",
+  "lab/legislativo.py",
+  "lab/objetos.py",
+  "lab/placar_das_regras.py",
+  "lab/previsao.py",
+  "lab/prova.py",
+  "lab/qualidade.py",
+  "lab/registro.py",
+  "lab/relatorio.py",
+  "lab/relatorio_da_prova.py",
+  "lab/variaveis.py"
+ ],
+ "captura": "2026-12-28",
+ "commit": "2001b31c7e35ff3aebffcbb9e95605e99ec8efc0",
+ "execucao": {
+  "inicio": "2026-12-31T09:09:35-03:00",
+  "segundos": 3546.5
+ },
+ "iguais": true,
+ "ln2": {
+  "diferencas": [],
+  "iguais": true,
+  "valores_comparados": 1,
+  "valores_que_diferem": 0
+ },
+ "modo": "conferência",
+ "por_horizonte": {
+  "H1": {
+   "diferencas": [],
+   "iguais": true,
+   "valores_comparados": 3408,
+   "valores_que_diferem": 0
+  },
+  "H2": {
+   "diferencas": [],
+   "iguais": true,
+   "valores_comparados": 4095,
+   "valores_que_diferem": 0
+  },
+  "H3": {
+   "diferencas": [],
+   "iguais": true,
+   "valores_comparados": 6846,
+   "valores_que_diferem": 0
+  }
+ },
+ "previsoes": {
+  "H1": {
+   "modelo-regras.parquet": "5dbe1ec4f2546f7a9a7b712ba89b5dbbd4e6f9da2a4aeb450697f9b42a7aaa3f",
+   "regra-1.parquet": "695540148861a166d3badbabf4247132f0fe6b14805310b19a30ae8701ff414f",
+   "regra-2.parquet": "ba3169326d71a7ba4f8ff2d22649f19f138dca807348847a2f2e1fc9e5f7f581",
+   "regra-3.parquet": "a74a760081e0990db3e22c1c014b77d4c1afd5399841de1b987360806c00c95f",
+   "regra-7.parquet": "fd3bd68e9fb8c79df2447df32b01a9c4980ae07398801a51c23b4ee24756ebd9"
+  },
+  "H2": {
+   "modelo-regras.parquet": "1c44de09b868b91574ee1efd697bfc6ad497a4020811a3617e8e70871f02ea1e",
+   "regra-1.parquet": "d7c1dff61700935f23a73c1f165be159fc1683d5bb13740d870c75548bdf2ece",
+   "regra-2.parquet": "37f891041b9678419fc28043fc2552da07a5848c0ff2262fcffd1f6ab85e7d5e",
+   "regra-3.parquet": "88438355f0bb21629df7aa39774119827c1d4bf40ad6bb2bb2e32c46511ae351",
+   "regra-4.parquet": "6a9b789d37baea5894cc999d1481b29a478c13a13c7739a0c980563030857a05",
+   "regra-7.parquet": "aa9b31df6c7699d12600192cd8ae0b4c1fcf8c9f5199d71a25e77c7e3c5d2c4d"
+  },
+  "H3": {
+   "modelo-arvores.parquet": "7bfe0f9ec03de4bc787e080bc4436e80a5ac7de40858e3c1d53dd54276e0bc47",
+   "regra-1.parquet": "63eee5f18c853d5ec0e718726fc1ca877083c28397f147f8270aac5aee4933c6",
+   "regra-2.parquet": "1aff16dceaaf8b7b97c38a34a46677fc1e8639b9e2dcae54dd8a0e1f46d271f0",
+   "regra-3.parquet": "569d6e2b39a59cce658ef4e17bf4bfcfabd2b0359688677e521dcfd0d69d21d4",
+   "regra-4.parquet": "8d15f0953c4e1aa3f490cdf916861bb296dbf9055e8ad703346aed1b24de5dec",
+   "regra-5.parquet": "a488c581aaf0e5d09d1dc8cea18ddf1a397c2755d5269ab6181ff9d019fd2359",
+   "regra-6.parquet": "cdcf4000ca0ae2c540b7177527362fb67b9c71cbdcf49ba9da80861f5ab8c9cd",
+   "regra-7.parquet": "094470526c0328edf5e685b24655f04c88d1c77560e95a02eecc7e15ec8adb91",
+   "regra-8.parquet": "5034b21668e116b7b663ea64c409a55bc62dca262d4526395f3427402cf30eea"
+  }
+ },
+ "sha256_da_prova": "9c0471fc9f2a0f8fed3139762291f71e54483b7f3b1449293473b7599104d88b",
+ "versoes": {
+  "dependencias": {
+   "cloudpickle": "3.1.3",
+   "contourpy": "1.4.0",
+   "cycler": "0.12.1",
+   "fonttools": "4.69.1",
+   "iniconfig": "2.3.1",
+   "joblib": "1.6.0",
+   "kiwisolver": "1.5.1",
+   "matplotlib": "3.11.2",
+   "narwhals": "2.31.0",
+   "numpy": "2.5.3",
+   "packaging": "26.4",
+   "pandas": "3.0.5",
+   "pillow": "13.0.0",
+   "pluggy": "1.7.0",
+   "pyarrow": "24.0.0",
+   "pygments": "2.21.1",
+   "pyparsing": "3.3.4",
+   "pytest": "9.1.1",
+   "python-dateutil": "4.0.0",
+   "scikit-learn": "1.10.0",
+   "scipy": "1.18.1",
+   "threadpoolctl": "3.8.0",
+   "tzdata": "2026.6"
+  },
+  "python": "3.13.18"
+ }
+}
