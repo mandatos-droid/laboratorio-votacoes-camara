@@ -1,0 +1,63 @@
+# Ciclo 2 do laboratório: H3 sem orientação do partido.
+# Registrado antes de qualquer medida. Este arquivo não muda: mudou, é outro ciclo.
+# Autorizado sem aprovação prévia do responsável pela decisão D-088.
+
+numero = 2
+alvo = "voto"
+horizontes = ["H3"]
+
+pergunta = "Nos votos em que nenhuma orientação vale para o partido do deputado, algum candidato prevê melhor que a regra 8 e que o modelo de árvores da primeira prova? Quanto do ganho geral do modelo vem desses votos?"
+
+o_que_se_espera = "Que um modelo ajustado só nos votos sem orientação do partido vença o campeão nesses votos, nas três rodadas. Se nenhum vencer, o campeão já aproveita o que há neles."
+
+ressalvas = "Escritas antes de medir. (1) A rodada 3 não é teste limpo desta hipótese: o relatório do primeiro experimento já publicou, para estes mesmos votos de 2025–2026, o log loss do campeão (0,406) e o da regra 8 (0,460), e a hipótese nasceu depois de visto esse quadro. (2) O recorte não é o mesmo fenômeno nas três rodadas: de 2019 a 2024 esses votos são de 2% a 7% das linhas; em 2025 são 62%, porque a fonte deixou vazias as orientações dos blocos (D-075). O treino das três rodadas só tem o primeiro tipo. (3) Ganho aqui vale só para estes votos e não muda o campeão de H3: três dos quatro candidatos são ajustados só no recorte e não foram feitos para prever fora dele. (4) Na família regras, só a regressão é ajustada no recorte; as regras são contadas com todas as linhas."
+
+# Onde o ciclo é medido: só as linhas em que nenhuma orientação de partido, federação ou bloco vale para o deputado.
+[recorte]
+variavel = "origem_da_orientacao"
+valores = ["nenhuma"]
+
+# 1. O campeão, ajustado só com as linhas do recorte.
+[[candidatos]]
+nome = "arvores-so-recorte"
+familia = "arvores"
+entradas = "todas"
+treino = "recorte"
+[candidatos.parametros]
+taxa_de_aprendizado = 0.1
+arvores = 200
+folhas = 31
+minimo_por_folha = 50
+
+# 2. Árvores com mais passos e passo menor, ajustadas com tudo. Testa se o campeão está aquém do que as variáveis permitem.
+[[candidatos]]
+nome = "arvores-longas"
+familia = "arvores"
+entradas = "todas"
+treino = "tudo"
+[candidatos.parametros]
+taxa_de_aprendizado = 0.05
+arvores = 600
+folhas = 31
+minimo_por_folha = 50
+
+# 3. As duas mudanças juntas.
+[[candidatos]]
+nome = "arvores-longas-so-recorte"
+familia = "arvores"
+entradas = "todas"
+treino = "recorte"
+[candidatos.parametros]
+taxa_de_aprendizado = 0.05
+arvores = 600
+folhas = 31
+minimo_por_folha = 50
+
+# 4. Regressão sobre as oito regras, ajustada só com as linhas do recorte. É o candidato simples: se ele bastar, não é preciso árvore.
+[[candidatos]]
+nome = "regras-so-recorte"
+familia = "regras"
+entradas = [1, 2, 3, 4, 5, 6, 7, 8]
+treino = "recorte"
+[candidatos.parametros]
+c = 1.0
