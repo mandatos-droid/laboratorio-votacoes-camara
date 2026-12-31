@@ -186,3 +186,56 @@ Gerei o painel com um ciclo inventado e olhei a página. Cobertura, largura, esc
 - O painel em tela estreita e no modo escuro.
 
 Além das contagens da tabela de formas, listei em dado real as votações com até três votos Sim, para entender as de zero Sim. Isso leu votos, sem previsão nenhuma ao lado. Os programas e as saídas estão em `/tmp/claude-0/s/303690888829/scratchpad/fase3/revisao-placar/`.
+
+## Verificação das correções (commit 28fb902)
+
+Data: 31/12/2026. Alvo: `git diff ee89eed 28fb902` e a seção 4.2 do protocolo 2.5. Tudo em base sintética ou em mundo inventado. Nada do placar foi medido em dado real, nem as duas referências.
+
+**Veredito: pode medir o ciclo.** As correções fazem o que o protocolo 2.5 diz. Não achei vazamento novo. O critério ficou duro para um método bom, e isso tem de entrar nas ressalvas. O commit medido tem de ser o que junta este código, o protocolo 2.5 e o ciclo 4 (achado 8, que continua valendo: `28fb902` ainda não os tem).
+
+### O que conferi
+
+1. **Referência sem modelo.** É a do contrato: quantis de 2,5% e 97,5%, com interpolação linear, do placar real de todas as votações do treino da rodada. Refiz a interpolação à mão nas nove combinações do ciclo sintético, e limites e mediana batem com o arquivo gravado. Ela é calculada antes de o desfecho do teste ser lido, e é medida pela mesma função dos outros métodos. O teste do projeto troca os votos do teste e exige os mesmos limites. Ler o teste, ou só a calibração, é acusado por mutação. Em dado real, só contagem: as 714, 1.977 e 2.548 votações de treino têm linha de voto, sem par repetido. A leitura nova não vai parar o ciclo por isso.
+2. **Referência a vencer.** É a de menor escore médio, sem arredondar; no empate, a sem modelo. O teste do projeto traz um candidato que vence a independente e perde para a sem modelo: não vence. Tirar essa regra, por mutação, é acusado.
+3. **Condições e motivos.** Saem certos, uma a uma e combinados. 0,95 em qualquer das pontas do intervalo da cobertura conta como contém. O mínimo de 30 conta dias: o buraco do achado 7 está fechado.
+4. **Conta refeita com código meu.** Ciclo sintético inteiro: 180 medidas e 27 vereditos iguais ao JSON, com a referência a vencer e todos os motivos. A independente foi a escolhida em 9 comparações e a sem modelo em 18. Como nele ninguém vence, fiz mais 36 vereditos em doze mundos inventados de 600 votações: todos iguais, 11 deles "vence", com as duas referências.
+5. **Outros alvos.** Os ciclos sintéticos do voto e da participação, em H1 e H3, continuam iguais aos de `4fc56f8`, no resultado e nas previsões.
+6. **Mutações.** 17 nas regras novas, todas acusadas.
+7. **Testes e painel.** Passam os 81 testes do placar e do painel e os 34 do laboratório que tratam do placar, do `LEIAME` e de parâmetros. Não repeti o resto. O painel mostra as duas referências, a que vale em cada rodada, as três condições, e diz que a independente é estreita e que não há campeão.
+
+### A dureza do critério
+
+Refiz a simulação com as votações por dia reais, acertos inventados e a reamostragem do projeto (`r6_tres_condicoes.py`). A condição do escore é dada por cumprida, e as rodadas são tratadas como independentes. Chance de passar nas três rodadas:
+
+| Cobertura verdadeira | Acertos do mesmo dia | Só com a faixa (antes) | Com as três condições |
+| --- | --- | --- | --- |
+| 92% | independentes | 93% | 0% |
+| **92%** | **rho 0,2** | **71%** | **9%** |
+| 92% | rho 0,5 | 55% | 33% |
+| 95% | independentes | 100% | 85% |
+| **95%** | **rho 0,2** | **100%** | **78%** |
+| 95% | rho 0,5 | 96% | 73% |
+| 97% | rho 0,2 | 97% | 10% |
+
+O método conforme não tem cobertura exata de 95% em cada rodada: o tamanho do intervalo sai de uma amostra. Com erros inventados e 30% da variância comum ao dia, a chance dele nas três rodadas é:
+
+| Erro na calibração dividido pelo do teste | Só com a faixa | Com as três condições |
+| --- | --- | --- |
+| 0,80 | 1% | 0% |
+| 0,90 | 72% | 5% |
+| 1,00 | 99,5% | **47%** |
+| 1,10 | 98% | **5%** |
+| 1,25 | 38% | 0% |
+
+Um método sem defeito, com calibração e teste da mesma população, perde mais ou menos metade das vezes. Com 10% de diferença no tamanho do erro, para qualquer lado, quase sempre perde. O achado 2 diz que essa diferença é esperada. **O resultado mais provável é "sem ganho", e isso não quer dizer que o intervalo seja ruim.** Não é motivo para mudar o protocolo agora.
+
+### Achado novo
+
+**11. Dá para vencer sem vencer a outra referência — menor.** O veredito só usa a de menor escore médio. A outra pode ter escore maior e muito variável, e a diferença para ela não excluir o zero. Montei um caso inventado (`r7_exemplo.py`): escore 22 do candidato, 24 da sem modelo e 25 da independente. O intervalo da diferença é de −2 a −2 contra a sem modelo, e de −9,2 a 2,2 contra a independente. Sai "vence". Antes não venceria. É o único jeito mais fácil que achei. É raro, e o protocolo o define assim. **Correção:** nenhuma no código. O resultado já traz a comparação informativa: se houver ganho, a leitura diz se ele também vale contra a outra.
+
+### Ressalvas a trocar ou acrescentar no registro
+
+- **Trocar as ressalvas 1, 2 e 3** por: a referência a vencer é a mais difícil das duas, e vencer exige as três condições. Ganho no placar não cria campeão.
+- **Acrescentar:** o critério é duro. Em simulação, um método que cobre 95% de verdade passa nas três rodadas em 78% das vezes, e um que cobre 92%, em 9%. O método conforme com calibração perfeita passa em 47%, e com erro 10% maior ou menor na calibração, em 5%. "Sem ganho" não prova que o intervalo é ruim: ler a cobertura, a largura e o escore de cada rodada.
+- **Acrescentar:** conter 95% no intervalo da cobertura não prova que a cobertura é 95%. Quanto mais os acertos do mesmo dia andam juntos, mais largo é esse intervalo e mais fácil é a terceira condição.
+- As ressalvas 4 a 12 continuam. A 4 pesa mais agora: descompasso pequeno entre calibração e teste já tira o veredito.
