@@ -2,7 +2,17 @@
 
 **Pergunta:** usando só o que era público antes de cada votação nominal do Plenário, dá para prever como cada deputado vota melhor do que regras simples?
 
-**Estado:** protocolo aprovado e etapa de base concluída, aguardando a segunda revisão independente. Ainda não há regra simples medida, modelo nem resultado de previsão.
+**Resposta:** só em parte. A prova foi aberta uma única vez, em 30/12/2026, sobre as votações de 2025–2026, com o método congelado antes.
+
+| Momento da previsão | Veredito |
+| --- | --- |
+| Na véspera | O modelo **não vence** a melhor regra simples |
+| Na abertura da votação | O modelo **não vence**: a melhor regra é melhor que ele |
+| Depois das orientações das bancadas | O modelo **vence com relevância** a melhor regra simples |
+
+![Log loss de cada método na prova, por horizonte](docs/relatorio-prova-por-horizonte.png)
+
+O resultado depois das orientações supõe que elas eram públicas antes do primeiro voto, e a fonte não informa a hora de cada uma. Os números, os intervalos e os dez limites do resultado estão no [relatório do experimento](docs/relatorio.md).
 
 ```mermaid
 flowchart LR
@@ -14,12 +24,18 @@ flowchart LR
   E --> F[Relatório<br/>reproduzível]
   style A fill:#cce3fd,stroke:#257de0
   style B fill:#cce3fd,stroke:#257de0
+  style C fill:#cce3fd,stroke:#257de0
+  style D fill:#cce3fd,stroke:#257de0
+  style E fill:#cce3fd,stroke:#257de0
+  style F fill:#cce3fd,stroke:#257de0
 ```
 
-Em azul, o que está pronto (a base ainda passa por uma segunda revisão independente).
+Todas as etapas estão concluídas. O período 2025–2026 não serve mais como prova: o que vier depois será medido nas votações de 2027 em diante, lacradas desde já.
 
 | Documento                                        | Conteúdo                                                              |
 | ------------------------------------------------ | --------------------------------------------------------------------- |
+| [Relatório do experimento](docs/relatorio.md)    | Veredito por horizonte, o que o resultado não sustenta e como a prova foi aberta |
+| [Registro de abertura](docs/abertura-da-prova.md) | O que foi declarado antes de abrir a prova                           |
 | [Protocolo](docs/protocolo.md)                   | O que é previsto, horizontes, períodos, medidas e critério de sucesso |
 | [Relatório da base](docs/base.md)                | Tamanho, reconciliação com a fonte, horários, cobertura               |
 | [Dicionário de dados](docs/dicionario-de-dados.md) | Cada tabela e coluna, de onde vem e quando se torna pública         |
@@ -35,7 +51,13 @@ make base
 
 O comando baixa 162 arquivos públicos, o histórico de 931 deputados e as páginas de votação de 2.496 eventos do Plenário (cerca de 3 GB), monta as 19 tabelas, mede a qualidade, gera os documentos e os gráficos e roda os testes. Leva cerca de meia hora na primeira vez, quase toda em download.
 
-A Câmara regenera os arquivos todos os dias. Os números abaixo valem para a captura de 28/12/2026, cujo manifesto com os hashes está em `manifestos/`. Se algum arquivo tiver mudado na fonte, o comando avisa quais.
+A Câmara regenera os arquivos todos os dias. Os números valem para a captura de 28/12/2026, cujo manifesto com os hashes está em `manifestos/`; a cópia dos arquivos está na release `captura-2026-12-28`, e [a reprodução em máquina limpa](docs/revisoes/base-reproducao.md) conta como usá-la. Se algum arquivo tiver mudado na fonte, o comando avisa quais.
+
+```bash
+make relatorio
+```
+
+Gera de novo o relatório do experimento e os gráficos, só a partir dos arquivos de `relatorios/`. A prova não roda de novo: o programa recusa.
 
 ## O que a base mostrou
 
