@@ -1,8 +1,8 @@
 # Protocolo do laboratório e da segunda prova
 
-**Versão 2.0, proposta em 31/12/2026. Depende de aprovação do responsável.** Vale para a Fase 3 em diante. O [protocolo do primeiro experimento](protocolo.md) fica como está: ele não muda depois de aberta a prova.
+**Versão 2.0, aprovada pelo responsável em 31/12/2026 (D-087).** Vale para a Fase 3 em diante. O [protocolo do primeiro experimento](protocolo.md) fica como está: ele não muda depois de aberta a prova.
 
-O que o responsável já decidiu (D-086): 2027 em diante é a segunda prova lacrada; 2025–2026 passa a ser desenvolvimento; as quatro primeiras hipóteses; o painel privado. O resto deste documento é proposta do coordenador.
+A partir daqui, mudança neste protocolo é registrada na seção 8 e em `docs/decisoes.md`, com data e motivo. Nenhuma mudança é feita depois de aberta a segunda prova.
 
 ## 1. O que muda e o que não muda
 
@@ -89,4 +89,4 @@ Cada uma vira um ciclo com registro próprio. A ordem é proposta do coordenador
 
 | Versão | Data | Mudança | Origem |
 | --- | --- | --- | --- |
-| 2.0 | 31/12/2026 | Primeira versão: períodos, ciclo do laboratório, alvos, quatro hipóteses, segunda prova e lacre de 2027 | D-086 e proposta do coordenador |
+| 2.0 | 31/12/2026 | Primeira versão: períodos, ciclo do laboratório, alvos, quatro hipóteses, segunda prova e lacre de 2027 | D-086 e proposta do coordenador, aprovada pelo responsável (D-087) |
