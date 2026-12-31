@@ -7,6 +7,7 @@ from pathlib import Path
 import pytest
 
 from lab import medidas, painel
+from lab.contrato_do_laboratorio import CAMPOS_DO_FIM, CAMPOS_DO_INICIO, SEM_VEREDITO
 
 COM, SEM, NAO = medidas.VENCE_COM_RELEVANCIA, medidas.VENCE_SEM_RELEVANCIA, medidas.NAO_VENCE
 MALDOSO = "<script>alert('oi')</script> & \"aspas\""
@@ -17,11 +18,12 @@ def bloco(candidatos: dict[str, tuple[float, str]]) -> dict:
         "log_loss": {"metodo": round(0.3 + d, 6), "referencia": 0.3}, "diferenca_de_log_loss": {"valor": d, "intervalo": [d - 0.01, d + 0.012]},
         "reducao_percentual": round(-100 * d / 0.3, 6), "veredito": v,
     }  # fmt: skip
-    valor = {"votos": 1234, "parcela_dos_votos": 0.25, "log_loss_da_melhor_regra": 0.41, "log_loss_do_campeao": 0.39, "log_loss_dos_candidatos": {n: 0.38 for n in candidatos}, "contribuicao_para_a_diferenca": 0.625}
+    valor = {"votos": 1234, "parcela_dos_votos": 0.25, "log_loss_da_melhor_regra": 0.41, "log_loss_do_campeao": 0.39, "log_loss_dos_candidatos": {n: 0.38 for n in candidatos}, "contribuicao_para_a_diferenca": 0.625, "contribuicao_em_log_loss": -0.0304}
     return {
+        "onde_e_medido": {"dias": 124},
         "referencia": {"metodo": "regra-8", "log_loss": 0.3},
         "candidatos": {n: {"comparacao": comparacao(d, v), "veredito": v} for n, (d, v) in candidatos.items()},
-        "descricoes": {"origem_da_orientacao": {"melhor_regra": "regra-8", "campeao": "modelo-arvores", "diferenca_total_de_log_loss": -0.0486, "agrupados_em_outros": ["bloco"], "valores": {"nenhuma": valor, "(outros)": valor}}},
+        "descricoes": {"origem_da_orientacao": {"onde": "teste inteiro", "vale_para_o_ganho": False, "melhor_regra": "regra-8", "campeao": "modelo-arvores", "diferenca_total_de_log_loss": -0.0486, "agrupados_em_outros": ["bloco"], "valores": {"nenhuma": valor, "(outros)": valor}}},
     }
 
 
@@ -30,15 +32,17 @@ def ciclo_sintetico(numero: int = 2, pergunta: str = "Uma pergunta?", ganho: boo
     return {
         "ciclo": numero,
         "usos_anteriores_da_rodada_3": numero - 1,
-        "registro": {"conteudo": {"pergunta": pergunta, "o_que_se_espera": "Que vença.", "horizontes": list(horizontes), "candidatos": [{"nome": "arvores-novas"}, {"nome": "regras-novas"}], "recorte": {"variavel": "origem_da_orientacao", "valores": ["nenhuma"]}}},
+        "registro": {"conteudo": {"pergunta": pergunta, "o_que_se_espera": "Que vença.", "ressalvas": "Já se sabia algo.", "horizontes": list(horizontes), "candidatos": [{"nome": "arvores-novas"}, {"nome": "regras-novas"}], "recorte": {"variavel": "origem_da_orientacao", "valores": ["nenhuma"]}}},
+        "conferencia_das_variaveis": {h: {"pelo_campeao": h == "H3", "limite": None if h == "H3" else "a rodada 3 fica sem conferência", "rodadas": {"rodada-1": {"igual": True, "obtido": 0.773369}}} for h in horizontes},
         "rodadas": rodadas,
-        "ganho_do_ciclo": {"ganho": ganho, "por_horizonte": {h: {"ganho": ganho, "vencem_em_todas_as_rodadas": ["arvores-novas"] if ganho else []} for h in horizontes}},
+        "ganho_do_ciclo": {"ganho": ganho, "por_horizonte": {h: {"ganho": ganho, "vencem_em_todas_as_rodadas": ["arvores-novas"] if ganho else [], "vereditos": {n: {r: rodadas[r][h]["candidatos"][n]["veredito"] for r in rodadas} for n in ("arvores-novas", "regras-novas")}} for h in horizontes}},
     }
 
 
 def linhas(numero: int, situacao: str | None, erro: dict | None = None) -> list[dict]:
-    inicio = {"execucao": f"ciclo-{numero}-{situacao}", "evento": "inicio", "ciclo": numero, "quando": "2027-01-05T10:00:00+00:00"}
-    fim = {**inicio, "evento": "fim", "quando": "2027-01-05T11:00:00+00:00", "situacao": situacao, "duracao_em_segundos": 3600.4, "erro": erro}
+    comum = {**dict.fromkeys(CAMPOS_DO_INICIO), "execucao": f"ciclo-{numero}-{situacao}", "ciclo": numero, "quando": "2027-01-05T10:00:00+00:00"}
+    inicio = {**comum, "evento": "inicio"}
+    fim = {**dict.fromkeys(CAMPOS_DO_FIM), **comum, "evento": "fim", "quando": "2027-01-05T11:00:00+00:00", "situacao": situacao, "duracao_em_segundos": 3600.4, "erro": erro}
     return [inicio, fim] if situacao else [inicio]
 
 
@@ -108,7 +112,7 @@ def contas(pagina: str) -> list[str]:
 def test_sem_ciclo_mostra_so_o_campeao_e_a_primeira_prova(raiz):
     pagina, leitor = ler(raiz)
     assert "Nenhum ciclo concluído ainda" in pagina and "O livro de execuções está vazio" in pagina
-    assert contas(pagina) == ["0", "0", "0", "1"]
+    assert contas(pagina) == ["0", "0", "6", "1"]
     assert "modelo-arvores" in pagina and "0,2967" in pagina and COM in leitor.texto and "<figure" not in pagina
 
 
@@ -117,11 +121,11 @@ def test_com_ciclos(raiz):
     escrever(raiz, "ciclo-3.json", ciclo_sintetico(3, ganho=False, horizontes=("H3",)))
     escrever(raiz, "execucoes.jsonl", [*linhas(2, "falhou", {"tipo": "ValueError", "mensagem": MALDOSO}), *linhas(2, "concluída"), *linhas(3, "concluída"), *linhas(4, None)])
     pagina, leitor = ler(raiz)
-    assert contas(pagina) == ["2", "1", "6", "3"]
+    assert contas(pagina) == ["2", "1", "12", "3"]
     assert "não batem" not in pagina and "Nenhum ciclo" not in pagina
     assert leitor.contagem["figure"] == 3  # um gráfico por horizonte de cada ciclo
     texto = leitor.texto
-    for esperado in ("Sim, em H1 (arvores-novas); H3 (arvores-novas)", "origem_da_orientacao: nenhuma", "regra-8 (0,3000)", "0,2400", "20,0%", "−0,0700 a −0,0480", "62,5%", "25,0%", "1.234", "Em (outros): bloco", "← candidato melhor", "3.600 s", "sem linha do fim"):
+    for esperado in ("Sim, só no recorte, a confirmar por revisão independente.", "H1: arvores-novas, com relevância nas três rodadas; H3: arvores-novas, com relevância", "Já se sabia algo.", "H1: iguais ao publicado em Rodada\u00a01 0,773369; a rodada 3 fica sem conferência", "não vale para o ganho", "−0,0304", "origem_da_orientacao: nenhuma", "regra-8 (0,3000)", "0,2400", "20,0%", "−0,0700 a −0,0480", "62,5%", "25,0%", "1.234", "Em (outros): bloco", "← candidato melhor", "3.600 s", "sem linha do fim"):
         assert esperado in texto, esperado
     assert texto.index("Ciclo 3") < texto.index("Ciclo 2")
     # cada ponto do gráfico diz em texto o que mostra, com o veredito
@@ -141,6 +145,45 @@ def test_todo_texto_dos_arquivos_sai_escapado(raiz):
     assert "<script>alert('oi')</script>" in leitor.texto  # quem lê vê o texto como está no arquivo
 
 
+def test_ganho_diz_onde_faltou_relevancia_e_se_ha_recorte(raiz):
+    dado = ciclo_sintetico(horizontes=("H3",))
+    dado["ganho_do_ciclo"]["por_horizonte"]["H3"]["vereditos"]["arvores-novas"]["rodada-2"] = SEM
+    del dado["registro"]["conteudo"]["recorte"]
+    escrever(raiz, "ciclo-2.json", dado)
+    texto = ler(raiz)[1].texto
+    assert "sem relevância em Rodada\u00a02" in texto and "Sim, a confirmar" in texto and "só no recorte" not in texto
+
+
+def test_descricao_sai_das_tres_rodadas(raiz):
+    escrever(raiz, "ciclo-2.json", ciclo_sintetico(horizontes=("H3",)))
+    texto = ler(raiz)[1].texto
+    assert all(f"H3, Rodada\u00a0{r}: log loss por origem_da_orientacao" in texto for r in (1, 2, 3))
+
+
+def test_rodada_sem_veredito_aparece_com_ou_sem_medida(raiz):
+    dado = ciclo_sintetico(ganho=False, horizontes=("H3",))
+    for r, sem_medida in (("rodada-1", True), ("rodada-2", False)):
+        b = dado["rodadas"][r]["H3"]
+        b["onde_e_medido"]["dias"] = 1
+        if sem_medida:
+            b["referencia"] = None
+        for c in b["candidatos"].values():
+            c["veredito"] = SEM_VEREDITO
+            c["comparacao"] = None if sem_medida else {**c["comparacao"], "veredito": SEM_VEREDITO}
+    escrever(raiz, "ciclo-2.json", dado)
+    pagina, leitor = ler(raiz)
+    assert pagina.count(f"</i>{SEM_VEREDITO}</span>") == 4 and f"Rodada\u00a01: {SEM_VEREDITO}" in leitor.texto
+    assert len([1 for n, _ in leitor.atributos if n == "data-dica"]) == 2 * 2
+
+
+def test_livro_com_separador_na_mensagem_e_execucao_fechada_depois(raiz):
+    inicio, fim = linhas(2, "concluída")
+    escrever(raiz, "execucoes.jsonl", [*linhas(3, "falhou", {"tipo": "E", "mensagem": "a\u2028b"}), inicio, {**fim, "duracao_em_segundos": None, "fechada_depois": True}])
+    escrever(raiz, "ciclo-2.json", ciclo_sintetico())
+    texto = ler(raiz)[1].texto
+    assert "E: a\u2028b" in texto and "concluída (fechada depois)" in texto
+
+
 def test_livro_e_resultados_que_nao_batem_sao_apontados(raiz):
     escrever(raiz, "ciclo-2.json", ciclo_sintetico())
     assert "não batem nos ciclos 2" in ler(raiz)[0]
@@ -152,7 +195,7 @@ def test_numeros_em_portugues(valor, casas, sinal, texto):
 
 
 def test_veredito_sempre_em_texto():
-    for veredito in (COM, SEM, NAO):
+    for veredito in (COM, SEM, NAO, SEM_VEREDITO):
         assert veredito in Leitor(painel._veredito(veredito)).texto
 
 
