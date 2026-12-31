@@ -1,0 +1,250 @@
+"""Linha de comando: `python -m lab base` refaz a base a partir dos arquivos públicos."""
+from __future__ import annotations
+
+import argparse
+import json
+import shutil
+from datetime import date, datetime
+from pathlib import Path
+from typing import NoReturn
+
+import pandas as pd
+
+from . import canonico, coleta, contratos, fontes, graficos, incremental, lacre, legislativo, objetos, qualidade, registro, relatorio, segunda_fonte
+
+DADOS = Path("dados")
+MANIFESTOS = Path("manifestos")
+DOCS = Path("docs")
+RELATORIOS = Path("relatorios")
+REGISTRO = Path("registro")
+
+
+# Captura a que se referem os números publicados. Capturas diárias posteriores alimentam
+# o registro (modo estrito), mas não mudam a base de referência sem decisão registrada.
+CAPTURA_DE_REFERENCIA = "2026-12-28"
+
+
+def captura_padrao() -> str:
+    return CAPTURA_DE_REFERENCIA
+
+
+def hoje_em_brasilia() -> str:
+    return datetime.now(registro.FUSO).date().isoformat()
+
+
+def capturar(captura: str) -> dict:
+    """Captura do dia: coleta (incremental quando dá), manifesto e registro de quando cada dado foi visto."""
+    fontes.definir_captura(captura)
+    try:
+        resumo = incremental.capturar(captura, ids_de_deputados, pasta_bruta=DADOS / "bruto", pasta_manifestos=MANIFESTOS, pasta_registro=REGISTRO, catalogo=todos_os_arquivos())
+    except segunda_fonte.ColetaInstavel as erro:
+        coleta_instavel(erro)
+    mostrar_segunda_fonte(resumo["segunda_fonte"])
+    situacao = "já estava registrada" if resumo["ja_registrada"] else "registrada"
+    print(f"captura {captura} {situacao}: {resumo['unidades']} unidades; mudanças: {resumo['mudancas']}")
+    if resumo["ja_registrada"]:
+        print(f"unidades que diferem do livro: {resumo['unidades_que_diferem_do_livro']}")
+    if resumo.get("codigo_mudou"):
+        print("aviso: o código da base mudou desde a captura anterior; parte das alterações pode ser nossa, e não da fonte")
+    return resumo
+
+
+def todos_os_arquivos() -> list[tuple[str, str]]:
+    """Catálogo completo: os arquivos do núcleo e os das tabelas legislativas, sem repetição."""
+    vistos, itens = set(), []
+    for nome, url in [*fontes.lista_de_arquivos(), *legislativo.arquivos()]:
+        if nome not in vistos:
+            vistos.add(nome)
+            itens.append((nome, url))
+    return itens
+
+
+def ids_de_deputados(pasta: Path) -> list[int]:
+    """Deputados das legislaturas da base, mais qualquer um que apareça em voto."""
+    cadastro = canonico.ler_csv(pasta / "deputados.csv", ["uri", "idLegislaturaInicial", "idLegislaturaFinal"])
+    dentro = (cadastro["idLegislaturaInicial"].astype(int) <= max(fontes.LEGISLATURAS)) & (cadastro["idLegislaturaFinal"].astype(int) >= min(fontes.LEGISLATURAS))
+    ids = set(cadastro.loc[dentro, "uri"].str.rsplit("/", n=1).str[-1].astype(int))
+    ids |= set(canonico.ler_anual(pasta, "votacoesVotos", ["deputado_id"])["deputado_id"].dropna().astype(int))
+    return sorted(ids)
+
+
+def mostrar_segunda_fonte(meta: dict) -> None:
+    """O que a coleta das páginas do portal teve de anormal. Só contagens, datas e ids de sessão."""
+    contas = {"página(s) pedidas de novo": "paginas_refeitas", "resposta(s) instável(is)": "respostas_instaveis", "sessão(ões) sem a votação esperada": "sessoes_sem_a_votacao_esperada"}
+    print("      segunda fonte: " + ", ".join(f"{'sem conta de' if meta.get(campo) is None else meta[campo]} {nome}" for nome, campo in contas.items()))
+    for aviso in meta.get("avisos") or []:
+        print(f"      aviso: {aviso}")
+
+
+def coleta_instavel(erro: segunda_fonte.ColetaInstavel) -> NoReturn:
+    """Sai com código próprio (4): os arquivos não mudaram, o portal é que não respondeu direito."""
+    print(f"ERRO DE COLETA, e não mudança nos arquivos: {erro}")
+    print("Nada foi publicado. O que já foi baixado e conferido fica em cache.")
+    if isinstance(erro, segunda_fonte.PortalMudou):
+        print("Abra no navegador a página de uma das sessões. Se ela mostra as votações, o layout mudou e o interpretador")
+        print("(`lab/segunda_fonte.py`) precisa de ajuste. Repetir o comando só resolve se o portal estava fora do ar.")
+    else:
+        print("Se foi falha passageira, repetir o comando resolve. Se a mesma sessão falhar outra vez, o caso é")
+        print("permanente: é preciso ver a página dela, e repetir não adianta.")
+    raise SystemExit(4)
+
+
+def base(captura: str) -> dict:
+    fontes.definir_captura(captura)
+    bruto = DADOS / "bruto" / captura
+    canonica = DADOS / "canonico" / captura
+    manifesto = MANIFESTOS / f"captura-{captura}.json"
+
+    print(f"[1/5] coleta da captura {captura}")
+    # O que o manifesto diz que não existia naquele dia não é buscado hoje: não é daquela captura.
+    faltavam = json.loads(manifesto.read_text(encoding="utf-8")).get("ausentes_na_fonte", {}) if manifesto.exists() else {}
+    catalogo = [item for item in todos_os_arquivos() if item[0] not in faltavam]
+    arquivos = coleta.coletar_arquivos(bruto, itens=catalogo)
+    ausentes = coleta.ausentes(catalogo, arquivos)
+    arquivos["deputados-historico.jsonl"] = coleta.coletar_historicos(ids_de_deputados(bruto), bruto / "deputados-historico.jsonl")
+    # Segunda fonte de votos: páginas do site da Câmara, reduzidas a um arquivo normalizado.
+    try:
+        meta = segunda_fonte.coletar(bruto, segunda_fonte.eventos_a_coletar(bruto, incluir_prova=True, incluir_posterior=True))
+    except segunda_fonte.ColetaInstavel as erro:
+        coleta_instavel(erro)
+    mostrar_segunda_fonte(meta)
+    arquivos[segunda_fonte.ARQUIVO] = meta
+    if manifesto.exists():
+        mudaram = coleta.comparar_com_manifesto(manifesto, bruto)
+        if segunda_fonte.ARQUIVO in mudaram and (meta["respostas_instaveis"] or meta.get("avisos")):
+            (bruto / segunda_fonte.ARQUIVO).unlink()  # difere por falha do portal: a próxima execução refaz do cache
+            coleta_instavel(segunda_fonte.ColetaInstavel(f"{meta['respostas_instaveis']} página(s) da segunda fonte não se firmaram e {len(meta.get('avisos') or [])} aviso(s)"))
+        if mudaram:
+            # A Câmara regenera os arquivos todo dia. Se algum mudou, esta captura não pode
+            # mais ser refeita a partir da fonte: parar aqui, sem regravar documento nenhum.
+            print(f"ERRO: {len(mudaram)} arquivo(s) baixados agora diferem do manifesto da captura {captura}:")
+            for nome in mudaram:
+                print(f"  - {nome}")
+            print("Os números publicados valem para os arquivos daquela captura, que só podem ser refeitos a partir")
+            print("de uma cópia guardada dela. Para registrar o estado de hoje no livro de capturas: make capturar")
+            raise SystemExit(2)
+        print("      todos os arquivos conferem com o manifesto")
+    else:
+        coleta.gravar_manifesto(manifesto, captura, arquivos, ausentes)
+        print(f"      manifesto novo: {manifesto}")
+
+    print("[2/5] tabelas canônicas")
+    desenvolvimento, prova, posterior = lacre.tabelas_para_auditoria_estrutural(bruto)
+    canonico.gravar(desenvolvimento, canonica / "desenvolvimento")
+    shutil.rmtree(canonica / "prova", ignore_errors=True)  # a prova não fica em disco
+
+    print("[3/5] medidas de qualidade")
+    todos_os_eventos = pd.concat([desenvolvimento["eventos_de_mandato"], prova["eventos_de_mandato"]], ignore_index=True)
+    sem_voto = canonico.sem_voto_individual(bruto, incluir_prova=True)
+    da_prova = pd.to_datetime(sem_voto["data"]) >= pd.Timestamp(contratos.LACRE_INICIO)
+    sobras = segunda_fonte.sobras(bruto, incluir_prova=True)
+    sobra_da_prova = sobras["data"] >= contratos.LACRE_INICIO
+    medidas = {
+        "captura": captura,
+        "arquivos": {nome: {"bytes": meta["bytes"], "sha256": meta["sha256"]} for nome, meta in sorted(arquivos.items())},
+        "desenvolvimento": qualidade.estrutural(desenvolvimento, desenvolvimento["eventos_de_mandato"], sem_voto[~da_prova], sobras[~sobra_da_prova]),
+        "prova": qualidade.estrutural(prova, todos_os_eventos, sem_voto[da_prova], sobras[sobra_da_prova]),
+        "comportamento": qualidade.comportamento(desenvolvimento),
+    }
+    # Objeto da votação: estrutura nos dois lados; acerto contra o auditado só no desenvolvimento.
+    medidas["desenvolvimento"]["objeto"] = objetos.estrutura(desenvolvimento["objeto_previo"], desenvolvimento["votacoes"])
+    medidas["prova"]["objeto"] = objetos.estrutura(prova["objeto_previo"], prova["votacoes"])
+    do_objeto = objetos.medidas(desenvolvimento, desenvolvimento)
+    medidas["comportamento"]["objeto"] = {"geral": do_objeto["geral"], "por_confianca": do_objeto["por_confianca"]}
+    # O relatório é o do protocolo: desenvolvimento e prova. Do posterior sai só a contagem.
+    if len(posterior["votacoes"]):
+        print(f"      {len(posterior['votacoes'])} votações posteriores à prova ficam fora do relatório")
+    del prova, posterior
+    medidas = json.loads(json.dumps(medidas, ensure_ascii=False))  # chaves viram texto: o que se grava é o que se usa
+    RELATORIOS.mkdir(exist_ok=True)
+    (RELATORIOS / "base.json").write_text(json.dumps(medidas, ensure_ascii=False, indent=1, sort_keys=True) + "\n", encoding="utf-8")
+
+    print("[4/5] gráficos")
+    via = {int(a): v for lado in ("desenvolvimento", "prova") for a, v in medidas[lado]["via_da_orientacao_por_ano_pct"].items()}
+    graficos.cobertura_da_orientacao(via, int(contratos.LACRE_INICIO[:4]), DOCS / "base-cobertura-da-orientacao.png")
+    graficos.composicao_dos_votos(medidas["comportamento"]["composicao_sobre_o_universo_pct"], DOCS / "base-composicao-dos-votos.png")
+    graficos.concordancia_com_orientacao({int(a): v for a, v in medidas["comportamento"]["concordancia_com_orientacao_pct"]["por_ano_e_via"].items()}, DOCS / "base-concordancia-com-orientacao.png")
+
+    print("[5/5] documentos")
+    (DOCS / "base.md").write_text(relatorio.relatorio_da_base(medidas), encoding="utf-8")
+    (DOCS / "dicionario-de-dados.md").write_text(relatorio.dicionario(medidas), encoding="utf-8")
+
+    rec = medidas["desenvolvimento"]["reconciliacao"], medidas["prova"]["reconciliacao"]
+    print(f"pronto: {medidas['desenvolvimento']['votacoes']} votações no desenvolvimento, {medidas['prova']['votacoes']} na prova")
+    print(f"diferem do placar oficial: {rec[0]['pct_que_diverge_contando_perdidas']}% no desenvolvimento e {rec[1]['pct_que_diverge_contando_perdidas']}% na prova (limite: {100 * qualidade.MAXIMO_DE_VOTACOES_SEM_RECONCILIAR:g}%)")
+    if rec[0]["parada"] or rec[1]["parada"]:
+        print("PARADA 1 do protocolo: a base não reconcilia com a fonte dentro do limite. Ver docs/base.md.")
+        raise SystemExit(3)
+    return medidas
+
+
+def main() -> None:
+    analisador = argparse.ArgumentParser(prog="python -m lab", description="Laboratório de votações da Câmara")
+    comandos = analisador.add_subparsers(dest="comando", required=True)
+    c = comandos.add_parser("base", help="coleta, tabelas canônicas, qualidade, dicionário e gráficos")
+    c.add_argument("--captura", default=None, help="data da captura (AAAA-MM-DD). Padrão: a do manifesto mais recente; sem manifesto, hoje")
+    k = comandos.add_parser("capturar", help="captura do dia: coleta, manifesto e registro de quando cada dado foi visto")
+    k.add_argument("--captura", default=None, help="data da captura (AAAA-MM-DD). Padrão: hoje, em Brasília")
+    r = comandos.add_parser("regras", help="mede as regras simples no desenvolvimento e grava relatorios/regras.json")
+    r.add_argument("--captura", default=None, help="data da captura (AAAA-MM-DD). Padrão: a do manifesto mais recente")
+    m = comandos.add_parser("ciclo", help="roda um ciclo de modelagem no desenvolvimento e grava relatorios/ciclo-<n>.json")
+    m.add_argument("numero", type=int, help="número do ciclo; o registro docs/ciclos/ciclo-<n>.md tem de estar versionado")
+    m.add_argument("--captura", default=None, help="data da captura (AAAA-MM-DD). Padrão: a de referência")
+    p = comandos.add_parser("prova", help="abre a prova lacrada, uma única vez, e grava relatorios/prova.json; exige docs/abertura-da-prova.md")
+    p.add_argument("--ensaio", action="store_true", help="o mesmo percurso sobre o desenvolvimento, sem abrir nada; grava relatorios/prova-ensaio.json")
+    comandos.add_parser("relatorio", help="escreve docs/relatorio.md e os gráficos dele, só a partir dos JSON de relatorios/")
+    args = analisador.parse_args()
+    if args.comando == "regras":
+        from . import placar_das_regras, tempo
+
+        captura = args.captura or captura_padrao()
+        tabelas = placar_das_regras.tabelas_de_desenvolvimento(captura)
+        destino = placar_das_regras.gravar(placar_das_regras.medir(tempo.Base(tabelas), captura))
+        print(f"medidas das regras simples em {destino}")
+    elif args.comando == "ciclo":
+        from . import ciclo, placar_das_regras, tempo
+
+        captura = args.captura or captura_padrao()
+        try:
+            ciclo.conferir_registro(args.numero)  # antes de carregar as tabelas
+            saida = ciclo.rodar(tempo.Base(placar_das_regras.tabelas_de_desenvolvimento(captura)), captura, args.numero)
+        except ciclo.CicloRecusado as erro:
+            raise SystemExit(f"ciclo {args.numero} recusado: {erro}")
+        destino = ciclo.gravar(saida)
+        print(f"ciclo {args.numero}: {'com' if saida['ganho_do_ciclo']['ganho'] else 'sem'} ganho; medidas em {destino}")
+    elif args.comando == "prova":
+        from . import prova
+
+        # Sem opção de captura: a prova é a da captura de referência.
+        try:
+            destino = (prova.ensaiar if args.ensaio else prova.abrir)(captura_padrao())
+        except lacre.ProvaLacrada as erro:
+            raise SystemExit(f"prova recusada: {erro}")
+        except prova.ResultadoForaDoGit as erro:
+            raise SystemExit(f"atenção: {erro}")
+        saida = json.loads(destino.read_text(encoding="utf-8"))
+        for horizonte, veredito in saida["vereditos"].items():
+            print(f"{horizonte}: {prova.MODELO_POR_HORIZONTE[horizonte]} {veredito}")
+        conferencia = saida.get("conferencia_do_desenvolvimento", {})
+        if conferencia.get("erro"):
+            print(f"aviso: a conferência com o desenvolvimento falhou e não foi feita: {conferencia['erro']}")
+        elif conferencia.get("atinge_o_que_o_metodo_le"):
+            print("aviso: há diferença para o desenvolvimento gravado em algo que o método lê; ver conferencia_do_desenvolvimento")
+        print(f"{'ensaio' if args.ensaio else 'prova'}: medidas em {destino}")
+        if not args.ensaio:
+            print("faça `git push`: o resultado e a marca de abertura já estão em commit, mas só nesta máquina")
+    elif args.comando == "relatorio":
+        from . import relatorio_da_prova
+
+        try:
+            print(f"relatório do experimento em {relatorio_da_prova.gravar(RELATORIOS, DOCS)}")
+        except relatorio_da_prova.RelatorioRecusado as erro:
+            raise SystemExit(f"relatório não gerado: {erro}")
+    elif args.comando == "base":
+        base(args.captura or captura_padrao())
+    elif args.comando == "capturar":
+        capturar(args.captura or hoje_em_brasilia())
+
+
+if __name__ == "__main__":
+    main()

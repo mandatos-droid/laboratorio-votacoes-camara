@@ -1,0 +1,1263 @@
+ano,tipo,nome_tipo,partido,n_votacoes,n_votos,n_sim_ou_nao,n_sim,n_com_orientacao,n_de_acordo,pct_sim,pct_de_acordo
+2019,MPV,Medida provisória,AVANTE,84,440,426,186,274,235,43.7,85.8
+2019,MPV,Medida provisória,CIDADANIA,83,510,509,240,379,367,47.2,96.8
+2019,MPV,Medida provisória,DEM,84,1567,1508,648,1491,1450,43.0,97.3
+2019,MPV,Medida provisória,MDB,84,2021,2006,890,2006,1905,44.4,95.0
+2019,MPV,Medida provisória,NOVO,84,635,635,280,635,634,44.1,99.8
+2019,MPV,Medida provisória,PATRIOTA,84,334,334,132,201,197,39.5,98.0
+2019,MPV,Medida provisória,PCDOB,84,475,290,117,267,263,40.3,98.5
+2019,MPV,Medida provisória,PDT,84,1527,1177,548,971,869,46.6,89.5
+2019,MPV,Medida provisória,PHS,29,33,33,18,0,0,54.5,
+2019,MPV,Medida provisória,PL,69,1944,1923,786,1898,1803,40.9,95.0
+2019,MPV,Medida provisória,PMN,78,122,119,56,14,13,47.1,92.9
+2019,MPV,Medida provisória,PODE,83,612,606,291,368,308,48.0,83.7
+2019,MPV,Medida provisória,PP,84,2121,2117,891,2117,2013,42.1,95.1
+2019,MPV,Medida provisória,PPL,1,1,1,1,0,0,100.0,
+2019,MPV,Medida provisória,PPS,1,6,6,6,6,6,100.0,100.0
+2019,MPV,Medida provisória,PR,15,387,387,164,387,386,42.4,99.7
+2019,MPV,Medida provisória,PRB,57,1237,1235,622,1235,1193,50.4,96.6
+2019,MPV,Medida provisória,PROS,84,617,614,254,426,335,41.4,78.6
+2019,MPV,Medida provisória,PRP,16,17,17,5,0,0,29.4,
+2019,MPV,Medida provisória,PSB,84,2051,1430,645,1122,908,45.1,80.9
+2019,MPV,Medida provisória,PSC,84,501,491,218,314,286,44.4,91.1
+2019,MPV,Medida provisória,PSD,84,2188,2175,934,1997,1905,42.9,95.4
+2019,MPV,Medida provisória,PSDB,84,1828,1814,789,1673,1606,43.5,96.0
+2019,MPV,Medida provisória,PSL,84,3654,3637,1574,3599,3590,43.3,99.7
+2019,MPV,Medida provisória,PSOL,84,579,237,128,177,177,54.0,100.0
+2019,MPV,Medida provisória,PT,84,2633,1473,729,1384,1373,49.5,99.2
+2019,MPV,Medida provisória,PTB,84,722,716,305,716,676,42.6,94.4
+2019,MPV,Medida provisória,PTC,1,2,2,2,0,0,100.0,
+2019,MPV,Medida provisória,PV,84,265,222,99,140,119,44.6,85.0
+2019,MPV,Medida provisória,REDE,61,61,41,20,8,8,48.8,100.0
+2019,MPV,Medida provisória,REPUBLICANOS,27,577,557,146,537,536,26.2,99.8
+2019,MPV,Medida provisória,S.PART.,42,42,42,19,0,0,45.2,
+2019,MPV,Medida provisória,SOLIDARIEDADE,84,785,785,346,748,737,44.1,98.5
+2019,MSC,Mensagem,AVANTE,1,6,6,5,6,5,83.3,83.3
+2019,MSC,Mensagem,CIDADANIA,1,8,8,8,8,8,100.0,100.0
+2019,MSC,Mensagem,DEM,1,18,18,18,18,18,100.0,100.0
+2019,MSC,Mensagem,MDB,1,24,24,24,24,24,100.0,100.0
+2019,MSC,Mensagem,NOVO,1,8,8,8,8,8,100.0,100.0
+2019,MSC,Mensagem,PATRIOTA,1,5,5,5,5,5,100.0,100.0
+2019,MSC,Mensagem,PCDOB,1,7,7,0,7,7,0.0,100.0
+2019,MSC,Mensagem,PDT,1,21,21,8,21,13,38.1,61.9
+2019,MSC,Mensagem,PL,1,31,31,31,31,31,100.0,100.0
+2019,MSC,Mensagem,PMN,1,1,1,1,1,1,100.0,100.0
+2019,MSC,Mensagem,PODE,1,11,11,10,11,10,90.9,90.9
+2019,MSC,Mensagem,PP,1,28,28,28,28,28,100.0,100.0
+2019,MSC,Mensagem,PROS,1,6,6,5,6,5,83.3,83.3
+2019,MSC,Mensagem,PSB,1,29,29,13,29,16,44.8,55.2
+2019,MSC,Mensagem,PSC,1,6,6,5,6,5,83.3,83.3
+2019,MSC,Mensagem,PSD,1,31,31,30,31,30,96.8,96.8
+2019,MSC,Mensagem,PSDB,1,30,30,30,30,30,100.0,100.0
+2019,MSC,Mensagem,PSL,1,47,47,47,47,47,100.0,100.0
+2019,MSC,Mensagem,PSOL,1,9,9,0,9,9,0.0,100.0
+2019,MSC,Mensagem,PT,1,46,46,0,46,46,0.0,100.0
+2019,MSC,Mensagem,PTB,1,12,12,12,12,12,100.0,100.0
+2019,MSC,Mensagem,PV,1,4,4,3,4,3,75.0,75.0
+2019,MSC,Mensagem,REDE,1,1,1,0,0,0,0.0,
+2019,MSC,Mensagem,REPUBLICANOS,1,28,27,27,27,27,100.0,100.0
+2019,MSC,Mensagem,SOLIDARIEDADE,1,12,12,12,12,12,100.0,100.0
+2019,PDC,Projeto de decreto legislativo (sigla antiga),AVANTE,2,10,8,1,0,0,12.5,
+2019,PDC,Projeto de decreto legislativo (sigla antiga),DC,2,2,2,0,0,0,0.0,
+2019,PDC,Projeto de decreto legislativo (sigla antiga),DEM,2,33,33,0,0,0,0.0,
+2019,PDC,Projeto de decreto legislativo (sigla antiga),MDB,2,41,37,1,0,0,2.7,
+2019,PDC,Projeto de decreto legislativo (sigla antiga),NOVO,2,15,15,0,15,15,0.0,100.0
+2019,PDC,Projeto de decreto legislativo (sigla antiga),PATRIOTA,2,8,8,0,5,5,0.0,100.0
+2019,PDC,Projeto de decreto legislativo (sigla antiga),PCDOB,2,10,6,0,0,0,0.0,
+2019,PDC,Projeto de decreto legislativo (sigla antiga),PDT,2,42,36,0,0,0,0.0,
+2019,PDC,Projeto de decreto legislativo (sigla antiga),PHS,2,10,10,1,0,0,10.0,
+2019,PDC,Projeto de decreto legislativo (sigla antiga),PMN,2,4,3,0,0,0,0.0,
+2019,PDC,Projeto de decreto legislativo (sigla antiga),PODE,2,19,16,1,0,0,6.2,
+2019,PDC,Projeto de decreto legislativo (sigla antiga),PP,2,39,39,0,0,0,0.0,
+2019,PDC,Projeto de decreto legislativo (sigla antiga),PPS,2,16,16,0,16,16,0.0,100.0
+2019,PDC,Projeto de decreto legislativo (sigla antiga),PR,2,35,35,1,18,18,2.9,100.0
+2019,PDC,Projeto de decreto legislativo (sigla antiga),PRB,2,31,30,2,0,0,6.7,
+2019,PDC,Projeto de decreto legislativo (sigla antiga),PROS,2,13,13,0,0,0,0.0,
+2019,PDC,Projeto de decreto legislativo (sigla antiga),PRP,2,5,5,0,0,0,0.0,
+2019,PDC,Projeto de decreto legislativo (sigla antiga),PSB,2,37,37,0,37,37,0.0,100.0
+2019,PDC,Projeto de decreto legislativo (sigla antiga),PSC,2,13,9,2,0,0,22.2,
+2019,PDC,Projeto de decreto legislativo (sigla antiga),PSD,2,40,37,1,0,0,2.7,
+2019,PDC,Projeto de decreto legislativo (sigla antiga),PSDB,2,33,31,2,0,0,6.5,
+2019,PDC,Projeto de decreto legislativo (sigla antiga),PSL,2,89,88,1,0,0,1.1,
+2019,PDC,Projeto de decreto legislativo (sigla antiga),PSOL,2,16,0,0,0,0,,
+2019,PDC,Projeto de decreto legislativo (sigla antiga),PT,2,58,0,0,0,0,,
+2019,PDC,Projeto de decreto legislativo (sigla antiga),PTB,2,18,18,0,0,0,0.0,
+2019,PDC,Projeto de decreto legislativo (sigla antiga),PTC,2,3,3,0,0,0,0.0,
+2019,PDC,Projeto de decreto legislativo (sigla antiga),PV,2,3,3,0,0,0,0.0,
+2019,PDC,Projeto de decreto legislativo (sigla antiga),REDE,2,2,2,0,0,0,0.0,
+2019,PDC,Projeto de decreto legislativo (sigla antiga),SOLIDARIEDADE,2,17,17,0,0,0,0.0,
+2019,PDL,Projeto de decreto legislativo,AVANTE,10,44,44,19,18,13,43.2,72.2
+2019,PDL,Projeto de decreto legislativo,CIDADANIA,8,60,54,24,53,52,44.4,98.1
+2019,PDL,Projeto de decreto legislativo,DC,2,2,2,1,2,2,50.0,100.0
+2019,PDL,Projeto de decreto legislativo,DEM,10,186,182,84,123,122,46.2,99.2
+2019,PDL,Projeto de decreto legislativo,MDB,10,240,238,121,191,187,50.8,97.9
+2019,PDL,Projeto de decreto legislativo,NOVO,10,73,65,22,65,65,33.8,100.0
+2019,PDL,Projeto de decreto legislativo,PATRIOTA,10,44,44,19,29,29,43.2,100.0
+2019,PDL,Projeto de decreto legislativo,PCDOB,10,67,63,29,63,63,46.0,100.0
+2019,PDL,Projeto de decreto legislativo,PDT,10,213,184,113,162,145,61.4,89.5
+2019,PDL,Projeto de decreto legislativo,PHS,2,9,9,5,0,0,55.6,
+2019,PDL,Projeto de decreto legislativo,PL,8,236,235,122,235,231,51.9,98.3
+2019,PDL,Projeto de decreto legislativo,PMN,10,14,13,7,5,5,53.8,100.0
+2019,PDL,Projeto de decreto legislativo,PODE,10,69,64,31,43,39,48.4,90.7
+2019,PDL,Projeto de decreto legislativo,PP,10,244,242,133,191,186,55.0,97.4
+2019,PDL,Projeto de decreto legislativo,PPL,2,2,2,1,0,0,50.0,
+2019,PDL,Projeto de decreto legislativo,PPS,2,13,13,7,13,13,53.8,100.0
+2019,PDL,Projeto de decreto legislativo,PR,2,48,47,27,0,0,57.4,
+2019,PDL,Projeto de decreto legislativo,PRB,2,51,51,27,0,0,52.9,
+2019,PDL,Projeto de decreto legislativo,PROS,10,69,69,37,63,52,53.6,82.5
+2019,PDL,Projeto de decreto legislativo,PRP,2,6,6,3,0,0,50.0,
+2019,PDL,Projeto de decreto legislativo,PSB,10,232,208,103,171,136,49.5,79.5
+2019,PDL,Projeto de decreto legislativo,PSC,10,66,64,31,50,48,48.4,96.0
+2019,PDL,Projeto de decreto legislativo,PSD,10,258,258,133,216,209,51.6,96.8
+2019,PDL,Projeto de decreto legislativo,PSDB,10,230,227,120,176,173,52.9,98.3
+2019,PDL,Projeto de decreto legislativo,PSL,10,429,425,175,325,325,41.2,100.0
+2019,PDL,Projeto de decreto legislativo,PSOL,10,66,44,28,41,41,63.6,100.0
+2019,PDL,Projeto de decreto legislativo,PT,10,354,232,154,210,210,66.4,100.0
+2019,PDL,Projeto de decreto legislativo,PTB,10,85,85,48,70,70,56.5,100.0
+2019,PDL,Projeto de decreto legislativo,PTC,2,4,4,2,0,0,50.0,
+2019,PDL,Projeto de decreto legislativo,PV,10,33,31,13,15,13,41.9,86.7
+2019,PDL,Projeto de decreto legislativo,REDE,7,7,5,3,3,3,60.0,100.0
+2019,PDL,Projeto de decreto legislativo,REPUBLICANOS,8,183,182,97,182,182,53.3,100.0
+2019,PDL,Projeto de decreto legislativo,SOLIDARIEDADE,10,103,103,56,94,92,54.4,97.9
+2019,PEC,Proposta de emenda à Constituição,AVANTE,65,380,380,225,356,303,59.2,85.1
+2019,PEC,Proposta de emenda à Constituição,CIDADANIA,60,419,419,244,412,395,58.2,95.9
+2019,PEC,Proposta de emenda à Constituição,DEM,65,1473,1432,917,1432,1418,64.0,99.0
+2019,PEC,Proposta de emenda à Constituição,MDB,65,1743,1742,1102,1702,1672,63.3,98.2
+2019,PEC,Proposta de emenda à Constituição,NOVO,65,487,487,282,431,431,57.9,100.0
+2019,PEC,Proposta de emenda à Constituição,PATRIOTA,65,286,286,174,262,258,60.8,98.5
+2019,PEC,Proposta de emenda à Constituição,PCDOB,65,437,351,148,337,336,42.2,99.7
+2019,PEC,Proposta de emenda à Constituição,PDT,65,1421,1224,628,1133,1057,51.3,93.3
+2019,PEC,Proposta de emenda à Constituição,PHS,34,34,34,21,9,9,61.8,100.0
+2019,PEC,Proposta de emenda à Constituição,PL,60,1918,1912,1186,1912,1866,62.0,97.6
+2019,PEC,Proposta de emenda à Constituição,PMN,59,75,75,36,33,33,48.0,100.0
+2019,PEC,Proposta de emenda à Constituição,PODE,65,509,509,310,492,463,60.9,94.1
+2019,PEC,Proposta de emenda à Constituição,PP,65,1991,1991,1270,1942,1883,63.8,97.0
+2019,PEC,Proposta de emenda à Constituição,PPL,5,5,5,3,5,5,60.0,100.0
+2019,PEC,Proposta de emenda à Constituição,PPS,5,38,38,24,38,38,63.2,100.0
+2019,PEC,Proposta de emenda à Constituição,PR,5,149,149,93,149,149,62.4,100.0
+2019,PEC,Proposta de emenda à Constituição,PRB,56,1542,1539,946,1539,1493,61.5,97.0
+2019,PEC,Proposta de emenda à Constituição,PROS,65,539,538,304,505,397,56.5,78.6
+2019,PEC,Proposta de emenda à Constituição,PRP,5,5,5,3,5,5,60.0,100.0
+2019,PEC,Proposta de emenda à Constituição,PSB,65,1797,1662,807,1542,1339,48.6,86.8
+2019,PEC,Proposta de emenda à Constituição,PSC,65,440,437,257,419,389,58.8,92.8
+2019,PEC,Proposta de emenda à Constituição,PSD,65,1989,1987,1224,1987,1882,61.6,94.7
+2019,PEC,Proposta de emenda à Constituição,PSDB,65,1622,1618,1003,1618,1570,62.0,97.0
+2019,PEC,Proposta de emenda à Constituição,PSL,65,3001,2990,1858,2870,2843,62.1,99.1
+2019,PEC,Proposta de emenda à Constituição,PSOL,65,544,416,163,389,388,39.2,99.7
+2019,PEC,Proposta de emenda à Constituição,PT,65,2985,2313,1016,2241,2222,43.9,99.2
+2019,PEC,Proposta de emenda à Constituição,PTB,65,665,665,412,648,633,62.0,97.7
+2019,PEC,Proposta de emenda à Constituição,PV,65,226,226,129,191,148,57.1,77.5
+2019,PEC,Proposta de emenda à Constituição,REDE,59,59,58,31,22,22,53.4,100.0
+2019,PEC,Proposta de emenda à Constituição,REPUBLICANOS,9,218,218,134,218,214,61.5,98.2
+2019,PEC,Proposta de emenda à Constituição,S.PART.,55,55,54,32,0,0,59.3,
+2019,PEC,Proposta de emenda à Constituição,SOLIDARIEDADE,65,754,753,464,748,705,61.6,94.3
+2019,PL,Projeto de lei,AVANTE,134,711,704,349,270,234,49.6,86.7
+2019,PL,Projeto de lei,CIDADANIA,113,770,728,404,647,634,55.5,98.0
+2019,PL,Projeto de lei,DC,4,4,4,2,2,1,50.0,50.0
+2019,PL,Projeto de lei,DEM,134,2518,2420,1084,2303,2211,44.8,96.0
+2019,PL,Projeto de lei,MDB,134,3087,3068,1397,2831,2640,45.5,93.3
+2019,PL,Projeto de lei,NOVO,134,1016,976,470,961,958,48.2,99.7
+2019,PL,Projeto de lei,PATRIOTA,134,528,525,244,246,210,46.5,85.4
+2019,PL,Projeto de lei,PCDOB,134,791,603,311,521,501,51.6,96.2
+2019,PL,Projeto de lei,PDT,134,2643,2337,1067,1542,1400,45.7,90.8
+2019,PL,Projeto de lei,PHS,27,37,37,12,0,0,32.4,
+2019,PL,Projeto de lei,PL,112,3033,2966,1384,2857,2732,46.7,95.6
+2019,PL,Projeto de lei,PMN,98,135,132,61,50,48,46.2,96.0
+2019,PL,Projeto de lei,PODE,133,975,899,496,544,439,55.2,80.7
+2019,PL,Projeto de lei,PP,134,3509,3496,1593,3282,3104,45.6,94.6
+2019,PL,Projeto de lei,PPL,16,16,16,7,0,0,43.8,
+2019,PL,Projeto de lei,PPS,21,143,143,47,143,134,32.9,93.7
+2019,PL,Projeto de lei,PR,22,612,610,196,526,511,32.1,97.1
+2019,PL,Projeto de lei,PRB,38,924,921,364,873,808,39.5,92.6
+2019,PL,Projeto de lei,PROS,134,928,920,435,513,418,47.3,81.5
+2019,PL,Projeto de lei,PRP,19,21,21,8,0,0,38.1,
+2019,PL,Projeto de lei,PSB,134,3217,2982,1563,1932,1640,52.4,84.9
+2019,PL,Projeto de lei,PSC,134,804,799,364,664,603,45.6,90.8
+2019,PL,Projeto de lei,PSD,134,3496,3473,1443,3049,2820,41.5,92.5
+2019,PL,Projeto de lei,PSDB,134,3014,2998,1558,2846,2575,52.0,90.5
+2019,PL,Projeto de lei,PSL,134,5393,5218,2438,4774,4624,46.7,96.9
+2019,PL,Projeto de lei,PSOL,134,1039,542,301,438,424,55.5,96.8
+2019,PL,Projeto de lei,PT,134,4816,2886,1249,2474,2456,43.3,99.3
+2019,PL,Projeto de lei,PTB,134,1186,1184,563,1094,1021,47.6,93.3
+2019,PL,Projeto de lei,PTC,2,4,4,1,0,0,25.0,
+2019,PL,Projeto de lei,PV,134,427,408,210,303,270,51.5,89.1
+2019,PL,Projeto de lei,REDE,87,87,74,42,15,15,56.8,100.0
+2019,PL,Projeto de lei,REPUBLICANOS,96,2151,2142,1001,1943,1902,46.7,97.9
+2019,PL,Projeto de lei,S.PART.,32,32,32,16,0,0,50.0,
+2019,PL,Projeto de lei,SOLIDARIEDADE,134,1276,1275,547,1125,1058,42.9,94.0
+2019,PLP,Projeto de lei complementar,AVANTE,23,119,119,52,72,64,43.7,88.9
+2019,PLP,Projeto de lei complementar,CIDADANIA,10,66,65,33,57,54,50.8,94.7
+2019,PLP,Projeto de lei complementar,DC,12,12,12,4,6,2,33.3,33.3
+2019,PLP,Projeto de lei complementar,DEM,23,446,432,247,384,377,57.2,98.2
+2019,PLP,Projeto de lei complementar,MDB,23,576,573,298,533,491,52.0,92.1
+2019,PLP,Projeto de lei complementar,NOVO,23,171,171,76,155,155,44.4,100.0
+2019,PLP,Projeto de lei complementar,PATRIOTA,23,86,83,47,74,69,56.6,93.2
+2019,PLP,Projeto de lei complementar,PCDOB,23,151,141,71,88,82,50.4,93.2
+2019,PLP,Projeto de lei complementar,PDT,23,484,451,212,275,269,47.0,97.8
+2019,PLP,Projeto de lei complementar,PHS,17,74,74,36,0,0,48.6,
+2019,PLP,Projeto de lei complementar,PL,6,141,140,99,118,113,70.7,95.8
+2019,PLP,Projeto de lei complementar,PMN,19,46,46,23,35,32,50.0,91.4
+2019,PLP,Projeto de lei complementar,PODE,23,195,195,107,133,98,54.9,73.7
+2019,PLP,Projeto de lei complementar,PP,23,594,592,317,543,523,53.5,96.3
+2019,PLP,Projeto de lei complementar,PPL,9,9,9,1,0,0,11.1,
+2019,PLP,Projeto de lei complementar,PPS,13,90,90,42,90,90,46.7,100.0
+2019,PLP,Projeto de lei complementar,PR,17,446,445,210,393,369,47.2,93.9
+2019,PLP,Projeto de lei complementar,PRB,17,435,433,191,408,317,44.1,77.7
+2019,PLP,Projeto de lei complementar,PROS,23,166,165,81,89,63,49.1,70.8
+2019,PLP,Projeto de lei complementar,PRP,13,35,35,19,0,0,54.3,
+2019,PLP,Projeto de lei complementar,PSB,23,555,514,258,443,404,50.2,91.2
+2019,PLP,Projeto de lei complementar,PSC,23,146,146,82,116,109,56.2,94.0
+2019,PLP,Projeto de lei complementar,PSD,23,608,605,334,560,520,55.2,92.9
+2019,PLP,Projeto de lei complementar,PSDB,23,531,529,311,485,470,58.8,96.9
+2019,PLP,Projeto de lei complementar,PSL,23,988,981,552,877,876,56.3,99.9
+2019,PLP,Projeto de lei complementar,PSOL,23,181,114,59,114,114,51.8,100.0
+2019,PLP,Projeto de lei complementar,PT,23,828,650,309,585,576,47.5,98.5
+2019,PLP,Projeto de lei complementar,PTB,23,199,199,95,183,155,47.7,84.7
+2019,PLP,Projeto de lei complementar,PTC,12,23,23,12,0,0,52.2,
+2019,PLP,Projeto de lei complementar,PV,23,67,67,36,44,36,53.7,81.8
+2019,PLP,Projeto de lei complementar,REDE,16,16,16,7,0,0,43.8,
+2019,PLP,Projeto de lei complementar,REPUBLICANOS,6,102,98,71,83,83,72.4,100.0
+2019,PLP,Projeto de lei complementar,S.PART.,5,5,5,2,0,0,40.0,
+2019,PLP,Projeto de lei complementar,SOLIDARIEDADE,23,237,237,115,165,137,48.5,83.0
+2019,REC,Recurso,AVANTE,1,6,6,1,0,0,16.7,
+2019,REC,Recurso,CIDADANIA,1,7,7,0,7,7,0.0,100.0
+2019,REC,Recurso,DEM,1,22,21,1,21,20,4.8,95.2
+2019,REC,Recurso,MDB,1,25,25,2,25,23,8.0,92.0
+2019,REC,Recurso,NOVO,1,8,8,8,8,8,100.0,100.0
+2019,REC,Recurso,PATRIOTA,1,4,4,0,4,4,0.0,100.0
+2019,REC,Recurso,PCDOB,1,6,6,6,6,6,100.0,100.0
+2019,REC,Recurso,PDT,1,24,24,7,0,0,29.2,
+2019,REC,Recurso,PL,1,33,33,2,33,31,6.1,93.9
+2019,REC,Recurso,PODE,1,8,8,2,8,6,25.0,75.0
+2019,REC,Recurso,PP,1,29,29,1,29,28,3.4,96.6
+2019,REC,Recurso,PROS,1,9,9,4,9,5,44.4,55.6
+2019,REC,Recurso,PSB,1,29,29,21,29,21,72.4,72.4
+2019,REC,Recurso,PSC,1,9,9,2,9,7,22.2,77.8
+2019,REC,Recurso,PSD,1,32,32,4,32,28,12.5,87.5
+2019,REC,Recurso,PSDB,1,30,30,4,30,26,13.3,86.7
+2019,REC,Recurso,PSL,1,49,49,6,49,43,12.2,87.8
+2019,REC,Recurso,PSOL,1,10,10,10,10,10,100.0,100.0
+2019,REC,Recurso,PT,1,45,45,45,45,45,100.0,100.0
+2019,REC,Recurso,PTB,1,9,9,2,9,7,22.2,77.8
+2019,REC,Recurso,PV,1,3,3,1,0,0,33.3,
+2019,REC,Recurso,REDE,1,1,1,1,0,0,100.0,
+2019,REC,Recurso,REPUBLICANOS,1,29,29,0,29,29,0.0,100.0
+2019,REC,Recurso,SOLIDARIEDADE,1,12,12,1,12,11,8.3,91.7
+2019,REQ,Requerimento,AVANTE,1,7,7,7,7,7,100.0,100.0
+2019,REQ,Requerimento,CIDADANIA,1,6,6,6,6,6,100.0,100.0
+2019,REQ,Requerimento,DEM,1,14,14,11,14,11,78.6,78.6
+2019,REQ,Requerimento,MDB,1,23,23,19,23,19,82.6,82.6
+2019,REQ,Requerimento,NOVO,1,7,7,0,7,7,0.0,100.0
+2019,REQ,Requerimento,PATRIOTA,1,4,4,4,4,4,100.0,100.0
+2019,REQ,Requerimento,PCDOB,1,7,7,7,7,7,100.0,100.0
+2019,REQ,Requerimento,PDT,1,19,19,19,19,19,100.0,100.0
+2019,REQ,Requerimento,PHS,1,1,1,1,0,0,100.0,
+2019,REQ,Requerimento,PMN,1,2,2,1,2,1,50.0,50.0
+2019,REQ,Requerimento,PODE,1,5,5,3,5,3,60.0,60.0
+2019,REQ,Requerimento,PP,1,29,29,26,29,26,89.7,89.7
+2019,REQ,Requerimento,PR,1,23,23,19,23,19,82.6,82.6
+2019,REQ,Requerimento,PRB,1,24,23,21,23,21,91.3,91.3
+2019,REQ,Requerimento,PROS,1,8,8,8,0,0,100.0,
+2019,REQ,Requerimento,PSB,1,29,29,28,29,28,96.6,96.6
+2019,REQ,Requerimento,PSC,1,5,5,3,0,0,60.0,
+2019,REQ,Requerimento,PSD,1,22,22,20,22,20,90.9,90.9
+2019,REQ,Requerimento,PSDB,1,23,23,20,23,20,87.0,87.0
+2019,REQ,Requerimento,PSL,1,46,46,0,46,46,0.0,100.0
+2019,REQ,Requerimento,PSOL,1,10,10,10,10,10,100.0,100.0
+2019,REQ,Requerimento,PT,1,50,50,50,50,50,100.0,100.0
+2019,REQ,Requerimento,PTB,1,10,10,10,10,10,100.0,100.0
+2019,REQ,Requerimento,PV,1,3,3,3,0,0,100.0,
+2019,REQ,Requerimento,REDE,1,1,1,1,1,1,100.0,100.0
+2019,REQ,Requerimento,S.PART.,1,1,1,1,0,0,100.0,
+2019,REQ,Requerimento,SOLIDARIEDADE,1,11,11,9,11,9,81.8,81.8
+2020,CMC,CMC,AVANTE,2,12,12,8,6,5,66.7,83.3
+2020,CMC,CMC,CIDADANIA,2,18,18,9,18,18,50.0,100.0
+2020,CMC,CMC,DEM,2,41,39,35,39,35,89.7,89.7
+2020,CMC,CMC,MDB,2,50,50,50,50,50,100.0,100.0
+2020,CMC,CMC,NOVO,2,12,12,6,12,12,50.0,100.0
+2020,CMC,CMC,PATRIOTA,2,2,2,0,0,0,0.0,
+2020,CMC,CMC,PCDOB,2,15,15,15,8,8,100.0,100.0
+2020,CMC,CMC,PDT,2,53,53,41,53,41,77.4,77.4
+2020,CMC,CMC,PL,2,54,54,51,54,51,94.4,94.4
+2020,CMC,CMC,PODE,2,14,14,10,8,8,71.4,100.0
+2020,CMC,CMC,PP,2,66,66,60,66,60,90.9,90.9
+2020,CMC,CMC,PROS,2,14,14,9,7,6,64.3,85.7
+2020,CMC,CMC,PSB,2,47,46,28,24,24,60.9,100.0
+2020,CMC,CMC,PSC,2,14,14,10,8,8,71.4,100.0
+2020,CMC,CMC,PSD,2,60,58,48,31,30,82.8,96.8
+2020,CMC,CMC,PSDB,2,54,53,34,28,28,64.2,100.0
+2020,CMC,CMC,PSL,2,94,93,48,93,90,51.6,96.8
+2020,CMC,CMC,PSOL,2,18,9,0,9,9,0.0,100.0
+2020,CMC,CMC,PT,2,86,83,80,83,80,96.4,96.4
+2020,CMC,CMC,PTB,2,21,21,21,21,21,100.0,100.0
+2020,CMC,CMC,PV,2,8,8,4,4,4,50.0,100.0
+2020,CMC,CMC,REDE,2,2,2,1,0,0,50.0,
+2020,CMC,CMC,REPUBLICANOS,2,58,58,54,58,54,93.1,93.1
+2020,CMC,CMC,SOLIDARIEDADE,2,21,21,18,21,18,85.7,85.7
+2020,MIP,MIP,AVANTE,1,5,5,5,0,0,100.0,
+2020,MIP,MIP,CIDADANIA,1,3,3,3,0,0,100.0,
+2020,MIP,MIP,DEM,1,17,17,17,0,0,100.0,
+2020,MIP,MIP,MDB,1,22,22,22,0,0,100.0,
+2020,MIP,MIP,NOVO,1,7,7,7,0,0,100.0,
+2020,MIP,MIP,PATRIOTA,1,2,2,2,0,0,100.0,
+2020,MIP,MIP,PCDOB,1,3,3,3,0,0,100.0,
+2020,MIP,MIP,PDT,1,20,20,20,0,0,100.0,
+2020,MIP,MIP,PL,1,29,29,29,0,0,100.0,
+2020,MIP,MIP,PODE,1,4,4,4,0,0,100.0,
+2020,MIP,MIP,PP,1,25,25,25,0,0,100.0,
+2020,MIP,MIP,PROS,1,8,8,8,0,0,100.0,
+2020,MIP,MIP,PSB,1,17,17,6,0,0,35.3,
+2020,MIP,MIP,PSC,1,2,2,2,0,0,100.0,
+2020,MIP,MIP,PSD,1,23,23,23,0,0,100.0,
+2020,MIP,MIP,PSDB,1,21,21,21,0,0,100.0,
+2020,MIP,MIP,PSL,1,37,37,37,0,0,100.0,
+2020,MIP,MIP,PSOL,1,1,1,0,0,0,0.0,
+2020,MIP,MIP,PT,1,42,42,40,42,40,95.2,95.2
+2020,MIP,MIP,PTB,1,6,6,6,0,0,100.0,
+2020,MIP,MIP,PV,1,3,3,3,0,0,100.0,
+2020,MIP,MIP,REDE,1,1,1,1,0,0,100.0,
+2020,MIP,MIP,REPUBLICANOS,1,28,28,28,0,0,100.0,
+2020,MIP,MIP,SOLIDARIEDADE,1,9,9,9,9,9,100.0,100.0
+2020,MPV,Medida provisória,AVANTE,177,944,929,393,724,587,42.3,81.1
+2020,MPV,Medida provisória,CIDADANIA,177,1209,1209,555,1130,1021,45.9,90.4
+2020,MPV,Medida provisória,DEM,177,3595,3533,1502,3293,3150,42.5,95.7
+2020,MPV,Medida provisória,MDB,177,4675,4671,2015,4107,4006,43.1,97.5
+2020,MPV,Medida provisória,NOVO,177,1377,1365,593,1357,1354,43.4,99.8
+2020,MPV,Medida provisória,PATRIOTA,176,759,754,320,264,260,42.4,98.5
+2020,MPV,Medida provisória,PCDOB,177,1294,1078,597,1029,1023,55.4,99.4
+2020,MPV,Medida provisória,PDT,177,4147,3823,1861,3603,3154,48.7,87.5
+2020,MPV,Medida provisória,PL,177,5372,5346,2257,5075,4883,42.2,96.2
+2020,MPV,Medida provisória,PODE,177,1430,1430,642,1235,1037,44.9,84.0
+2020,MPV,Medida provisória,PP,177,5107,5073,2164,4958,4858,42.7,98.0
+2020,MPV,Medida provisória,PROS,177,1439,1433,643,1231,1024,44.9,83.2
+2020,MPV,Medida provisória,PSB,177,4626,4153,1929,3862,3380,46.4,87.5
+2020,MPV,Medida provisória,PSC,177,1222,1218,522,668,630,42.9,94.3
+2020,MPV,Medida provisória,PSD,177,4736,4724,1973,4437,4139,41.8,93.3
+2020,MPV,Medida provisória,PSDB,177,4476,4472,2017,4372,4096,45.1,93.7
+2020,MPV,Medida provisória,PSL,177,7943,7901,3481,7677,7199,44.1,93.8
+2020,MPV,Medida provisória,PSOL,177,1386,1077,575,979,965,53.4,98.6
+2020,MPV,Medida provisória,PT,177,7734,6525,3192,6363,6311,48.9,99.2
+2020,MPV,Medida provisória,PTB,177,1539,1529,627,1422,1350,41.0,94.9
+2020,MPV,Medida provisória,PV,176,578,578,285,403,321,49.3,79.7
+2020,MPV,Medida provisória,REDE,166,166,150,74,123,123,49.3,100.0
+2020,MPV,Medida provisória,REPUBLICANOS,177,4468,4433,1864,4295,4209,42.0,98.0
+2020,MPV,Medida provisória,SOLIDARIEDADE,177,1936,1934,816,1655,1576,42.2,95.2
+2020,PDC,Projeto de decreto legislativo (sigla antiga),AVANTE,2,12,12,12,12,12,100.0,100.0
+2020,PDC,Projeto de decreto legislativo (sigla antiga),CIDADANIA,2,16,16,14,16,14,87.5,87.5
+2020,PDC,Projeto de decreto legislativo (sigla antiga),DEM,2,49,49,45,49,45,91.8,91.8
+2020,PDC,Projeto de decreto legislativo (sigla antiga),MDB,2,59,59,59,59,59,100.0,100.0
+2020,PDC,Projeto de decreto legislativo (sigla antiga),NOVO,2,16,16,0,16,16,0.0,100.0
+2020,PDC,Projeto de decreto legislativo (sigla antiga),PATRIOTA,2,11,11,7,11,7,63.6,63.6
+2020,PDC,Projeto de decreto legislativo (sigla antiga),PCDOB,2,17,17,17,17,17,100.0,100.0
+2020,PDC,Projeto de decreto legislativo (sigla antiga),PDT,2,54,54,54,54,54,100.0,100.0
+2020,PDC,Projeto de decreto legislativo (sigla antiga),PL,2,67,67,65,67,65,97.0,97.0
+2020,PDC,Projeto de decreto legislativo (sigla antiga),PODE,2,18,18,17,18,17,94.4,94.4
+2020,PDC,Projeto de decreto legislativo (sigla antiga),PP,2,67,67,67,67,67,100.0,100.0
+2020,PDC,Projeto de decreto legislativo (sigla antiga),PROS,2,18,18,18,18,18,100.0,100.0
+2020,PDC,Projeto de decreto legislativo (sigla antiga),PSB,2,59,59,57,59,57,96.6,96.6
+2020,PDC,Projeto de decreto legislativo (sigla antiga),PSC,2,14,14,12,0,0,85.7,
+2020,PDC,Projeto de decreto legislativo (sigla antiga),PSD,2,62,60,59,60,59,98.3,98.3
+2020,PDC,Projeto de decreto legislativo (sigla antiga),PSDB,2,56,56,56,56,56,100.0,100.0
+2020,PDC,Projeto de decreto legislativo (sigla antiga),PSL,2,96,92,47,0,0,51.1,
+2020,PDC,Projeto de decreto legislativo (sigla antiga),PSOL,2,20,20,20,20,20,100.0,100.0
+2020,PDC,Projeto de decreto legislativo (sigla antiga),PT,2,102,102,102,102,102,100.0,100.0
+2020,PDC,Projeto de decreto legislativo (sigla antiga),PTB,2,19,19,19,19,19,100.0,100.0
+2020,PDC,Projeto de decreto legislativo (sigla antiga),PV,2,6,6,6,6,6,100.0,100.0
+2020,PDC,Projeto de decreto legislativo (sigla antiga),REDE,2,2,2,2,2,2,100.0,100.0
+2020,PDC,Projeto de decreto legislativo (sigla antiga),REPUBLICANOS,2,57,56,54,0,0,96.4,
+2020,PDC,Projeto de decreto legislativo (sigla antiga),SOLIDARIEDADE,2,22,22,22,22,22,100.0,100.0
+2020,PEC,Proposta de emenda à Constituição,AVANTE,33,203,203,158,154,141,77.8,91.6
+2020,PEC,Proposta de emenda à Constituição,CIDADANIA,33,246,246,196,236,218,79.7,92.4
+2020,PEC,Proposta de emenda à Constituição,DEM,33,791,787,562,759,726,71.4,95.7
+2020,PEC,Proposta de emenda à Constituição,MDB,33,994,993,736,918,882,74.1,96.1
+2020,PEC,Proposta de emenda à Constituição,NOVO,33,257,257,169,248,248,65.8,100.0
+2020,PEC,Proposta de emenda à Constituição,PATRIOTA,33,161,161,118,94,91,73.3,96.8
+2020,PEC,Proposta de emenda à Constituição,PCDOB,33,255,255,193,239,239,75.7,100.0
+2020,PEC,Proposta de emenda à Constituição,PDT,33,851,851,690,785,747,81.1,95.2
+2020,PEC,Proposta de emenda à Constituição,PL,33,1161,1160,824,1069,1044,71.0,97.7
+2020,PEC,Proposta de emenda à Constituição,PODE,33,316,316,247,241,222,78.2,92.1
+2020,PEC,Proposta de emenda à Constituição,PP,33,1133,1130,840,1086,1062,74.3,97.8
+2020,PEC,Proposta de emenda à Constituição,PROS,33,288,288,221,218,197,76.7,90.4
+2020,PEC,Proposta de emenda à Constituição,PSB,33,926,925,739,877,825,79.9,94.1
+2020,PEC,Proposta de emenda à Constituição,PSC,33,245,245,175,199,183,71.4,92.0
+2020,PEC,Proposta de emenda à Constituição,PSD,33,1003,1002,787,962,911,78.5,94.7
+2020,PEC,Proposta de emenda à Constituição,PSDB,33,935,933,747,831,797,80.1,95.9
+2020,PEC,Proposta de emenda à Constituição,PSL,33,1611,1601,1099,1477,1367,68.6,92.6
+2020,PEC,Proposta de emenda à Constituição,PSOL,33,282,282,180,274,269,63.8,98.2
+2020,PEC,Proposta de emenda à Constituição,PT,33,1615,1610,1034,1482,1423,64.2,96.0
+2020,PEC,Proposta de emenda à Constituição,PTB,33,318,318,244,283,274,76.7,96.8
+2020,PEC,Proposta de emenda à Constituição,PV,33,122,122,88,104,91,72.1,87.5
+2020,PEC,Proposta de emenda à Constituição,REDE,33,33,33,24,30,30,72.7,100.0
+2020,PEC,Proposta de emenda à Constituição,REPUBLICANOS,33,964,964,735,882,876,76.2,99.3
+2020,PEC,Proposta de emenda à Constituição,SOLIDARIEDADE,33,422,422,326,402,385,77.3,95.8
+2020,PL,Projeto de lei,AVANTE,105,596,538,224,406,339,41.6,83.5
+2020,PL,Projeto de lei,CIDADANIA,105,739,739,313,694,636,42.4,91.6
+2020,PL,Projeto de lei,DEM,105,2325,2277,884,2104,1967,38.8,93.5
+2020,PL,Projeto de lei,MDB,105,2710,2710,1099,2411,2296,40.6,95.2
+2020,PL,Projeto de lei,NOVO,105,830,819,286,819,819,34.9,100.0
+2020,PL,Projeto de lei,PATRIOTA,105,440,422,163,122,118,38.6,96.7
+2020,PL,Projeto de lei,PCDOB,105,785,711,383,687,682,53.9,99.3
+2020,PL,Projeto de lei,PDT,105,2553,2345,1175,2244,1972,50.1,87.9
+2020,PL,Projeto de lei,PL,105,2965,2881,1211,2737,2614,42.0,95.5
+2020,PL,Projeto de lei,PODE,105,873,835,382,645,548,45.7,85.0
+2020,PL,Projeto de lei,PP,105,3098,2872,1232,2706,2588,42.9,95.6
+2020,PL,Projeto de lei,PROS,105,872,872,392,610,525,45.0,86.1
+2020,PL,Projeto de lei,PSB,105,2735,2544,1194,2409,2082,46.9,86.4
+2020,PL,Projeto de lei,PSC,105,734,701,282,275,256,40.2,93.1
+2020,PL,Projeto de lei,PSD,105,2782,2602,1059,2479,2292,40.7,92.5
+2020,PL,Projeto de lei,PSDB,105,2632,2632,1114,2528,2290,42.3,90.6
+2020,PL,Projeto de lei,PSL,105,4752,4725,1767,4585,4263,37.4,93.0
+2020,PL,Projeto de lei,PSOL,105,894,770,425,736,725,55.2,98.5
+2020,PL,Projeto de lei,PT,105,4870,4388,2253,4203,4169,51.3,99.2
+2020,PL,Projeto de lei,PTB,105,923,908,443,812,772,48.8,95.1
+2020,PL,Projeto de lei,PV,105,354,354,173,247,208,48.9,84.2
+2020,PL,Projeto de lei,REDE,105,105,94,51,85,84,54.3,98.8
+2020,PL,Projeto de lei,REPUBLICANOS,105,2734,2533,993,2384,2325,39.2,97.5
+2020,PL,Projeto de lei,SOLIDARIEDADE,105,1119,1052,464,915,863,44.1,94.3
+2020,PLP,Projeto de lei complementar,AVANTE,62,427,427,212,294,278,49.6,94.6
+2020,PLP,Projeto de lei complementar,CIDADANIA,62,435,435,195,385,356,44.8,92.5
+2020,PLP,Projeto de lei complementar,DEM,62,1377,1358,669,1342,1277,49.3,95.2
+2020,PLP,Projeto de lei complementar,MDB,62,1542,1542,774,1254,1207,50.2,96.3
+2020,PLP,Projeto de lei complementar,NOVO,62,493,484,194,468,468,40.1,100.0
+2020,PLP,Projeto de lei complementar,PATRIOTA,61,271,271,131,118,115,48.3,97.5
+2020,PLP,Projeto de lei complementar,PCDOB,62,482,478,248,408,404,51.9,99.0
+2020,PLP,Projeto de lei complementar,PDT,62,1529,1526,857,1374,1259,56.2,91.6
+2020,PLP,Projeto de lei complementar,PL,62,1912,1909,943,1871,1809,49.4,96.7
+2020,PLP,Projeto de lei complementar,PODE,62,518,518,246,445,387,47.5,87.0
+2020,PLP,Projeto de lei complementar,PP,62,1957,1956,1024,1777,1710,52.4,96.2
+2020,PLP,Projeto de lei complementar,PROS,62,487,487,266,444,381,54.6,85.8
+2020,PLP,Projeto de lei complementar,PSB,62,1639,1638,853,1579,1413,52.1,89.5
+2020,PLP,Projeto de lei complementar,PSC,62,429,429,208,255,233,48.5,91.4
+2020,PLP,Projeto de lei complementar,PSD,62,1734,1732,851,1566,1506,49.1,96.2
+2020,PLP,Projeto de lei complementar,PSDB,62,1625,1624,857,1504,1413,52.8,93.9
+2020,PLP,Projeto de lei complementar,PSL,62,2855,2842,1342,2746,2627,47.2,95.7
+2020,PLP,Projeto de lei complementar,PSOL,62,527,518,253,517,515,48.8,99.6
+2020,PLP,Projeto de lei complementar,PT,62,2953,2853,1450,2778,2729,50.8,98.2
+2020,PLP,Projeto de lei complementar,PTB,62,536,536,262,444,431,48.9,97.1
+2020,PLP,Projeto de lei complementar,PV,62,220,220,115,161,136,52.3,84.5
+2020,PLP,Projeto de lei complementar,REDE,60,60,60,30,53,53,50.0,100.0
+2020,PLP,Projeto de lei complementar,REPUBLICANOS,62,1587,1586,784,1436,1423,49.4,99.1
+2020,PLP,Projeto de lei complementar,SOLIDARIEDADE,62,681,681,339,548,519,49.8,94.7
+2020,REQ,Requerimento,AVANTE,11,65,64,58,44,39,90.6,88.6
+2020,REQ,Requerimento,CIDADANIA,11,82,82,74,82,82,90.2,100.0
+2020,REQ,Requerimento,DEM,11,230,223,215,223,215,96.4,96.4
+2020,REQ,Requerimento,MDB,11,273,273,262,250,240,96.0,96.0
+2020,REQ,Requerimento,NOVO,11,86,83,60,83,83,72.3,100.0
+2020,REQ,Requerimento,PATRIOTA,11,53,53,46,36,33,86.8,91.7
+2020,REQ,Requerimento,PCDOB,11,84,76,52,58,58,68.4,100.0
+2020,REQ,Requerimento,PDT,11,271,271,179,271,247,66.1,91.1
+2020,REQ,Requerimento,PL,11,339,338,307,338,323,90.8,95.6
+2020,REQ,Requerimento,PODE,11,82,82,66,75,65,80.5,86.7
+2020,REQ,Requerimento,PP,11,335,334,291,302,285,87.1,94.4
+2020,REQ,Requerimento,PROS,11,89,89,83,72,71,93.3,98.6
+2020,REQ,Requerimento,PSB,11,274,261,165,246,209,63.2,85.0
+2020,REQ,Requerimento,PSC,11,69,69,62,52,48,89.9,92.3
+2020,REQ,Requerimento,PSD,11,300,300,268,246,231,89.3,93.9
+2020,REQ,Requerimento,PSDB,11,280,280,254,256,241,90.7,94.1
+2020,REQ,Requerimento,PSL,11,509,506,452,506,452,89.3,89.3
+2020,REQ,Requerimento,PSOL,11,102,93,10,93,92,10.8,98.9
+2020,REQ,Requerimento,PT,11,524,464,214,462,450,46.1,97.4
+2020,REQ,Requerimento,PTB,11,90,90,83,61,60,92.2,98.4
+2020,REQ,Requerimento,PV,11,38,38,26,28,22,68.4,78.6
+2020,REQ,Requerimento,REDE,11,11,10,6,9,9,60.0,100.0
+2020,REQ,Requerimento,REPUBLICANOS,11,292,291,260,291,280,89.3,96.2
+2020,REQ,Requerimento,SOLIDARIEDADE,11,119,118,113,96,93,95.8,96.9
+2021,CMC,CMC,AVANTE,1,8,8,7,8,7,87.5,87.5
+2021,CMC,CMC,CIDADANIA,1,8,8,6,8,6,75.0,75.0
+2021,CMC,CMC,DEM,1,29,28,23,28,23,82.1,82.1
+2021,CMC,CMC,MDB,1,34,33,28,33,28,84.8,84.8
+2021,CMC,CMC,NOVO,1,8,8,0,8,8,0.0,100.0
+2021,CMC,CMC,PATRIOTA,1,5,5,3,0,0,60.0,
+2021,CMC,CMC,PCDOB,1,7,7,7,7,7,100.0,100.0
+2021,CMC,CMC,PDT,1,24,24,21,24,21,87.5,87.5
+2021,CMC,CMC,PL,1,40,40,32,40,32,80.0,80.0
+2021,CMC,CMC,PODE,1,9,9,2,0,0,22.2,
+2021,CMC,CMC,PP,1,39,39,33,39,33,84.6,84.6
+2021,CMC,CMC,PROS,1,11,11,5,0,0,45.5,
+2021,CMC,CMC,PSB,1,29,29,25,29,25,86.2,86.2
+2021,CMC,CMC,PSC,1,10,10,3,10,7,30.0,70.0
+2021,CMC,CMC,PSD,1,33,33,24,33,24,72.7,72.7
+2021,CMC,CMC,PSDB,1,32,31,26,31,26,83.9,83.9
+2021,CMC,CMC,PSL,1,49,49,11,49,38,22.4,77.6
+2021,CMC,CMC,PSOL,1,10,10,10,10,10,100.0,100.0
+2021,CMC,CMC,PT,1,51,51,51,51,51,100.0,100.0
+2021,CMC,CMC,PTB,1,11,11,2,11,9,18.2,81.8
+2021,CMC,CMC,PV,1,4,4,3,4,3,75.0,75.0
+2021,CMC,CMC,REDE,1,1,1,1,1,1,100.0,100.0
+2021,CMC,CMC,REPUBLICANOS,1,31,31,28,31,28,90.3,90.3
+2021,CMC,CMC,SOLIDARIEDADE,1,14,14,13,14,13,92.9,92.9
+2021,MPV,Medida provisória,AVANTE,195,1227,1219,588,1081,872,48.2,80.7
+2021,MPV,Medida provisória,CIDADANIA,195,1214,1200,544,1068,979,45.3,91.7
+2021,MPV,Medida provisória,DEM,195,4125,4122,1954,3940,3751,47.4,95.2
+2021,MPV,Medida provisória,MDB,195,4845,4732,2305,4495,4201,48.7,93.5
+2021,MPV,Medida provisória,NOVO,195,1492,1386,683,1369,1366,49.3,99.8
+2021,MPV,Medida provisória,PATRIOTA,195,931,930,429,807,793,46.1,98.3
+2021,MPV,Medida provisória,PCDOB,195,1299,1265,658,1208,1186,52.0,98.2
+2021,MPV,Medida provisória,PDT,195,4240,4082,2154,3959,3465,52.8,87.5
+2021,MPV,Medida provisória,PL,195,6330,6248,2943,6239,5967,47.1,95.6
+2021,MPV,Medida provisória,PODE,195,1582,1582,751,1496,1250,47.5,83.6
+2021,MPV,Medida provisória,PP,195,5865,5760,2699,5659,5480,46.9,96.8
+2021,MPV,Medida provisória,PROS,195,1769,1769,816,1516,1370,46.1,90.4
+2021,MPV,Medida provisória,PSB,195,4824,4664,2445,4397,3594,52.4,81.7
+2021,MPV,Medida provisória,PSC,195,1648,1647,768,1434,1403,46.6,97.8
+2021,MPV,Medida provisória,PSD,195,5272,5261,2449,5212,4883,46.6,93.7
+2021,MPV,Medida provisória,PSDB,195,5040,5001,2543,4845,4262,50.8,88.0
+2021,MPV,Medida provisória,PSL,195,9031,8981,4120,8981,8814,45.9,98.1
+2021,MPV,Medida provisória,PSOL,195,1504,1391,725,1329,1319,52.1,99.2
+2021,MPV,Medida provisória,PT,195,9075,8434,4679,8205,8070,55.5,98.4
+2021,MPV,Medida provisória,PTB,195,1510,1510,707,1282,1237,46.8,96.5
+2021,MPV,Medida provisória,PV,195,668,661,310,236,178,46.9,75.4
+2021,MPV,Medida provisória,REDE,193,193,184,106,158,157,57.6,99.4
+2021,MPV,Medida provisória,REPUBLICANOS,195,5139,5134,2355,5053,4978,45.9,98.5
+2021,MPV,Medida provisória,S.PART.,43,43,25,13,0,0,52.0,
+2021,MPV,Medida provisória,SOLIDARIEDADE,195,1937,1918,956,1521,1358,49.8,89.3
+2021,MSC,Mensagem,AVANTE,5,34,34,18,34,30,52.9,88.2
+2021,MSC,Mensagem,CIDADANIA,5,34,34,14,34,34,41.2,100.0
+2021,MSC,Mensagem,DEM,5,91,90,43,90,83,47.8,92.2
+2021,MSC,Mensagem,MDB,5,131,131,72,131,125,55.0,95.4
+2021,MSC,Mensagem,NOVO,5,40,40,16,40,40,40.0,100.0
+2021,MSC,Mensagem,PATRIOTA,5,21,21,10,17,17,47.6,100.0
+2021,MSC,Mensagem,PCDOB,5,34,34,20,34,34,58.8,100.0
+2021,MSC,Mensagem,PDT,5,106,105,57,105,78,54.3,74.3
+2021,MSC,Mensagem,PL,5,173,172,70,172,169,40.7,98.3
+2021,MSC,Mensagem,PODE,5,40,40,17,32,28,42.5,87.5
+2021,MSC,Mensagem,PP,5,157,153,70,153,153,45.8,100.0
+2021,MSC,Mensagem,PROS,5,42,42,19,33,33,45.2,100.0
+2021,MSC,Mensagem,PSB,5,137,137,81,137,106,59.1,77.4
+2021,MSC,Mensagem,PSC,5,49,49,19,49,49,38.8,100.0
+2021,MSC,Mensagem,PSD,5,145,145,65,123,121,44.8,98.4
+2021,MSC,Mensagem,PSDB,5,131,131,60,131,128,45.8,97.7
+2021,MSC,Mensagem,PSL,5,218,217,71,127,126,32.7,99.2
+2021,MSC,Mensagem,PSOL,5,33,33,17,33,33,51.5,100.0
+2021,MSC,Mensagem,PT,5,222,222,123,222,222,55.4,100.0
+2021,MSC,Mensagem,PTB,5,41,41,18,30,30,43.9,100.0
+2021,MSC,Mensagem,PV,5,14,14,7,4,1,50.0,25.0
+2021,MSC,Mensagem,REDE,5,5,5,1,1,1,20.0,100.0
+2021,MSC,Mensagem,REPUBLICANOS,5,126,126,54,126,123,42.9,97.6
+2021,MSC,Mensagem,S.PART.,4,4,4,3,0,0,75.0,
+2021,MSC,Mensagem,SOLIDARIEDADE,5,48,48,28,48,42,58.3,87.5
+2021,PDC,Projeto de decreto legislativo (sigla antiga),AVANTE,1,8,8,7,8,7,87.5,87.5
+2021,PDC,Projeto de decreto legislativo (sigla antiga),CIDADANIA,1,8,8,7,8,7,87.5,87.5
+2021,PDC,Projeto de decreto legislativo (sigla antiga),DEM,1,22,22,21,22,21,95.5,95.5
+2021,PDC,Projeto de decreto legislativo (sigla antiga),MDB,1,26,26,26,26,26,100.0,100.0
+2021,PDC,Projeto de decreto legislativo (sigla antiga),NOVO,1,8,8,0,8,8,0.0,100.0
+2021,PDC,Projeto de decreto legislativo (sigla antiga),PATRIOTA,1,4,4,3,4,3,75.0,75.0
+2021,PDC,Projeto de decreto legislativo (sigla antiga),PCDOB,1,4,4,4,4,4,100.0,100.0
+2021,PDC,Projeto de decreto legislativo (sigla antiga),PDT,1,21,21,21,21,21,100.0,100.0
+2021,PDC,Projeto de decreto legislativo (sigla antiga),PL,1,28,28,26,28,26,92.9,92.9
+2021,PDC,Projeto de decreto legislativo (sigla antiga),PODE,1,8,8,8,8,8,100.0,100.0
+2021,PDC,Projeto de decreto legislativo (sigla antiga),PP,1,32,31,29,31,29,93.5,93.5
+2021,PDC,Projeto de decreto legislativo (sigla antiga),PROS,1,8,8,8,8,8,100.0,100.0
+2021,PDC,Projeto de decreto legislativo (sigla antiga),PSB,1,26,26,25,26,25,96.2,96.2
+2021,PDC,Projeto de decreto legislativo (sigla antiga),PSC,1,9,9,8,9,8,88.9,88.9
+2021,PDC,Projeto de decreto legislativo (sigla antiga),PSD,1,24,24,21,24,21,87.5,87.5
+2021,PDC,Projeto de decreto legislativo (sigla antiga),PSDB,1,24,24,23,24,23,95.8,95.8
+2021,PDC,Projeto de decreto legislativo (sigla antiga),PSL,1,46,45,30,0,0,66.7,
+2021,PDC,Projeto de decreto legislativo (sigla antiga),PSOL,1,6,6,6,6,6,100.0,100.0
+2021,PDC,Projeto de decreto legislativo (sigla antiga),PT,1,48,48,48,48,48,100.0,100.0
+2021,PDC,Projeto de decreto legislativo (sigla antiga),PTB,1,6,6,5,6,5,83.3,83.3
+2021,PDC,Projeto de decreto legislativo (sigla antiga),PV,1,4,4,4,0,0,100.0,
+2021,PDC,Projeto de decreto legislativo (sigla antiga),REDE,1,1,1,1,1,1,100.0,100.0
+2021,PDC,Projeto de decreto legislativo (sigla antiga),REPUBLICANOS,1,28,28,27,28,27,96.4,96.4
+2021,PDC,Projeto de decreto legislativo (sigla antiga),SOLIDARIEDADE,1,7,7,7,0,0,100.0,
+2021,PDL,Projeto de decreto legislativo,AVANTE,4,21,21,18,18,18,85.7,100.0
+2021,PDL,Projeto de decreto legislativo,CIDADANIA,5,30,30,19,13,12,63.3,92.3
+2021,PDL,Projeto de decreto legislativo,DEM,5,85,85,58,85,84,68.2,98.8
+2021,PDL,Projeto de decreto legislativo,MDB,5,99,98,70,74,74,71.4,100.0
+2021,PDL,Projeto de decreto legislativo,NOVO,5,38,38,14,38,38,36.8,100.0
+2021,PDL,Projeto de decreto legislativo,PATRIOTA,4,14,14,13,14,14,92.9,100.0
+2021,PDL,Projeto de decreto legislativo,PCDOB,5,34,20,19,14,14,95.0,100.0
+2021,PDL,Projeto de decreto legislativo,PDT,5,103,103,60,103,102,58.3,99.0
+2021,PDL,Projeto de decreto legislativo,PL,5,142,142,98,142,142,69.0,100.0
+2021,PDL,Projeto de decreto legislativo,PODE,5,33,33,24,33,31,72.7,93.9
+2021,PDL,Projeto de decreto legislativo,PP,5,123,122,78,122,119,63.9,97.5
+2021,PDL,Projeto de decreto legislativo,PROS,5,37,37,23,23,21,62.2,91.3
+2021,PDL,Projeto de decreto legislativo,PSB,5,103,102,76,22,22,74.5,100.0
+2021,PDL,Projeto de decreto legislativo,PSC,5,36,36,23,22,22,63.9,100.0
+2021,PDL,Projeto de decreto legislativo,PSD,5,126,126,79,126,125,62.7,99.2
+2021,PDL,Projeto de decreto legislativo,PSDB,5,112,112,77,53,53,68.8,100.0
+2021,PDL,Projeto de decreto legislativo,PSL,5,212,212,126,212,209,59.4,98.6
+2021,PDL,Projeto de decreto legislativo,PSOL,5,29,22,17,19,19,77.3,100.0
+2021,PDL,Projeto de decreto legislativo,PT,5,186,153,114,129,128,74.5,99.2
+2021,PDL,Projeto de decreto legislativo,PTB,5,29,29,18,17,17,62.1,100.0
+2021,PDL,Projeto de decreto legislativo,PV,5,10,10,5,0,0,50.0,
+2021,PDL,Projeto de decreto legislativo,REDE,5,5,5,4,0,0,80.0,
+2021,PDL,Projeto de decreto legislativo,REPUBLICANOS,5,111,111,73,111,111,65.8,100.0
+2021,PDL,Projeto de decreto legislativo,SOLIDARIEDADE,5,44,43,29,35,34,67.4,97.1
+2021,PEC,Proposta de emenda à Constituição,AVANTE,116,814,806,494,606,487,61.3,80.4
+2021,PEC,Proposta de emenda à Constituição,CIDADANIA,116,780,771,446,664,586,57.8,88.3
+2021,PEC,Proposta de emenda à Constituição,DEM,116,2744,2738,1829,2651,2405,66.8,90.7
+2021,PEC,Proposta de emenda à Constituição,MDB,116,3239,3219,2038,3108,2717,63.3,87.4
+2021,PEC,Proposta de emenda à Constituição,NOVO,116,916,908,457,868,863,50.3,99.4
+2021,PEC,Proposta de emenda à Constituição,PATRIOTA,116,574,574,401,421,407,69.9,96.7
+2021,PEC,Proposta de emenda à Constituição,PCDOB,116,836,805,303,785,782,37.6,99.6
+2021,PEC,Proposta de emenda à Constituição,PDT,116,2624,2549,1090,2423,1969,42.8,81.3
+2021,PEC,Proposta de emenda à Constituição,PL,116,4264,4243,2874,4243,4063,67.7,95.8
+2021,PEC,Proposta de emenda à Constituição,PODE,116,1029,1029,635,875,679,61.7,77.6
+2021,PEC,Proposta de emenda à Constituição,PP,116,4121,4057,2790,4028,3887,68.8,96.5
+2021,PEC,Proposta de emenda à Constituição,PROS,116,1029,1011,613,941,801,60.6,85.1
+2021,PEC,Proposta de emenda à Constituição,PSB,116,3159,3100,1525,2681,2094,49.2,78.1
+2021,PEC,Proposta de emenda à Constituição,PSC,116,1086,1086,730,1044,972,67.2,93.1
+2021,PEC,Proposta de emenda à Constituição,PSD,116,3537,3513,2271,3418,3000,64.6,87.8
+2021,PEC,Proposta de emenda à Constituição,PSDB,116,3288,3277,2068,3005,2389,63.1,79.5
+2021,PEC,Proposta de emenda à Constituição,PSL,116,5434,5357,3386,5268,4681,63.2,88.9
+2021,PEC,Proposta de emenda à Constituição,PSOL,116,941,802,284,756,753,35.4,99.6
+2021,PEC,Proposta de emenda à Constituição,PT,116,5622,5380,2068,5319,5226,38.4,98.3
+2021,PEC,Proposta de emenda à Constituição,PTB,115,1001,997,618,934,841,62.0,90.0
+2021,PEC,Proposta de emenda à Constituição,PV,116,411,409,211,227,155,51.6,68.3
+2021,PEC,Proposta de emenda à Constituição,REDE,98,98,93,46,77,76,49.5,98.7
+2021,PEC,Proposta de emenda à Constituição,REPUBLICANOS,116,3303,3302,2269,3259,3207,68.7,98.4
+2021,PEC,Proposta de emenda à Constituição,S.PART.,33,33,23,5,0,0,21.7,
+2021,PEC,Proposta de emenda à Constituição,SOLIDARIEDADE,116,1380,1372,911,1281,1203,66.4,93.9
+2021,PL,Projeto de lei,AVANTE,285,1888,1875,984,1427,1170,52.5,82.0
+2021,PL,Projeto de lei,CIDADANIA,285,1781,1772,985,1524,1346,55.6,88.3
+2021,PL,Projeto de lei,DEM,285,5857,5820,2773,5114,4785,47.6,93.6
+2021,PL,Projeto de lei,MDB,285,7137,7120,3625,6272,5882,50.9,93.8
+2021,PL,Projeto de lei,NOVO,285,2232,2203,953,2169,2159,43.3,99.5
+2021,PL,Projeto de lei,PATRIOTA,283,1231,1231,591,890,866,48.0,97.3
+2021,PL,Projeto de lei,PCDOB,284,1923,1769,1145,1610,1588,64.7,98.6
+2021,PL,Projeto de lei,PDT,285,6178,5893,3592,5537,4915,61.0,88.8
+2021,PL,Projeto de lei,PL,285,9073,8980,4366,8914,8600,48.6,96.5
+2021,PL,Projeto de lei,PODE,285,2308,2303,1253,1826,1558,54.4,85.3
+2021,PL,Projeto de lei,PP,285,8663,8513,4231,8309,8061,49.7,97.0
+2021,PL,Projeto de lei,PROS,285,2457,2452,1240,1909,1694,50.6,88.7
+2021,PL,Projeto de lei,PSB,285,7253,6916,4255,6471,5354,61.5,82.7
+2021,PL,Projeto de lei,PSC,285,2385,2381,1204,1904,1806,50.6,94.9
+2021,PL,Projeto de lei,PSD,285,7634,7613,3786,7293,6777,49.7,92.9
+2021,PL,Projeto de lei,PSDB,285,7251,7240,3842,6431,5622,53.1,87.4
+2021,PL,Projeto de lei,PSL,285,13127,13019,6259,12788,12198,48.1,95.4
+2021,PL,Projeto de lei,PSOL,285,2136,1970,1177,1866,1854,59.7,99.4
+2021,PL,Projeto de lei,PT,285,13169,12296,7694,12079,11948,62.6,98.9
+2021,PL,Projeto de lei,PTB,285,2202,2202,1119,1684,1563,50.8,92.8
+2021,PL,Projeto de lei,PV,285,969,949,559,448,374,58.9,83.5
+2021,PL,Projeto de lei,REDE,278,278,260,169,212,212,65.0,100.0
+2021,PL,Projeto de lei,REPUBLICANOS,285,7393,7381,3598,6982,6855,48.7,98.2
+2021,PL,Projeto de lei,S.PART.,65,65,59,38,0,0,64.4,
+2021,PL,Projeto de lei,SOLIDARIEDADE,285,2800,2792,1406,1948,1802,50.4,92.5
+2021,PLP,Projeto de lei complementar,AVANTE,96,582,582,287,379,338,49.3,89.2
+2021,PLP,Projeto de lei complementar,CIDADANIA,96,599,599,281,493,443,46.9,89.9
+2021,PLP,Projeto de lei complementar,DEM,96,2029,2027,881,1662,1567,43.5,94.3
+2021,PLP,Projeto de lei complementar,MDB,96,2388,2387,1158,2139,2012,48.5,94.1
+2021,PLP,Projeto de lei complementar,NOVO,96,749,749,252,741,740,33.6,99.9
+2021,PLP,Projeto de lei complementar,PATRIOTA,96,460,460,207,273,263,45.0,96.3
+2021,PLP,Projeto de lei complementar,PCDOB,96,671,671,477,671,662,71.1,98.7
+2021,PLP,Projeto de lei complementar,PDT,96,2048,2040,1429,1908,1713,70.0,89.8
+2021,PLP,Projeto de lei complementar,PL,96,3087,3071,1429,3034,2874,46.5,94.7
+2021,PLP,Projeto de lei complementar,PODE,96,776,776,407,730,659,52.4,90.3
+2021,PLP,Projeto de lei complementar,PP,96,3049,2985,1293,2985,2866,43.3,96.0
+2021,PLP,Projeto de lei complementar,PROS,96,864,840,390,679,615,46.4,90.6
+2021,PLP,Projeto de lei complementar,PSB,96,2513,2512,1619,2327,1960,64.5,84.2
+2021,PLP,Projeto de lei complementar,PSC,96,804,803,350,688,655,43.6,95.2
+2021,PLP,Projeto de lei complementar,PSD,96,2667,2661,1309,2545,2346,49.2,92.2
+2021,PLP,Projeto de lei complementar,PSDB,96,2468,2464,1343,2171,1869,54.5,86.1
+2021,PLP,Projeto de lei complementar,PSL,96,4380,4357,1928,4220,3997,44.3,94.7
+2021,PLP,Projeto de lei complementar,PSOL,96,699,681,423,618,607,62.1,98.2
+2021,PLP,Projeto de lei complementar,PT,96,4450,4440,3288,4394,4351,74.1,99.0
+2021,PLP,Projeto de lei complementar,PTB,96,746,746,316,578,527,42.4,91.2
+2021,PLP,Projeto de lei complementar,PV,96,312,312,189,156,128,60.6,82.1
+2021,PLP,Projeto de lei complementar,REDE,94,94,94,67,75,75,71.3,100.0
+2021,PLP,Projeto de lei complementar,REPUBLICANOS,96,2517,2514,1200,2406,2343,47.7,97.4
+2021,PLP,Projeto de lei complementar,S.PART.,20,20,20,10,0,0,50.0,
+2021,PLP,Projeto de lei complementar,SOLIDARIEDADE,96,1000,1000,467,869,796,46.7,91.6
+2021,PRC,Projeto de resolução,AVANTE,6,38,38,22,20,20,57.9,100.0
+2021,PRC,Projeto de resolução,CIDADANIA,6,37,37,25,29,27,67.6,93.1
+2021,PRC,Projeto de resolução,DEM,6,121,121,81,60,56,66.9,93.3
+2021,PRC,Projeto de resolução,MDB,6,142,140,93,115,114,66.4,99.1
+2021,PRC,Projeto de resolução,NOVO,6,48,48,24,40,40,50.0,100.0
+2021,PRC,Projeto de resolução,PATRIOTA,6,24,24,17,11,11,70.8,100.0
+2021,PRC,Projeto de resolução,PCDOB,6,35,35,24,20,20,68.6,100.0
+2021,PRC,Projeto de resolução,PDT,6,121,120,78,98,91,65.0,92.9
+2021,PRC,Projeto de resolução,PL,6,166,162,111,132,131,68.5,99.2
+2021,PRC,Projeto de resolução,PODE,6,52,52,36,43,41,69.2,95.3
+2021,PRC,Projeto de resolução,PP,6,178,176,119,141,141,67.6,100.0
+2021,PRC,Projeto de resolução,PROS,6,57,57,37,48,47,64.9,97.9
+2021,PRC,Projeto de resolução,PSB,6,153,151,99,124,105,65.6,84.7
+2021,PRC,Projeto de resolução,PSC,6,50,50,36,32,32,72.0,100.0
+2021,PRC,Projeto de resolução,PSD,6,161,158,102,133,132,64.6,99.2
+2021,PRC,Projeto de resolução,PSDB,6,160,160,107,130,127,66.9,97.7
+2021,PRC,Projeto de resolução,PSL,6,273,270,186,219,218,68.9,99.5
+2021,PRC,Projeto de resolução,PSOL,6,47,45,25,36,36,55.6,100.0
+2021,PRC,Projeto de resolução,PT,6,269,269,181,217,215,67.3,99.1
+2021,PRC,Projeto de resolução,PTB,6,50,50,36,33,33,72.0,100.0
+2021,PRC,Projeto de resolução,PV,6,21,21,13,11,11,61.9,100.0
+2021,PRC,Projeto de resolução,REDE,6,6,6,4,3,3,66.7,100.0
+2021,PRC,Projeto de resolução,REPUBLICANOS,6,151,150,96,120,120,64.0,100.0
+2021,PRC,Projeto de resolução,S.PART.,1,1,1,1,0,0,100.0,
+2021,PRC,Projeto de resolução,SOLIDARIEDADE,6,63,62,41,30,30,66.1,100.0
+2021,REC,Recurso,AVANTE,2,13,13,5,13,8,38.5,61.5
+2021,REC,Recurso,CIDADANIA,2,13,13,5,6,4,38.5,66.7
+2021,REC,Recurso,DEM,2,46,46,16,46,34,34.8,73.9
+2021,REC,Recurso,MDB,2,54,54,12,54,42,22.2,77.8
+2021,REC,Recurso,NOVO,2,16,16,0,16,16,0.0,100.0
+2021,REC,Recurso,PATRIOTA,2,7,7,1,7,6,14.3,85.7
+2021,REC,Recurso,PCDOB,2,13,13,13,13,13,100.0,100.0
+2021,REC,Recurso,PDT,2,44,44,39,44,39,88.6,88.6
+2021,REC,Recurso,PL,2,64,64,14,64,50,21.9,78.1
+2021,REC,Recurso,PODE,2,19,19,9,19,14,47.4,73.7
+2021,REC,Recurso,PP,2,55,53,10,53,43,18.9,81.1
+2021,REC,Recurso,PROS,2,19,19,8,19,11,42.1,57.9
+2021,REC,Recurso,PSB,2,58,58,52,58,52,89.7,89.7
+2021,REC,Recurso,PSC,2,17,17,3,17,14,17.6,82.4
+2021,REC,Recurso,PSD,2,57,57,14,57,43,24.6,75.4
+2021,REC,Recurso,PSDB,2,63,63,24,63,39,38.1,61.9
+2021,REC,Recurso,PSL,2,95,95,5,95,90,5.3,94.7
+2021,REC,Recurso,PSOL,2,15,15,15,15,15,100.0,100.0
+2021,REC,Recurso,PT,2,103,103,102,103,102,99.0,99.0
+2021,REC,Recurso,PTB,2,16,16,5,16,11,31.2,68.8
+2021,REC,Recurso,PV,2,6,6,5,6,5,83.3,83.3
+2021,REC,Recurso,REDE,2,2,2,2,2,2,100.0,100.0
+2021,REC,Recurso,REPUBLICANOS,2,49,49,5,49,44,10.2,89.8
+2021,REC,Recurso,S.PART.,2,2,2,2,0,0,100.0,
+2021,REC,Recurso,SOLIDARIEDADE,2,22,22,4,22,18,18.2,81.8
+2021,REQ,Requerimento,AVANTE,46,319,319,283,192,177,88.7,92.2
+2021,REQ,Requerimento,CIDADANIA,46,284,283,241,238,220,85.2,92.4
+2021,REQ,Requerimento,DEM,46,987,986,859,868,795,87.1,91.6
+2021,REQ,Requerimento,MDB,46,1163,1163,1046,1145,1080,89.9,94.3
+2021,REQ,Requerimento,NOVO,46,365,365,197,349,348,54.0,99.7
+2021,REQ,Requerimento,PATRIOTA,46,221,221,201,119,118,91.0,99.2
+2021,REQ,Requerimento,PCDOB,46,307,307,202,278,274,65.8,98.6
+2021,REQ,Requerimento,PDT,46,1003,994,742,973,898,74.6,92.3
+2021,REQ,Requerimento,PL,46,1463,1450,1362,1450,1405,93.9,96.9
+2021,REQ,Requerimento,PODE,46,388,387,325,293,246,84.0,84.0
+2021,REQ,Requerimento,PP,46,1476,1448,1352,1386,1344,93.4,97.0
+2021,REQ,Requerimento,PROS,46,408,408,368,317,306,90.2,96.5
+2021,REQ,Requerimento,PSB,46,1187,1187,840,1187,1042,70.8,87.8
+2021,REQ,Requerimento,PSC,46,402,402,355,346,328,88.3,94.8
+2021,REQ,Requerimento,PSD,46,1285,1283,1147,1166,1091,89.4,93.6
+2021,REQ,Requerimento,PSDB,46,1241,1238,1120,1188,1104,90.5,92.9
+2021,REQ,Requerimento,PSL,46,2138,2128,1841,2084,1974,86.5,94.7
+2021,REQ,Requerimento,PSOL,46,349,342,157,340,336,45.9,98.8
+2021,REQ,Requerimento,PT,46,2171,2164,1311,2079,2035,60.6,97.9
+2021,REQ,Requerimento,PTB,46,370,370,340,272,261,91.9,96.0
+2021,REQ,Requerimento,PV,46,158,158,113,90,83,71.5,92.2
+2021,REQ,Requerimento,REDE,44,44,44,29,40,40,65.9,100.0
+2021,REQ,Requerimento,REPUBLICANOS,46,1216,1211,1127,1161,1133,93.1,97.6
+2021,REQ,Requerimento,S.PART.,10,10,8,4,0,0,50.0,
+2021,REQ,Requerimento,SOLIDARIEDADE,46,455,455,418,304,295,91.9,97.0
+2022,MPV,Medida provisória,AVANTE,172,654,648,337,595,412,52.0,69.2
+2022,MPV,Medida provisória,CIDADANIA,172,750,750,390,270,244,52.0,90.4
+2022,MPV,Medida provisória,DEM,11,192,192,54,192,182,28.1,94.8
+2022,MPV,Medida provisória,MDB,172,3815,3814,1927,3548,3268,50.5,92.1
+2022,MPV,Medida provisória,NOVO,172,1267,1266,596,1266,1263,47.1,99.8
+2022,MPV,Medida provisória,PATRIOTA,169,493,493,249,443,428,50.5,96.6
+2022,MPV,Medida provisória,PCDOB,172,1062,1020,588,769,749,57.6,97.4
+2022,MPV,Medida provisória,PDT,172,2594,2549,1508,2010,1879,59.2,93.5
+2022,MPV,Medida provisória,PL,172,9293,9274,4412,9274,9011,47.6,97.2
+2022,MPV,Medida provisória,PODE,172,972,972,498,752,684,51.2,91.0
+2022,MPV,Medida provisória,PP,172,6163,6050,2939,5970,5840,48.6,97.8
+2022,MPV,Medida provisória,PROS,171,586,586,274,489,441,46.8,90.2
+2022,MPV,Medida provisória,PSB,172,2982,2882,1655,2421,2268,57.4,93.7
+2022,MPV,Medida provisória,PSC,172,1027,1025,480,917,885,46.8,96.5
+2022,MPV,Medida provisória,PSD,172,5240,5235,2674,5173,4674,51.1,90.4
+2022,MPV,Medida provisória,PSDB,172,2557,2545,1363,2089,1826,53.6,87.4
+2022,MPV,Medida provisória,PSL,11,521,518,148,518,490,28.6,94.6
+2022,MPV,Medida provisória,PSOL,172,1053,1026,534,953,946,52.0,99.3
+2022,MPV,Medida provisória,PT,172,7496,7193,4104,7133,7006,57.1,98.2
+2022,MPV,Medida provisória,PTB,172,445,445,199,415,400,44.7,96.4
+2022,MPV,Medida provisória,PV,170,443,434,239,180,168,55.1,93.3
+2022,MPV,Medida provisória,REDE,161,272,268,141,143,143,52.6,100.0
+2022,MPV,Medida provisória,REPUBLICANOS,172,5206,5177,2605,4986,4888,50.3,98.0
+2022,MPV,Medida provisória,SOLIDARIEDADE,172,712,712,344,658,559,48.3,85.0
+2022,MPV,Medida provisória,UNIAO,161,5403,5401,2756,5228,4943,51.0,94.5
+2022,PDL,Projeto de decreto legislativo,AVANTE,5,27,27,16,24,24,59.3,100.0
+2022,PDL,Projeto de decreto legislativo,CIDADANIA,5,25,25,13,11,11,52.0,100.0
+2022,PDL,Projeto de decreto legislativo,MDB,5,127,127,72,83,82,56.7,98.8
+2022,PDL,Projeto de decreto legislativo,NOVO,5,39,36,9,36,34,25.0,94.4
+2022,PDL,Projeto de decreto legislativo,PATRIOTA,5,20,20,10,14,14,50.0,100.0
+2022,PDL,Projeto de decreto legislativo,PCDOB,5,36,36,35,15,15,97.2,100.0
+2022,PDL,Projeto de decreto legislativo,PDT,5,82,82,46,82,80,56.1,97.6
+2022,PDL,Projeto de decreto legislativo,PL,5,262,260,132,260,253,50.8,97.3
+2022,PDL,Projeto de decreto legislativo,PODE,5,33,33,22,22,19,66.7,86.4
+2022,PDL,Projeto de decreto legislativo,PP,5,173,172,102,172,166,59.3,96.5
+2022,PDL,Projeto de decreto legislativo,PROS,5,27,27,14,20,20,51.9,100.0
+2022,PDL,Projeto de decreto legislativo,PSB,5,84,84,62,38,38,73.8,100.0
+2022,PDL,Projeto de decreto legislativo,PSC,5,37,37,18,27,27,48.6,100.0
+2022,PDL,Projeto de decreto legislativo,PSD,5,156,156,95,156,151,60.9,96.8
+2022,PDL,Projeto de decreto legislativo,PSDB,5,91,91,41,79,79,45.1,100.0
+2022,PDL,Projeto de decreto legislativo,PSOL,5,35,35,28,27,27,80.0,100.0
+2022,PDL,Projeto de decreto legislativo,PT,5,222,221,217,221,217,98.2,98.2
+2022,PDL,Projeto de decreto legislativo,PTB,5,15,15,7,11,11,46.7,100.0
+2022,PDL,Projeto de decreto legislativo,PV,5,9,9,8,3,3,88.9,100.0
+2022,PDL,Projeto de decreto legislativo,REDE,1,2,2,2,2,2,100.0,100.0
+2022,PDL,Projeto de decreto legislativo,REPUBLICANOS,5,153,153,91,118,115,59.5,97.5
+2022,PDL,Projeto de decreto legislativo,S.PART.,2,2,2,2,0,0,100.0,
+2022,PDL,Projeto de decreto legislativo,SOLIDARIEDADE,5,31,31,18,31,30,58.1,96.8
+2022,PDL,Projeto de decreto legislativo,UNIAO,5,205,205,116,205,202,56.6,98.5
+2022,PEC,Proposta de emenda à Constituição,AVANTE,91,545,545,387,263,257,71.0,97.7
+2022,PEC,Proposta de emenda à Constituição,CIDADANIA,91,498,498,361,319,304,72.5,95.3
+2022,PEC,Proposta de emenda à Constituição,DEM,12,268,268,220,154,149,82.1,96.8
+2022,PEC,Proposta de emenda à Constituição,MDB,91,2686,2683,2021,2599,2502,75.3,96.3
+2022,PEC,Proposta de emenda à Constituição,NOVO,91,699,695,340,695,693,48.9,99.7
+2022,PEC,Proposta de emenda à Constituição,PATRIOTA,88,343,343,259,143,140,75.5,97.9
+2022,PEC,Proposta de emenda à Constituição,PCDOB,91,650,621,350,557,550,56.4,98.7
+2022,PEC,Proposta de emenda à Constituição,PDT,91,1622,1615,951,1598,1524,58.9,95.4
+2022,PEC,Proposta de emenda à Constituição,PL,91,5400,5386,3862,5386,5230,71.7,97.1
+2022,PEC,Proposta de emenda à Constituição,PODE,91,713,713,515,452,430,72.2,95.1
+2022,PEC,Proposta de emenda à Constituição,PP,91,3968,3929,2955,3833,3691,75.2,96.3
+2022,PEC,Proposta de emenda à Constituição,PROS,91,506,506,376,282,275,74.3,97.5
+2022,PEC,Proposta de emenda à Constituição,PSB,91,2022,1966,1154,1801,1623,58.7,90.1
+2022,PEC,Proposta de emenda à Constituição,PSC,91,714,714,528,333,318,73.9,95.5
+2022,PEC,Proposta de emenda à Constituição,PSD,91,3290,3274,2315,3274,2993,70.7,91.4
+2022,PEC,Proposta de emenda à Constituição,PSDB,91,1918,1914,1358,1877,1701,71.0,90.6
+2022,PEC,Proposta de emenda à Constituição,PSL,12,606,605,509,605,601,84.1,99.3
+2022,PEC,Proposta de emenda à Constituição,PSOL,91,662,630,267,584,567,42.4,97.1
+2022,PEC,Proposta de emenda à Constituição,PT,91,4472,4246,2380,4151,4092,56.1,98.6
+2022,PEC,Proposta de emenda à Constituição,PTB,91,371,371,269,190,182,72.5,95.8
+2022,PEC,Proposta de emenda à Constituição,PV,91,252,249,134,135,127,53.8,94.1
+2022,PEC,Proposta de emenda à Constituição,REDE,90,139,135,63,85,78,46.7,91.8
+2022,PEC,Proposta de emenda à Constituição,REPUBLICANOS,91,3097,3090,2272,2749,2722,73.5,99.0
+2022,PEC,Proposta de emenda à Constituição,S.PART.,15,15,15,10,0,0,66.7,
+2022,PEC,Proposta de emenda à Constituição,SOLIDARIEDADE,91,663,663,494,349,338,74.5,96.8
+2022,PEC,Proposta de emenda à Constituição,UNIAO,79,3505,3495,2488,3495,3267,71.2,93.5
+2022,PL,Projeto de lei,AVANTE,162,872,868,483,652,501,55.6,76.8
+2022,PL,Projeto de lei,CIDADANIA,163,853,827,415,454,381,50.2,83.9
+2022,PL,Projeto de lei,DEM,27,491,491,246,460,432,50.1,93.9
+2022,PL,Projeto de lei,MDB,163,4031,4011,2213,3630,3335,55.2,91.9
+2022,PL,Projeto de lei,NOVO,163,1244,1235,498,1226,1223,40.3,99.8
+2022,PL,Projeto de lei,PATRIOTA,158,540,540,283,391,354,52.4,90.5
+2022,PL,Projeto de lei,PCDOB,163,1101,1041,667,943,920,64.1,97.6
+2022,PL,Projeto de lei,PDT,163,2891,2850,1633,2472,2282,57.3,92.3
+2022,PL,Projeto de lei,PL,163,7792,7742,4114,7420,6949,53.1,93.7
+2022,PL,Projeto de lei,PODE,163,1183,1182,616,803,685,52.1,85.3
+2022,PL,Projeto de lei,PP,163,5635,5552,3030,5411,5223,54.6,96.5
+2022,PL,Projeto de lei,PROS,161,850,850,452,585,503,53.2,86.0
+2022,PL,Projeto de lei,PSB,163,3430,3334,1845,2588,2297,55.3,88.8
+2022,PL,Projeto de lei,PSC,163,1187,1185,621,854,802,52.4,93.9
+2022,PL,Projeto de lei,PSD,163,4892,4888,2657,4860,4393,54.4,90.4
+2022,PL,Projeto de lei,PSDB,163,3085,3064,1499,2619,2277,48.9,86.9
+2022,PL,Projeto de lei,PSL,27,1289,1270,627,1270,1211,49.4,95.4
+2022,PL,Projeto de lei,PSOL,163,1066,1015,555,938,927,54.7,98.8
+2022,PL,Projeto de lei,PT,163,7203,6620,3959,6384,6312,59.8,98.9
+2022,PL,Projeto de lei,PTB,163,689,689,359,543,494,52.1,91.0
+2022,PL,Projeto de lei,PV,160,439,434,264,109,98,60.8,89.9
+2022,PL,Projeto de lei,REDE,161,227,219,135,110,107,61.6,97.3
+2022,PL,Projeto de lei,REPUBLICANOS,163,4842,4825,2663,4660,4498,55.2,96.5
+2022,PL,Projeto de lei,S.PART.,21,21,12,10,0,0,83.3,
+2022,PL,Projeto de lei,SOLIDARIEDADE,163,1060,1056,562,815,745,53.2,91.4
+2022,PL,Projeto de lei,UNIAO,136,5760,5719,3131,5719,5208,54.7,91.1
+2022,PLP,Projeto de lei complementar,AVANTE,47,230,230,125,217,176,54.3,81.1
+2022,PLP,Projeto de lei complementar,CIDADANIA,47,221,215,107,140,117,49.8,83.6
+2022,PLP,Projeto de lei complementar,MDB,47,1074,1035,542,847,786,52.4,92.8
+2022,PLP,Projeto de lei complementar,NOVO,47,356,337,197,329,328,58.5,99.7
+2022,PLP,Projeto de lei complementar,PATRIOTA,47,175,175,91,160,156,52.0,97.5
+2022,PLP,Projeto de lei complementar,PCDOB,47,319,299,245,219,219,81.9,100.0
+2022,PLP,Projeto de lei complementar,PDT,47,774,714,531,630,592,74.4,94.0
+2022,PLP,Projeto de lei complementar,PL,47,2381,2375,1091,2375,2334,45.9,98.3
+2022,PLP,Projeto de lei complementar,PODE,47,321,321,160,297,279,49.8,93.9
+2022,PLP,Projeto de lei complementar,PP,47,1701,1672,775,1672,1632,46.4,97.6
+2022,PLP,Projeto de lei complementar,PROS,47,196,196,102,183,170,52.0,92.9
+2022,PLP,Projeto de lei complementar,PSB,47,935,870,657,711,653,75.5,91.8
+2022,PLP,Projeto de lei complementar,PSC,47,319,318,150,302,292,47.2,96.7
+2022,PLP,Projeto de lei complementar,PSD,47,1489,1481,774,1481,1368,52.3,92.4
+2022,PLP,Projeto de lei complementar,PSDB,47,780,779,422,649,594,54.2,91.5
+2022,PLP,Projeto de lei complementar,PSOL,47,309,263,204,256,256,77.6,100.0
+2022,PLP,Projeto de lei complementar,PT,47,2099,1967,1573,1917,1899,80.0,99.1
+2022,PLP,Projeto de lei complementar,PTB,47,150,150,78,142,135,52.0,95.1
+2022,PLP,Projeto de lei complementar,PV,46,111,106,76,85,66,71.7,77.6
+2022,PLP,Projeto de lei complementar,REDE,31,40,38,28,29,28,73.7,96.6
+2022,PLP,Projeto de lei complementar,REPUBLICANOS,47,1440,1438,674,1407,1382,46.9,98.2
+2022,PLP,Projeto de lei complementar,S.PART.,1,1,1,1,0,0,100.0,
+2022,PLP,Projeto de lei complementar,SOLIDARIEDADE,47,261,261,144,244,210,55.2,86.1
+2022,PLP,Projeto de lei complementar,UNIAO,47,2052,2047,979,2011,1892,47.8,94.1
+2022,REC,Recurso,AVANTE,1,3,3,1,3,2,33.3,66.7
+2022,REC,Recurso,MDB,1,11,11,0,11,11,0.0,100.0
+2022,REC,Recurso,NOVO,1,7,7,0,7,7,0.0,100.0
+2022,REC,Recurso,PATRIOTA,1,2,2,0,2,2,0.0,100.0
+2022,REC,Recurso,PCDOB,1,5,5,5,5,5,100.0,100.0
+2022,REC,Recurso,PDT,1,16,16,15,16,15,93.8,93.8
+2022,REC,Recurso,PL,1,38,38,0,38,38,0.0,100.0
+2022,REC,Recurso,PODE,1,3,3,0,3,3,0.0,100.0
+2022,REC,Recurso,PP,1,25,24,0,24,24,0.0,100.0
+2022,REC,Recurso,PSB,1,14,14,12,14,12,85.7,85.7
+2022,REC,Recurso,PSC,1,6,6,0,6,6,0.0,100.0
+2022,REC,Recurso,PSD,1,22,22,1,22,21,4.5,95.5
+2022,REC,Recurso,PSDB,1,12,12,1,12,11,8.3,91.7
+2022,REC,Recurso,PSOL,1,7,7,7,7,7,100.0,100.0
+2022,REC,Recurso,PT,1,33,33,33,33,33,100.0,100.0
+2022,REC,Recurso,PTB,1,3,3,0,3,3,0.0,100.0
+2022,REC,Recurso,PV,1,1,1,1,1,1,100.0,100.0
+2022,REC,Recurso,REDE,1,1,1,1,0,0,100.0,
+2022,REC,Recurso,REPUBLICANOS,1,26,26,0,26,26,0.0,100.0
+2022,REC,Recurso,SOLIDARIEDADE,1,3,3,0,3,3,0.0,100.0
+2022,REC,Recurso,UNIAO,1,27,27,0,27,27,0.0,100.0
+2022,REQ,Requerimento,AVANTE,26,150,149,117,122,100,78.5,82.0
+2022,REQ,Requerimento,CIDADANIA,25,125,125,99,88,77,79.2,87.5
+2022,REQ,Requerimento,DEM,5,103,102,97,60,56,95.1,93.3
+2022,REQ,Requerimento,MDB,26,678,677,590,590,552,87.1,93.6
+2022,REQ,Requerimento,NOVO,26,203,203,109,203,203,53.7,100.0
+2022,REQ,Requerimento,PATRIOTA,26,83,83,71,56,52,85.5,92.9
+2022,REQ,Requerimento,PCDOB,26,182,180,82,165,164,45.6,99.4
+2022,REQ,Requerimento,PDT,26,467,452,314,415,394,69.5,94.9
+2022,REQ,Requerimento,PL,26,1396,1390,1146,1390,1288,82.4,92.7
+2022,REQ,Requerimento,PODE,26,194,194,166,158,147,85.6,93.0
+2022,REQ,Requerimento,PP,26,981,964,860,890,851,89.2,95.6
+2022,REQ,Requerimento,PROS,26,150,150,125,99,91,83.3,91.9
+2022,REQ,Requerimento,PSB,26,559,556,293,474,413,52.7,87.1
+2022,REQ,Requerimento,PSC,26,199,199,174,135,130,87.4,96.3
+2022,REQ,Requerimento,PSD,26,862,858,741,822,754,86.4,91.7
+2022,REQ,Requerimento,PSDB,26,527,524,445,509,453,84.9,89.0
+2022,REQ,Requerimento,PSL,5,256,252,238,252,238,94.4,94.4
+2022,REQ,Requerimento,PSOL,26,184,179,53,158,155,29.6,98.1
+2022,REQ,Requerimento,PT,26,1248,1200,564,1196,1186,47.0,99.2
+2022,REQ,Requerimento,PTB,26,113,113,99,72,69,87.6,95.8
+2022,REQ,Requerimento,PV,26,82,82,39,52,42,47.6,80.8
+2022,REQ,Requerimento,REDE,24,37,36,13,34,33,36.1,97.1
+2022,REQ,Requerimento,REPUBLICANOS,26,855,853,749,795,743,87.8,93.5
+2022,REQ,Requerimento,S.PART.,5,5,5,4,0,0,80.0,
+2022,REQ,Requerimento,SOLIDARIEDADE,26,178,178,162,124,116,91.0,93.5
+2022,REQ,Requerimento,UNIAO,21,854,852,745,852,778,87.4,91.3
+2023,MPV,Medida provisória,AVANTE,42,229,228,134,201,180,58.8,89.6
+2023,MPV,Medida provisória,CIDADANIA,40,108,108,62,99,72,57.4,72.7
+2023,MPV,Medida provisória,MDB,42,1293,1277,722,1173,1042,56.5,88.8
+2023,MPV,Medida provisória,NOVO,42,122,60,27,60,60,45.0,100.0
+2023,MPV,Medida provisória,PATRIOTA,42,124,124,55,108,63,44.4,58.3
+2023,MPV,Medida provisória,PCDOB,42,247,247,152,241,239,61.5,99.2
+2023,MPV,Medida provisória,PDT,42,596,596,326,543,517,54.7,95.2
+2023,MPV,Medida provisória,PL,42,3089,1850,979,1484,1412,52.9,95.1
+2023,MPV,Medida provisória,PODE,42,452,452,240,421,362,53.1,86.0
+2023,MPV,Medida provisória,PP,42,1508,1481,779,1338,1170,52.6,87.4
+2023,MPV,Medida provisória,PSB,42,512,512,302,455,428,59.0,94.1
+2023,MPV,Medida provisória,PSC,18,38,38,24,30,26,63.2,86.7
+2023,MPV,Medida provisória,PSD,42,1309,1307,702,1199,1118,53.7,93.2
+2023,MPV,Medida provisória,PSDB,42,459,459,242,411,284,52.7,69.1
+2023,MPV,Medida provisória,PSOL,42,443,443,266,271,271,60.0,100.0
+2023,MPV,Medida provisória,PT,42,2324,2322,1401,2273,2263,60.3,99.6
+2023,MPV,Medida provisória,PV,42,197,197,123,193,193,62.4,100.0
+2023,MPV,Medida provisória,REDE,33,33,33,23,18,18,69.7,100.0
+2023,MPV,Medida provisória,REPUBLICANOS,42,1388,1379,731,1259,1108,53.0,88.0
+2023,MPV,Medida provisória,S.PART.,5,5,5,4,0,0,80.0,
+2023,MPV,Medida provisória,SOLIDARIEDADE,42,141,141,80,123,114,56.7,92.7
+2023,MPV,Medida provisória,UNIAO,42,1780,1779,971,1591,1233,54.6,77.5
+2023,PDC,Projeto de decreto legislativo (sigla antiga),AVANTE,1,3,3,3,3,3,100.0,100.0
+2023,PDC,Projeto de decreto legislativo (sigla antiga),CIDADANIA,1,2,2,2,2,2,100.0,100.0
+2023,PDC,Projeto de decreto legislativo (sigla antiga),MDB,1,31,31,28,31,28,90.3,90.3
+2023,PDC,Projeto de decreto legislativo (sigla antiga),NOVO,1,2,2,0,2,2,0.0,100.0
+2023,PDC,Projeto de decreto legislativo (sigla antiga),PATRIOTA,1,4,4,3,4,3,75.0,75.0
+2023,PDC,Projeto de decreto legislativo (sigla antiga),PCDOB,1,6,6,6,6,6,100.0,100.0
+2023,PDC,Projeto de decreto legislativo (sigla antiga),PDT,1,17,17,17,17,17,100.0,100.0
+2023,PDC,Projeto de decreto legislativo (sigla antiga),PL,1,80,79,24,0,0,30.4,
+2023,PDC,Projeto de decreto legislativo (sigla antiga),PODE,1,13,13,12,13,12,92.3,92.3
+2023,PDC,Projeto de decreto legislativo (sigla antiga),PP,1,42,42,34,42,34,81.0,81.0
+2023,PDC,Projeto de decreto legislativo (sigla antiga),PSB,1,11,10,10,10,10,100.0,100.0
+2023,PDC,Projeto de decreto legislativo (sigla antiga),PSD,1,34,33,31,33,31,93.9,93.9
+2023,PDC,Projeto de decreto legislativo (sigla antiga),PSDB,1,11,11,10,11,10,90.9,90.9
+2023,PDC,Projeto de decreto legislativo (sigla antiga),PSOL,1,11,11,11,11,11,100.0,100.0
+2023,PDC,Projeto de decreto legislativo (sigla antiga),PT,1,62,62,62,62,62,100.0,100.0
+2023,PDC,Projeto de decreto legislativo (sigla antiga),PV,1,5,5,5,5,5,100.0,100.0
+2023,PDC,Projeto de decreto legislativo (sigla antiga),REDE,1,1,1,1,1,1,100.0,100.0
+2023,PDC,Projeto de decreto legislativo (sigla antiga),REPUBLICANOS,1,37,37,34,37,34,91.9,91.9
+2023,PDC,Projeto de decreto legislativo (sigla antiga),SOLIDARIEDADE,1,4,4,4,4,4,100.0,100.0
+2023,PDC,Projeto de decreto legislativo (sigla antiga),UNIAO,1,49,48,26,48,26,54.2,54.2
+2023,PDL,Projeto de decreto legislativo,AVANTE,5,30,30,18,30,20,60.0,66.7
+2023,PDL,Projeto de decreto legislativo,CIDADANIA,5,17,17,15,17,17,88.2,100.0
+2023,PDL,Projeto de decreto legislativo,MDB,5,169,169,122,35,33,72.2,94.3
+2023,PDL,Projeto de decreto legislativo,NOVO,5,15,15,12,15,15,80.0,100.0
+2023,PDL,Projeto de decreto legislativo,PATRIOTA,5,21,21,15,21,17,71.4,81.0
+2023,PDL,Projeto de decreto legislativo,PCDOB,5,34,34,7,34,34,20.6,100.0
+2023,PDL,Projeto de decreto legislativo,PDT,5,79,76,37,76,29,48.7,38.2
+2023,PDL,Projeto de decreto legislativo,PL,5,426,426,342,426,424,80.3,99.5
+2023,PDL,Projeto de decreto legislativo,PODE,5,54,54,23,10,2,42.6,20.0
+2023,PDL,Projeto de decreto legislativo,PP,5,207,206,165,206,201,80.1,97.6
+2023,PDL,Projeto de decreto legislativo,PSB,5,58,57,29,57,26,50.9,45.6
+2023,PDL,Projeto de decreto legislativo,PSC,3,6,6,3,2,1,50.0,50.0
+2023,PDL,Projeto de decreto legislativo,PSD,5,154,154,98,37,27,63.6,73.0
+2023,PDL,Projeto de decreto legislativo,PSDB,5,59,59,43,59,50,72.9,84.7
+2023,PDL,Projeto de decreto legislativo,PSOL,5,53,53,8,40,40,15.1,100.0
+2023,PDL,Projeto de decreto legislativo,PT,5,305,305,53,305,304,17.4,99.7
+2023,PDL,Projeto de decreto legislativo,PV,5,25,25,4,25,25,16.0,100.0
+2023,PDL,Projeto de decreto legislativo,REDE,5,5,5,1,4,4,20.0,100.0
+2023,PDL,Projeto de decreto legislativo,REPUBLICANOS,5,176,172,136,36,34,79.1,94.4
+2023,PDL,Projeto de decreto legislativo,S.PART.,4,4,3,2,0,0,66.7,
+2023,PDL,Projeto de decreto legislativo,SOLIDARIEDADE,5,19,19,10,19,13,52.6,68.4
+2023,PDL,Projeto de decreto legislativo,UNIAO,5,239,239,193,239,235,80.8,98.3
+2023,PEC,Proposta de emenda à Constituição,AVANTE,37,245,245,194,219,202,79.2,92.2
+2023,PEC,Proposta de emenda à Constituição,CIDADANIA,37,137,137,96,123,85,70.1,69.1
+2023,PEC,Proposta de emenda à Constituição,MDB,37,1493,1493,1084,1367,1206,72.6,88.2
+2023,PEC,Proposta de emenda à Constituição,NOVO,37,110,94,39,84,82,41.5,97.6
+2023,PEC,Proposta de emenda à Constituição,PATRIOTA,37,149,149,99,137,99,66.4,72.3
+2023,PEC,Proposta de emenda à Constituição,PCDOB,37,230,230,182,224,213,79.1,95.1
+2023,PEC,Proposta de emenda à Constituição,PDT,37,631,630,517,561,540,82.1,96.3
+2023,PEC,Proposta de emenda à Constituição,PL,37,3245,2806,1219,2157,1894,43.4,87.8
+2023,PEC,Proposta de emenda à Constituição,PODE,37,476,474,348,434,369,73.4,85.0
+2023,PEC,Proposta de emenda à Constituição,PP,37,1690,1672,1149,1492,1220,68.7,81.8
+2023,PEC,Proposta de emenda à Constituição,PSB,37,523,523,424,466,439,81.1,94.2
+2023,PEC,Proposta de emenda à Constituição,PSC,17,49,49,37,46,39,75.5,84.8
+2023,PEC,Proposta de emenda à Constituição,PSD,37,1426,1423,1062,1307,1161,74.6,88.8
+2023,PEC,Proposta de emenda à Constituição,PSDB,37,498,495,354,441,353,71.5,80.0
+2023,PEC,Proposta de emenda à Constituição,PSOL,37,456,427,274,249,236,64.2,94.8
+2023,PEC,Proposta de emenda à Constituição,PT,37,2376,2374,1969,2311,2268,82.9,98.1
+2023,PEC,Proposta de emenda à Constituição,PV,37,194,194,159,188,181,82.0,96.3
+2023,PEC,Proposta de emenda à Constituição,REDE,36,36,36,27,21,20,75.0,95.2
+2023,PEC,Proposta de emenda à Constituição,REPUBLICANOS,37,1402,1402,1045,1287,1165,74.5,90.5
+2023,PEC,Proposta de emenda à Constituição,SOLIDARIEDADE,37,159,158,127,142,133,80.4,93.7
+2023,PEC,Proposta de emenda à Constituição,UNIAO,37,2029,2024,1388,1807,1382,68.6,76.5
+2023,PL,Projeto de lei,AVANTE,153,787,786,416,666,576,52.9,86.5
+2023,PL,Projeto de lei,CIDADANIA,149,401,401,229,352,262,57.1,74.4
+2023,PL,Projeto de lei,MDB,153,4749,4717,2590,3514,3174,54.9,90.3
+2023,PL,Projeto de lei,NOVO,153,452,379,204,368,367,53.8,99.7
+2023,PL,Projeto de lei,PATRIOTA,153,496,496,290,432,325,58.5,75.2
+2023,PL,Projeto de lei,PCDOB,153,893,893,439,866,861,49.2,99.4
+2023,PL,Projeto de lei,PDT,153,2244,2240,1154,1949,1604,51.5,82.3
+2023,PL,Projeto de lei,PL,153,11706,10343,6018,9247,8310,58.2,89.9
+2023,PL,Projeto de lei,PODE,153,1816,1813,998,1332,1162,55.0,87.2
+2023,PL,Projeto de lei,PP,153,5837,5754,3034,5040,4494,52.7,89.2
+2023,PL,Projeto de lei,PROS,3,6,6,4,0,0,66.7,
+2023,PL,Projeto de lei,PSB,153,1867,1867,926,1641,1287,49.6,78.4
+2023,PL,Projeto de lei,PSC,36,87,87,61,60,56,70.1,93.3
+2023,PL,Projeto de lei,PSD,153,4885,4866,2560,3597,3341,52.6,92.9
+2023,PL,Projeto de lei,PSDB,153,1585,1579,862,1377,1089,54.6,79.1
+2023,PL,Projeto de lei,PSOL,153,1559,1543,704,1479,1472,45.6,99.5
+2023,PL,Projeto de lei,PT,153,8476,8460,4218,8249,8104,49.9,98.2
+2023,PL,Projeto de lei,PV,153,682,682,349,664,635,51.2,95.6
+2023,PL,Projeto de lei,REDE,124,124,124,59,120,120,47.6,100.0
+2023,PL,Projeto de lei,REPUBLICANOS,153,5105,5067,2811,3736,3457,55.5,92.5
+2023,PL,Projeto de lei,S.PART.,51,51,51,33,0,0,64.7,
+2023,PL,Projeto de lei,SOLIDARIEDADE,153,524,511,285,441,365,55.8,82.8
+2023,PL,Projeto de lei,UNIAO,153,6736,6697,3651,5880,5026,54.5,85.5
+2023,PLP,Projeto de lei complementar,AVANTE,25,122,122,87,111,107,71.3,96.4
+2023,PLP,Projeto de lei complementar,CIDADANIA,25,72,72,47,67,51,65.3,76.1
+2023,PLP,Projeto de lei complementar,MDB,25,859,854,614,814,731,71.9,89.8
+2023,PLP,Projeto de lei complementar,NOVO,25,74,74,24,74,73,32.4,98.6
+2023,PLP,Projeto de lei complementar,PATRIOTA,25,82,82,50,75,58,61.0,77.3
+2023,PLP,Projeto de lei complementar,PCDOB,25,161,161,127,154,147,78.9,95.5
+2023,PLP,Projeto de lei complementar,PDT,25,391,391,284,357,341,72.6,95.5
+2023,PLP,Projeto de lei complementar,PL,25,2088,2077,928,1653,1403,44.7,84.9
+2023,PLP,Projeto de lei complementar,PODE,25,304,304,218,292,249,71.7,85.3
+2023,PLP,Projeto de lei complementar,PP,25,1020,1000,663,914,828,66.3,90.6
+2023,PLP,Projeto de lei complementar,PSB,25,332,332,242,305,297,72.9,97.4
+2023,PLP,Projeto de lei complementar,PSC,12,36,36,27,33,31,75.0,93.9
+2023,PLP,Projeto de lei complementar,PSD,25,896,892,654,855,786,73.3,91.9
+2023,PLP,Projeto de lei complementar,PSDB,25,296,295,173,271,216,58.6,79.7
+2023,PLP,Projeto de lei complementar,PSOL,25,272,269,153,237,236,56.9,99.6
+2023,PLP,Projeto de lei complementar,PT,25,1521,1519,1144,1458,1447,75.3,99.2
+2023,PLP,Projeto de lei complementar,PV,25,115,115,85,109,106,73.9,97.2
+2023,PLP,Projeto de lei complementar,REDE,23,23,23,13,21,21,56.5,100.0
+2023,PLP,Projeto de lei complementar,REPUBLICANOS,25,904,903,650,863,807,72.0,93.5
+2023,PLP,Projeto de lei complementar,S.PART.,3,3,3,3,0,0,100.0,
+2023,PLP,Projeto de lei complementar,SOLIDARIEDADE,25,90,89,64,81,75,71.9,92.6
+2023,PLP,Projeto de lei complementar,UNIAO,25,1215,1214,736,1112,948,60.6,85.3
+2023,PRC,Projeto de resolução,AVANTE,2,11,11,11,6,6,100.0,100.0
+2023,PRC,Projeto de resolução,CIDADANIA,2,6,6,6,6,6,100.0,100.0
+2023,PRC,Projeto de resolução,MDB,2,63,60,60,30,30,100.0,100.0
+2023,PRC,Projeto de resolução,NOVO,2,6,6,6,3,3,100.0,100.0
+2023,PRC,Projeto de resolução,PATRIOTA,1,5,5,5,5,5,100.0,100.0
+2023,PRC,Projeto de resolução,PCDOB,2,10,9,9,9,9,100.0,100.0
+2023,PRC,Projeto de resolução,PDT,2,29,27,27,27,27,100.0,100.0
+2023,PRC,Projeto de resolução,PL,2,154,145,143,145,143,98.6,98.6
+2023,PRC,Projeto de resolução,PODE,2,20,20,20,11,11,100.0,100.0
+2023,PRC,Projeto de resolução,PP,2,76,72,72,72,72,100.0,100.0
+2023,PRC,Projeto de resolução,PROS,1,1,1,1,0,0,100.0,
+2023,PRC,Projeto de resolução,PSB,2,24,24,24,24,24,100.0,100.0
+2023,PRC,Projeto de resolução,PSC,1,4,4,4,0,0,100.0,
+2023,PRC,Projeto de resolução,PSD,2,57,56,56,30,30,100.0,100.0
+2023,PRC,Projeto de resolução,PSDB,2,19,18,18,18,18,100.0,100.0
+2023,PRC,Projeto de resolução,PSOL,2,20,20,20,20,20,100.0,100.0
+2023,PRC,Projeto de resolução,PT,2,113,109,108,109,108,99.1,99.1
+2023,PRC,Projeto de resolução,PV,2,10,9,9,9,9,100.0,100.0
+2023,PRC,Projeto de resolução,REDE,1,1,1,1,1,1,100.0,100.0
+2023,PRC,Projeto de resolução,REPUBLICANOS,2,69,68,68,34,34,100.0,100.0
+2023,PRC,Projeto de resolução,S.PART.,1,1,1,1,0,0,100.0,
+2023,PRC,Projeto de resolução,SOLIDARIEDADE,2,6,6,6,4,4,100.0,100.0
+2023,PRC,Projeto de resolução,UNIAO,2,94,93,92,93,92,98.9,98.9
+2023,REC,Recurso,AVANTE,2,12,12,0,12,12,0.0,100.0
+2023,REC,Recurso,CIDADANIA,2,6,6,2,6,4,33.3,66.7
+2023,REC,Recurso,MDB,2,73,73,26,0,0,35.6,
+2023,REC,Recurso,NOVO,2,6,6,6,6,6,100.0,100.0
+2023,REC,Recurso,PATRIOTA,2,10,10,7,10,3,70.0,30.0
+2023,REC,Recurso,PCDOB,2,12,12,0,12,12,0.0,100.0
+2023,REC,Recurso,PDT,2,29,29,0,29,29,0.0,100.0
+2023,REC,Recurso,PL,2,153,153,135,153,135,88.2,88.2
+2023,REC,Recurso,PODE,2,26,26,4,0,0,15.4,
+2023,REC,Recurso,PP,2,82,82,21,82,61,25.6,74.4
+2023,REC,Recurso,PSB,2,28,28,0,28,28,0.0,100.0
+2023,REC,Recurso,PSD,2,64,64,7,0,0,10.9,
+2023,REC,Recurso,PSDB,2,22,22,5,22,17,22.7,77.3
+2023,REC,Recurso,PSOL,2,24,24,0,24,24,0.0,100.0
+2023,REC,Recurso,PT,2,127,125,2,125,123,1.6,98.4
+2023,REC,Recurso,PV,2,10,10,0,10,10,0.0,100.0
+2023,REC,Recurso,REDE,2,2,2,0,2,2,0.0,100.0
+2023,REC,Recurso,REPUBLICANOS,2,62,62,57,0,0,91.9,
+2023,REC,Recurso,SOLIDARIEDADE,2,10,10,0,10,10,0.0,100.0
+2023,REC,Recurso,UNIAO,2,92,91,54,91,37,59.3,40.7
+2023,REQ,Requerimento,AVANTE,31,158,158,143,125,119,90.5,95.2
+2023,REQ,Requerimento,CIDADANIA,31,81,80,66,66,55,82.5,83.3
+2023,REQ,Requerimento,MDB,31,942,938,853,821,771,90.9,93.9
+2023,REQ,Requerimento,NOVO,31,89,88,44,88,88,50.0,100.0
+2023,REQ,Requerimento,PATRIOTA,28,92,91,77,74,63,84.6,85.1
+2023,REQ,Requerimento,PCDOB,31,189,189,153,189,188,81.0,99.5
+2023,REQ,Requerimento,PDT,31,479,479,432,400,389,90.2,97.2
+2023,REQ,Requerimento,PL,31,2403,2334,1633,2253,2049,70.0,90.9
+2023,REQ,Requerimento,PODE,31,354,352,310,306,279,88.1,91.2
+2023,REQ,Requerimento,PP,31,1165,1150,1054,963,881,91.7,91.5
+2023,REQ,Requerimento,PROS,1,2,2,2,0,0,100.0,
+2023,REQ,Requerimento,PSB,31,379,377,319,294,270,84.6,91.8
+2023,REQ,Requerimento,PSC,11,25,25,23,22,20,92.0,90.9
+2023,REQ,Requerimento,PSD,31,964,964,913,848,809,94.7,95.4
+2023,REQ,Requerimento,PSDB,31,327,327,295,264,238,90.2,90.2
+2023,REQ,Requerimento,PSOL,31,308,293,193,280,278,65.9,99.3
+2023,REQ,Requerimento,PT,31,1701,1699,1341,1699,1694,78.9,99.7
+2023,REQ,Requerimento,PV,31,141,141,113,141,140,80.1,99.3
+2023,REQ,Requerimento,REDE,26,26,25,20,23,21,80.0,91.3
+2023,REQ,Requerimento,REPUBLICANOS,31,1053,1046,950,912,880,90.8,96.5
+2023,REQ,Requerimento,S.PART.,11,11,10,8,0,0,80.0,
+2023,REQ,Requerimento,SOLIDARIEDADE,31,103,102,91,80,74,89.2,92.5
+2023,REQ,Requerimento,UNIAO,31,1376,1371,1191,1147,1021,86.9,89.0
+2024,CMC,CMC,AVANTE,1,4,3,3,0,0,100.0,
+2024,CMC,CMC,CIDADANIA,1,4,4,4,0,0,100.0,
+2024,CMC,CMC,MDB,1,41,38,32,0,0,84.2,
+2024,CMC,CMC,NOVO,1,3,3,2,0,0,66.7,
+2024,CMC,CMC,PCDOB,1,7,7,7,7,7,100.0,100.0
+2024,CMC,CMC,PDT,1,16,16,15,0,0,93.8,
+2024,CMC,CMC,PL,1,83,78,7,78,71,9.0,91.0
+2024,CMC,CMC,PODE,1,12,11,10,0,0,90.9,
+2024,CMC,CMC,PP,1,41,28,18,0,0,64.3,
+2024,CMC,CMC,PRD,1,4,4,0,0,0,0.0,
+2024,CMC,CMC,PSB,1,14,14,14,14,14,100.0,100.0
+2024,CMC,CMC,PSD,1,40,37,35,0,0,94.6,
+2024,CMC,CMC,PSDB,1,9,8,7,0,0,87.5,
+2024,CMC,CMC,PSOL,1,13,13,13,13,13,100.0,100.0
+2024,CMC,CMC,PT,1,64,64,64,64,64,100.0,100.0
+2024,CMC,CMC,PV,1,6,6,4,6,4,66.7,66.7
+2024,CMC,CMC,REDE,1,1,1,1,1,1,100.0,100.0
+2024,CMC,CMC,REPUBLICANOS,1,28,28,20,0,0,71.4,
+2024,CMC,CMC,SOLIDARIEDADE,1,5,5,5,0,0,100.0,
+2024,CMC,CMC,UNIAO,1,40,38,16,0,0,42.1,
+2024,MPV,Medida provisória,AVANTE,4,22,22,16,18,18,72.7,100.0
+2024,MPV,Medida provisória,CIDADANIA,4,8,8,4,5,5,50.0,100.0
+2024,MPV,Medida provisória,MDB,4,121,121,87,121,110,71.9,90.9
+2024,MPV,Medida provisória,NOVO,4,12,12,8,12,12,66.7,100.0
+2024,MPV,Medida provisória,PCDOB,4,21,21,16,21,21,76.2,100.0
+2024,MPV,Medida provisória,PDT,4,57,57,43,42,42,75.4,100.0
+2024,MPV,Medida provisória,PL,4,276,276,152,276,267,55.1,96.7
+2024,MPV,Medida provisória,PODE,4,43,43,30,43,40,69.8,93.0
+2024,MPV,Medida provisória,PP,4,148,145,100,108,107,69.0,99.1
+2024,MPV,Medida provisória,PRD,4,13,13,9,9,8,69.2,88.9
+2024,MPV,Medida provisória,PSB,4,46,45,36,25,25,80.0,100.0
+2024,MPV,Medida provisória,PSD,4,126,126,93,126,117,73.8,92.9
+2024,MPV,Medida provisória,PSDB,4,37,37,20,29,28,54.1,96.6
+2024,MPV,Medida provisória,PSOL,4,43,43,36,34,34,83.7,100.0
+2024,MPV,Medida provisória,PT,4,199,199,157,199,198,78.9,99.5
+2024,MPV,Medida provisória,PV,4,15,15,12,15,15,80.0,100.0
+2024,MPV,Medida provisória,REDE,3,3,3,2,2,2,66.7,100.0
+2024,MPV,Medida provisória,REPUBLICANOS,4,117,117,90,117,113,76.9,96.6
+2024,MPV,Medida provisória,SOLIDARIEDADE,4,16,16,12,11,11,75.0,100.0
+2024,MPV,Medida provisória,UNIAO,4,170,170,112,125,122,65.9,97.6
+2024,PDL,Projeto de decreto legislativo,AVANTE,3,14,14,9,14,12,64.3,85.7
+2024,PDL,Projeto de decreto legislativo,CIDADANIA,3,9,9,6,9,9,66.7,100.0
+2024,PDL,Projeto de decreto legislativo,MDB,3,90,90,56,90,82,62.2,91.1
+2024,PDL,Projeto de decreto legislativo,NOVO,3,11,11,8,11,11,72.7,100.0
+2024,PDL,Projeto de decreto legislativo,PCDOB,3,18,18,12,18,18,66.7,100.0
+2024,PDL,Projeto de decreto legislativo,PDT,3,42,42,28,42,42,66.7,100.0
+2024,PDL,Projeto de decreto legislativo,PL,3,218,218,97,218,195,44.5,89.4
+2024,PDL,Projeto de decreto legislativo,PODE,3,35,35,22,35,34,62.9,97.1
+2024,PDL,Projeto de decreto legislativo,PP,3,119,118,70,118,110,59.3,93.2
+2024,PDL,Projeto de decreto legislativo,PRD,3,9,9,6,9,9,66.7,100.0
+2024,PDL,Projeto de decreto legislativo,PSB,3,36,36,22,36,36,61.1,100.0
+2024,PDL,Projeto de decreto legislativo,PSD,3,96,94,62,94,87,66.0,92.6
+2024,PDL,Projeto de decreto legislativo,PSDB,3,21,21,14,21,21,66.7,100.0
+2024,PDL,Projeto de decreto legislativo,PSOL,3,26,26,18,26,25,69.2,96.2
+2024,PDL,Projeto de decreto legislativo,PT,3,167,167,105,167,165,62.9,98.8
+2024,PDL,Projeto de decreto legislativo,PV,3,11,11,8,11,11,72.7,100.0
+2024,PDL,Projeto de decreto legislativo,REPUBLICANOS,3,106,106,69,106,102,65.1,96.2
+2024,PDL,Projeto de decreto legislativo,SOLIDARIEDADE,3,11,11,7,11,11,63.6,100.0
+2024,PDL,Projeto de decreto legislativo,UNIAO,3,129,129,79,129,106,61.2,82.2
+2024,PEC,Proposta de emenda à Constituição,AVANTE,22,107,107,65,102,93,60.7,91.2
+2024,PEC,Proposta de emenda à Constituição,CIDADANIA,22,79,79,48,78,55,60.8,70.5
+2024,PEC,Proposta de emenda à Constituição,MDB,22,754,748,503,748,688,67.2,92.0
+2024,PEC,Proposta de emenda à Constituição,NOVO,22,75,75,38,75,75,50.7,100.0
+2024,PEC,Proposta de emenda à Constituição,PCDOB,22,143,143,99,143,142,69.2,99.3
+2024,PEC,Proposta de emenda à Constituição,PDT,22,346,346,229,331,304,66.2,91.8
+2024,PEC,Proposta de emenda à Constituição,PL,22,1692,1691,859,1691,1370,50.8,81.0
+2024,PEC,Proposta de emenda à Constituição,PODE,22,274,274,188,274,261,68.6,95.3
+2024,PEC,Proposta de emenda à Constituição,PP,22,937,922,614,892,786,66.6,88.1
+2024,PEC,Proposta de emenda à Constituição,PRD,22,77,77,44,75,59,57.1,78.7
+2024,PEC,Proposta de emenda à Constituição,PSB,22,275,273,189,273,253,69.2,92.7
+2024,PEC,Proposta de emenda à Constituição,PSD,22,821,818,530,818,712,64.8,87.0
+2024,PEC,Proposta de emenda à Constituição,PSDB,22,226,226,134,217,165,59.3,76.0
+2024,PEC,Proposta de emenda à Constituição,PSOL,22,253,253,111,253,252,43.9,99.6
+2024,PEC,Proposta de emenda à Constituição,PT,22,1295,1290,895,1290,1257,69.4,97.4
+2024,PEC,Proposta de emenda à Constituição,PV,22,86,86,52,86,72,60.5,83.7
+2024,PEC,Proposta de emenda à Constituição,REDE,18,18,18,10,18,11,55.6,61.1
+2024,PEC,Proposta de emenda à Constituição,REPUBLICANOS,22,821,821,555,821,793,67.6,96.6
+2024,PEC,Proposta de emenda à Constituição,SOLIDARIEDADE,22,88,79,46,77,61,58.2,79.2
+2024,PEC,Proposta de emenda à Constituição,UNIAO,22,1004,1003,605,971,733,60.3,75.5
+2024,PL,Projeto de lei,AVANTE,151,805,805,463,688,617,57.5,89.7
+2024,PL,Projeto de lei,CIDADANIA,151,437,436,244,378,297,56.0,78.6
+2024,PL,Projeto de lei,MDB,151,4581,4557,2599,3101,2722,57.0,87.8
+2024,PL,Projeto de lei,NOVO,150,465,413,215,404,402,52.1,99.5
+2024,PL,Projeto de lei,PCDOB,151,918,918,483,912,905,52.6,99.2
+2024,PL,Projeto de lei,PDT,151,2266,2252,1288,1894,1622,57.2,85.6
+2024,PL,Projeto de lei,PL,151,11287,10100,5457,9475,8691,54.0,91.7
+2024,PL,Projeto de lei,PODE,151,1721,1713,982,1150,981,57.3,85.3
+2024,PL,Projeto de lei,PP,151,5778,5667,3212,4808,4180,56.7,86.9
+2024,PL,Projeto de lei,PRD,151,461,461,262,387,280,56.8,72.4
+2024,PL,Projeto de lei,PSB,151,1701,1698,956,1201,1153,56.3,96.0
+2024,PL,Projeto de lei,PSD,151,4834,4800,2799,3216,2835,58.3,88.2
+2024,PL,Projeto de lei,PSDB,151,1400,1397,822,1195,1032,58.8,86.4
+2024,PL,Projeto de lei,PSOL,151,1518,1511,723,1302,1287,47.8,98.8
+2024,PL,Projeto de lei,PT,151,8379,8364,4497,8321,8252,53.8,99.2
+2024,PL,Projeto de lei,PV,151,599,599,318,597,582,53.1,97.5
+2024,PL,Projeto de lei,REDE,118,118,118,62,104,97,52.5,93.3
+2024,PL,Projeto de lei,REPUBLICANOS,151,5257,5256,3072,3409,3173,58.4,93.1
+2024,PL,Projeto de lei,SOLIDARIEDADE,151,527,525,311,440,387,59.2,88.0
+2024,PL,Projeto de lei,UNIAO,151,6705,6688,3771,5685,4697,56.4,82.6
+2024,PLP,Projeto de lei complementar,AVANTE,60,331,331,181,331,304,54.7,91.8
+2024,PLP,Projeto de lei complementar,CIDADANIA,60,213,213,124,213,141,58.2,66.2
+2024,PLP,Projeto de lei complementar,MDB,60,1947,1937,1126,1777,1598,58.1,89.9
+2024,PLP,Projeto de lei complementar,NOVO,60,197,181,94,175,173,51.9,98.9
+2024,PLP,Projeto de lei complementar,PCDOB,60,396,396,230,389,381,58.1,97.9
+2024,PLP,Projeto de lei complementar,PDT,60,931,927,554,927,837,59.8,90.3
+2024,PLP,Projeto de lei complementar,PL,60,4592,4241,2367,3981,3643,55.8,91.5
+2024,PLP,Projeto de lei complementar,PODE,60,739,736,425,674,611,57.7,90.7
+2024,PLP,Projeto de lei complementar,PP,60,2441,2396,1352,2396,2092,56.4,87.3
+2024,PLP,Projeto de lei complementar,PRD,60,199,199,120,199,157,60.3,78.9
+2024,PLP,Projeto de lei complementar,PSB,60,735,734,446,665,639,60.8,96.1
+2024,PLP,Projeto de lei complementar,PSD,60,2095,2089,1181,1916,1653,56.5,86.3
+2024,PLP,Projeto de lei complementar,PSDB,60,607,607,384,607,453,63.3,74.6
+2024,PLP,Projeto de lei complementar,PSOL,60,633,608,308,573,555,50.7,96.9
+2024,PLP,Projeto de lei complementar,PT,60,3605,3600,2116,3537,3483,58.8,98.5
+2024,PLP,Projeto de lei complementar,PV,60,244,244,145,239,230,59.4,96.2
+2024,PLP,Projeto de lei complementar,REDE,48,48,48,28,45,40,58.3,88.9
+2024,PLP,Projeto de lei complementar,REPUBLICANOS,60,2227,2226,1224,2049,1928,55.0,94.1
+2024,PLP,Projeto de lei complementar,SOLIDARIEDADE,60,201,201,126,201,169,62.7,84.1
+2024,PLP,Projeto de lei complementar,UNIAO,60,2875,2869,1591,2869,2113,55.5,73.6
+2024,PRC,Projeto de resolução,AVANTE,2,11,11,9,11,9,81.8,81.8
+2024,PRC,Projeto de resolução,CIDADANIA,2,8,8,5,8,5,62.5,62.5
+2024,PRC,Projeto de resolução,MDB,2,73,72,65,72,65,90.3,90.3
+2024,PRC,Projeto de resolução,NOVO,2,6,6,3,6,6,50.0,100.0
+2024,PRC,Projeto de resolução,PCDOB,2,13,13,13,13,13,100.0,100.0
+2024,PRC,Projeto de resolução,PDT,2,23,23,22,23,22,95.7,95.7
+2024,PRC,Projeto de resolução,PL,2,168,167,88,83,72,52.7,86.7
+2024,PRC,Projeto de resolução,PODE,2,30,30,27,30,27,90.0,90.0
+2024,PRC,Projeto de resolução,PP,2,85,83,74,83,74,89.2,89.2
+2024,PRC,Projeto de resolução,PRD,2,7,7,4,7,4,57.1,57.1
+2024,PRC,Projeto de resolução,PSB,2,23,23,22,23,22,95.7,95.7
+2024,PRC,Projeto de resolução,PSD,2,72,72,64,72,64,88.9,88.9
+2024,PRC,Projeto de resolução,PSDB,2,20,20,16,20,16,80.0,80.0
+2024,PRC,Projeto de resolução,PSOL,2,24,24,9,24,21,37.5,87.5
+2024,PRC,Projeto de resolução,PT,2,118,118,115,118,115,97.5,97.5
+2024,PRC,Projeto de resolução,PV,2,8,8,7,8,7,87.5,87.5
+2024,PRC,Projeto de resolução,REDE,2,2,2,1,2,2,50.0,100.0
+2024,PRC,Projeto de resolução,REPUBLICANOS,2,76,76,73,76,73,96.1,96.1
+2024,PRC,Projeto de resolução,SOLIDARIEDADE,2,7,7,7,7,7,100.0,100.0
+2024,PRC,Projeto de resolução,UNIAO,2,103,103,78,103,78,75.7,75.7
+2024,REQ,Requerimento,AVANTE,30,170,170,160,149,139,94.1,93.3
+2024,REQ,Requerimento,CIDADANIA,29,81,81,70,74,64,86.4,86.5
+2024,REQ,Requerimento,MDB,30,928,925,814,776,702,88.0,90.5
+2024,REQ,Requerimento,NOVO,30,97,95,39,87,87,41.1,100.0
+2024,REQ,Requerimento,PCDOB,30,188,188,156,188,175,83.0,93.1
+2024,REQ,Requerimento,PDT,30,452,449,421,409,398,93.8,97.3
+2024,REQ,Requerimento,PL,30,2269,2173,1278,1946,1793,58.8,92.1
+2024,REQ,Requerimento,PODE,30,365,364,339,305,289,93.1,94.8
+2024,REQ,Requerimento,PP,30,1167,1151,1024,1031,923,89.0,89.5
+2024,REQ,Requerimento,PRD,30,99,99,74,86,64,74.7,74.4
+2024,REQ,Requerimento,PSB,30,348,347,296,230,224,85.3,97.4
+2024,REQ,Requerimento,PSD,30,993,990,901,818,744,91.0,91.0
+2024,REQ,Requerimento,PSDB,30,298,297,263,267,237,88.6,88.8
+2024,REQ,Requerimento,PSOL,30,318,313,212,280,274,67.7,97.9
+2024,REQ,Requerimento,PT,30,1675,1668,1482,1668,1647,88.8,98.7
+2024,REQ,Requerimento,PV,30,123,123,113,123,119,91.9,96.7
+2024,REQ,Requerimento,REDE,24,24,24,19,22,19,79.2,86.4
+2024,REQ,Requerimento,REPUBLICANOS,30,1027,1026,955,851,818,93.1,96.1
+2024,REQ,Requerimento,SOLIDARIEDADE,30,114,111,102,99,91,91.9,91.9
+2024,REQ,Requerimento,UNIAO,30,1276,1275,1017,1153,923,79.8,80.1

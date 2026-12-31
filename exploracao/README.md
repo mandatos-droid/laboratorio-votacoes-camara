@@ -1,13 +1,5 @@
 # Exploração inicial
 
-Scripts da sondagem de 28/12/2026. Servem para conferir os números do README e do protocolo; não são o pipeline.
+A sondagem de 28/12/2026 tinha três scripts que calculavam taxa de Sim e acerto de regras também em 2025–2026. Esse período passou a ser prova lacrada, e os scripts foram retirados para que ninguém os rode de novo. Eles continuam no histórico do Git (commit `abe1e93`).
 
-```bash
-./exploracao/baixar.sh
-```
-
-```bash
-python exploracao/01_regras_simples.py dados
-```
-
-Os gráficos usam números copiados da saída destes scripts. Na etapa de base eles passam a ser gerados direto dos dados.
+Os números e os gráficos do projeto saem de `make base` (ver [relatório da base](../docs/base.md)).

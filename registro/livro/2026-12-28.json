@@ -1,0 +1,116 @@
+{
+ "captura": "2026-12-28",
+ "capturado_em": "2026-12-28T16:29:50Z",
+ "visto_de": "2026-12-28T13:29:50",
+ "primeira": true,
+ "codigo_da_base": "b8ea4a650055160565eb336748dc73ba4f6902e5fc7bcba586c8a65cb823e69f",
+ "codigo_mudou": false,
+ "unidades": 56211,
+ "mudancas": {
+  "nova": 56211,
+  "alterada": 0,
+  "removida": 0
+ },
+ "mudancas_por_tabela": {
+  "autores_de_proposicao": {
+   "nova": 5492,
+   "alterada": 0,
+   "removida": 0
+  },
+  "eventos_de_mandato": {
+   "nova": 5755,
+   "alterada": 0,
+   "removida": 0
+  },
+  "frentes": {
+   "nova": 672,
+   "alterada": 0,
+   "removida": 0
+  },
+  "membros_de_frente": {
+   "nova": 672,
+   "alterada": 0,
+   "removida": 0
+  },
+  "membros_de_orgao": {
+   "nova": 521,
+   "alterada": 0,
+   "removida": 0
+  },
+  "objeto_auditado": {
+   "nova": 3168,
+   "alterada": 0,
+   "removida": 0
+  },
+  "objeto_previo": {
+   "nova": 3168,
+   "alterada": 0,
+   "removida": 0
+  },
+  "objetos_possiveis": {
+   "nova": 2966,
+   "alterada": 0,
+   "removida": 0
+  },
+  "orgaos": {
+   "nova": 3907,
+   "alterada": 0,
+   "removida": 0
+  },
+  "orientacao_por_partido": {
+   "nova": 3164,
+   "alterada": 0,
+   "removida": 0
+  },
+  "orientacoes": {
+   "nova": 3165,
+   "alterada": 0,
+   "removida": 0
+  },
+  "presencas": {
+   "nova": 638,
+   "alterada": 0,
+   "removida": 0
+  },
+  "proposicoes": {
+   "nova": 5449,
+   "alterada": 0,
+   "removida": 0
+  },
+  "registros_previos": {
+   "nova": 2549,
+   "alterada": 0,
+   "removida": 0
+  },
+  "resultados": {
+   "nova": 3168,
+   "alterada": 0,
+   "removida": 0
+  },
+  "sessoes": {
+   "nova": 638,
+   "alterada": 0,
+   "removida": 0
+  },
+  "temas_de_proposicao": {
+   "nova": 4783,
+   "alterada": 0,
+   "removida": 0
+  },
+  "votacoes": {
+   "nova": 3168,
+   "alterada": 0,
+   "removida": 0
+  },
+  "votos": {
+   "nova": 3168,
+   "alterada": 0,
+   "removida": 0
+  }
+ },
+ "linhas_guardadas": {
+  "desenvolvimento": 0,
+  "prova": 0
+ },
+ "sha256_do_livro": "75e75d07c47aa4c9d91f9eb3f4e7e7e9521a4e47d1a9d99734741deb588f15cd"
+}

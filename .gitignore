@@ -1,5 +1,6 @@
-contexto/
-dados/
-.venv/
+/contexto/
+/dados/
+/.venv/
 __pycache__/
 .env
+.pytest_cache/
