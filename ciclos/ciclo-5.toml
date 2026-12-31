@@ -1,0 +1,33 @@
+# Ciclo 5 do laboratório: placar da votação.
+# Registrado antes de qualquer medida deste alvo, inclusive das referências.
+# Este arquivo não muda: mudou, é outro ciclo.
+# Autorizado sem aprovação prévia do responsável pela decisão D-088.
+
+numero = 5
+alvo = "placar"
+horizontes = ["H1", "H2", "H3"]
+
+pergunta = "Dá para dar, antes da votação, um intervalo que contenha o número de votos Sim em cerca de 95% das votações?"
+
+o_que_se_espera = "Que um método que tira o tamanho do intervalo dos erros do treino cubra perto de 95% das votações nas três rodadas, com escore menor que o das duas referências. O coordenador espera que isso falhe em pelo menos uma rodada, porque o erro do treino e o do teste não vêm do mesmo período, e que o intervalo saia largo: dezenas de votos para cada lado."
+
+ressalvas = "Escritas antes de medir. (1) A referência de votos independentes é estreita de propósito: na primeira prova cobriu 26,5% das votações em H3, 12,1% em H2 e 11,6% em H1, na conta feita só entre quem votou. Vencê-la no escore é esperado e não é achado. Por isso vale também a referência sem modelo, e o candidato tem de vencer a mais difícil das duas. (2) Vencer quer dizer que o tamanho do intervalo está calibrado, e não que o placar é previsível: os três candidatos usam o mesmo ponto, que este ciclo não tenta melhorar. Dois ou três vencerem é um achado só. (3) O método conforme é o candidato quase trivial: usa como margem o erro que se viu no treino. (4) A calibração não se parece com o teste. Rodada 1: calibra em 2020, na pandemia. Rodada 2: governo e legislatura novos só no teste; espera-se intervalo estreito. Rodada 3: a troca de governo está na calibração, com modelo que não a viu; espera-se intervalo largo. Estreito demais na 2 ou largo demais na 3 pode ser só isso. (5) Os modelos da calibração são mais fracos que os do teste, porque usam metade do treino; em H1 e H2 a regressão é ajustada com 151, 456 e 817 votações, contra 380, 1.114 e 1.192. Isso alarga o intervalo. (6) A previsão é condicionada a a votação ter tido quórum: as votações sem quórum estão fora da base. (7) O ponto soma probabilidades que erram juntas, e a regra de participação acerta mal quantos registram. A probabilidade de registrar vem da regra, e não das árvores do ciclo 4, que erram mais na soma por votação. (8) O intervalo não é cortado em zero nem no número de deputados: a largura pode incluir valores impossíveis. (9) As rodadas já foram muito usadas: o campeão do voto foi escolhido com elas, e a regra P5 entrou depois de P1 a P4 medidas nelas. Em H3, a hora em que a orientação ficou pública é suposta. (10) Votos Sim de quem está fora das linhas em exercício entram no placar real e não no ponto; no teste são de 7 a 160 votos por rodada, em mais de 130 mil. (11) Um intervalo de dezenas de votos para cada lado pode cobrir 95% e não servir para dizer se uma matéria passa. A largura é lida ao lado da cobertura. (12) Depois de ver o resultado não se muda a divisão do treino, a faixa de cobertura, as faixas da parcela de Sim nem o mínimo por faixa. (13) O critério é duro, e isso foi medido em simulação antes de rodar: um método que cobre 95% de verdade passa nas três rodadas em cerca de 78% das vezes; o método conforme, com calibração e teste da mesma população, em 47%; com o erro da calibração 10% maior ou menor que o do teste, em 5%. Sem ganho é o resultado mais provável, e não prova que o intervalo é ruim: leem-se a cobertura e a largura de cada rodada. (14) Conter os 95% no intervalo da cobertura não prova que a cobertura é 95%. (15) O veredito usa só a referência de menor escore. Se houver ganho, lê-se também a comparação com a outra."
+
+# 1. Margem igual para toda votação: o quantil conforme de 95% do erro absoluto na calibração.
+[[candidatos]]
+nome = "conforme"
+familia = "conforme"
+parametros = {}
+
+# 2. Margem proporcional à incerteza que o próprio ponto declara: o erro dividido pela raiz da variância de votos independentes.
+[[candidatos]]
+nome = "conforme-escalado"
+familia = "conforme-escalado"
+parametros = {}
+
+# 3. Uma margem para cada faixa da parcela de Sim prevista: abaixo de um terço, entre um e dois terços, acima de dois terços.
+[[candidatos]]
+nome = "conforme-por-faixa"
+familia = "conforme-por-faixa"
+[candidatos.parametros]
+minimo_por_faixa = 100
