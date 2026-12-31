@@ -6,7 +6,7 @@
 
 **Pergunta.** Usando só o que era público antes de cada votação nominal do Plenário da Câmara, dá para prever o voto de cada deputado melhor do que regras simples?
 
-**Resposta.** O voto só foi previsto melhor que por uma regra simples depois das orientações das bancadas. Na véspera e na abertura da votação, não.
+**Resposta.** O modelo só venceu a melhor regra simples depois das orientações das bancadas. Na véspera e na abertura da votação, ele tem log loss menor que o de regras mais fracas, mas não vence a melhor.
 
 **Como ler.** O log loss mede o erro de uma probabilidade: quanto menor, melhor. Quem diz 50% para todo voto tira 0,693. A diferença é o log loss do modelo menos o da regra: negativa favorece o modelo. As contas são feitas antes do arredondamento.
 
@@ -19,6 +19,7 @@
 - **H1:** o intervalo da diferença inclui zero: não dá para dizer que o modelo é melhor.
 - **H2:** o intervalo da diferença exclui zero a favor da regra 7: a regra é melhor que o modelo.
 - **H3:** o intervalo da diferença exclui zero, a redução é de pelo menos 5% e a calibração não piora.
+- **H3 depende de uma suposição:** a de que as orientações das bancadas eram públicas antes do primeiro voto. A fonte não informa a hora de cada orientação. É o [limite 1](#o-que-o-resultado-não-sustenta).
 - A prova foi aberta uma única vez, com o método congelado antes.
 
 ## O que foi comparado
@@ -72,6 +73,8 @@ A previsão é condicional: supõe que a votação acontece e que se sabe qual p
 | H2 | 604 | 242.816 | 132 |
 | H3 | 604 | 242.816 | 132 |
 
+A base tem 606 votações no período, em 133 dias. Ficam fora 2 não elegíveis: para entrar, a votação precisa ter voto aberto, que confira com o placar oficial e não repita o de outra votação ([seção 2 do protocolo](protocolo.md#2-o-que-é-previsto)). A medida usa as outras 604, em 132 dias.
+
 O número de votos muda um pouco entre H1 e H2 porque só contam os deputados que estavam em exercício no instante da previsão.
 
 ![Log loss de cada método na prova, por horizonte](relatorio-prova-por-horizonte.png)
@@ -90,16 +93,19 @@ Log loss de todos os métodos. Em negrito, a melhor regra de cada horizonte; o t
 | Regra 7 | 0,671 | **0,629** | 0,629 |
 | Regra 8 | – | – | **0,345** |
 
-Outras medidas, do modelo e da melhor regra:
+Outras medidas, do modelo e da melhor regra. A linha "Dizer sempre" é o ponto de comparação do acerto: o de quem dá a todos os votos a resposta mais comum.
 
 | Horizonte | Método | Acerto | Brier | Erro de calibração |
 | --- | --- | --- | --- | --- |
 | H1 | Modelo de regras | 60,7% | 0,235 | 0,032 |
 | H1 | Regra 3 | 60,5% | 0,236 | 0,030 |
+| H1 | Dizer sempre Sim | 60,6% | – | – |
 | H2 | Modelo de regras | 62,6% | 0,227 | 0,106 |
 | H2 | Regra 7 | 62,9% | 0,220 | 0,049 |
+| H2 | Dizer sempre Sim | 60,6% | – | – |
 | H3 | Modelo de árvores | 87,7% | 0,090 | 0,010 |
 | H3 | Regra 8 | 86,6% | 0,105 | 0,017 |
+| H3 | Dizer sempre Sim | 60,6% | – | – |
 
 - **Acerto** (acurácia): parcela dos votos em que o lado mais provável foi o que ocorreu.
 - **Brier:** média do quadrado da distância entre a probabilidade e o que ocorreu. Quanto menor, melhor.
@@ -117,7 +123,7 @@ Outras medidas, do modelo e da melhor regra:
 | Desenvolvimento, rodada 2 | 2023–2024 | 0,242 | 0,287 | 0,373 | 15,8% |
 | **Prova** | 2025–2026 | 0,297 | 0,345 | 0,473 | 14,1% |
 
-- Os três métodos erraram mais na prova que no desenvolvimento.
+- Os três métodos tiveram log loss maior na prova que no desenvolvimento.
 - A redução contra a regra 8 foi menor na prova que nas duas rodadas do desenvolvimento.
 - **De onde vêm os números do desenvolvimento:** os do modelo, de `relatorios/ciclo-1.json`; os das regras 6 e 8, de `relatorios/regras.json`. O arquivo do ciclo é anterior à regra 8 e compara o modelo com a regra 6. A redução contra a regra 8 é calculada aqui, a partir dos dois arquivos.
 
@@ -145,6 +151,53 @@ A origem diz de onde vem a orientação que vale para o partido do deputado: do 
 - O log loss do modelo é menor que o da regra 8 nas quatro origens.
 - O intervalo é o de cada método, e não o da diferença entre os dois. Os arquivos do resultado não trazem o intervalo da diferença por ano nem por origem.
 
+### Por partido e por tipo de proposição
+
+**O log loss do modelo é maior que o da regra 8** em 1 de 22 partidos (MISSAO; 135 votos) e em 2 de 11 tipos de proposição (REC e REP; 2.827 votos). As tabelas trazem todos os grupos, do maior para o menor, e a última coluna marca esses casos.
+
+Os intervalos são de cada método, e não da diferença entre os dois: não dizem se a vantagem de um lado ou do outro, em cada grupo, está estabelecida. Grupos com poucos votos ou poucos dias dizem pouco. O traço indica grupo de um dia só, sem intervalo. Estas leituras também não mudam o veredito.
+
+| Partido | Votos | Dias | Modelo | Intervalo de 95% | Regra 8 | Intervalo de 95% | Modelo maior? |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| PL | 43.303 | 132 | 0,248 | 0,217 a 0,281 | 0,297 | 0,266 a 0,330 |  |
+| PT | 33.657 | 132 | 0,106 | 0,082 a 0,130 | 0,144 | 0,120 a 0,167 |  |
+| UNIAO | 26.882 | 132 | 0,384 | 0,347 a 0,424 | 0,426 | 0,377 a 0,480 |  |
+| PP | 22.141 | 132 | 0,361 | 0,314 a 0,413 | 0,424 | 0,368 a 0,488 |  |
+| REPUBLICANOS | 21.240 | 132 | 0,400 | 0,337 a 0,466 | 0,450 | 0,369 a 0,540 |  |
+| PSD | 20.846 | 132 | 0,391 | 0,345 a 0,441 | 0,444 | 0,386 a 0,514 |  |
+| MDB | 17.754 | 132 | 0,394 | 0,337 a 0,452 | 0,470 | 0,401 a 0,548 |  |
+| PODE | 8.773 | 132 | 0,355 | 0,312 a 0,406 | 0,398 | 0,346 a 0,454 |  |
+| PSB | 7.662 | 132 | 0,287 | 0,240 a 0,335 | 0,328 | 0,286 a 0,370 |  |
+| PDT | 7.624 | 132 | 0,292 | 0,225 a 0,366 | 0,328 | 0,267 a 0,397 |  |
+| PSDB | 6.862 | 132 | 0,402 | 0,358 a 0,446 | 0,451 | 0,395 a 0,513 |  |
+| PSOL | 6.384 | 132 | 0,110 | 0,080 a 0,146 | 0,137 | 0,108 a 0,173 |  |
+| PCDOB | 4.876 | 132 | 0,158 | 0,111 a 0,213 | 0,174 | 0,140 a 0,209 |  |
+| AVANTE | 3.464 | 132 | 0,375 | 0,309 a 0,457 | 0,453 | 0,382 a 0,550 |  |
+| NOVO | 2.505 | 128 | 0,062 | 0,038 a 0,091 | 0,091 | 0,074 a 0,111 |  |
+| PV | 2.234 | 132 | 0,136 | 0,107 a 0,170 | 0,161 | 0,132 a 0,192 |  |
+| SOLIDARIEDADE | 2.136 | 132 | 0,342 | 0,300 a 0,385 | 0,399 | 0,353 a 0,450 |  |
+| PRD | 1.906 | 130 | 0,369 | 0,320 a 0,417 | 0,455 | 0,409 a 0,498 |  |
+| CIDADANIA | 1.423 | 129 | 0,415 | 0,367 a 0,463 | 0,499 | 0,431 a 0,564 |  |
+| REDE | 999 | 128 | 0,169 | 0,131 a 0,211 | 0,180 | 0,144 a 0,219 |  |
+| MISSAO | 135 | 45 | 0,369 | 0,187 a 0,586 | 0,303 | 0,164 a 0,463 | **Sim** |
+| DC | 10 | 5 | 0,418 | 0,125 a 0,932 | 0,606 | 0,412 a 0,732 |  |
+
+| Tipo | Votos | Dias | Modelo | Intervalo de 95% | Regra 8 | Intervalo de 95% | Modelo maior? |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| PL | 135.450 | 86 | 0,314 | 0,277 a 0,356 | 0,364 | 0,318 a 0,423 |  |
+| PLP | 38.310 | 34 | 0,229 | 0,177 a 0,297 | 0,270 | 0,227 a 0,320 |  |
+| PEC | 25.325 | 15 | 0,267 | 0,164 a 0,363 | 0,308 | 0,196 a 0,431 |  |
+| MPV | 12.325 | 13 | 0,262 | 0,208 a 0,328 | 0,289 | 0,226 a 0,367 |  |
+| PDL | 12.106 | 11 | 0,338 | 0,228 a 0,515 | 0,432 | 0,287 a 0,672 |  |
+| REQ | 10.592 | 22 | 0,292 | 0,218 a 0,405 | 0,347 | 0,257 a 0,476 |  |
+| PRC | 3.277 | 4 | 0,323 | 0,163 a 0,413 | 0,397 | 0,244 a 0,532 |  |
+| MSC | 1.711 | 3 | 0,202 | 0,176 a 0,269 | 0,233 | 0,226 a 0,238 |  |
+| REC | 1.627 | 3 | 0,607 | 0,212 a 1,044 | 0,588 | 0,250 a 0,821 | **Sim** |
+| REP | 1.200 | 1 | 0,625 | – | 0,590 | – | **Sim** |
+| SAP | 893 | 2 | 0,462 | 0,462 a 0,462 | 0,704 | 0,609 a 0,795 |  |
+
+O partido é o último do deputado que era público no instante da previsão, e as siglas dos tipos são as da Câmara.
+
 ### Calibração
 
 ![Probabilidade prevista e frequência observada em H3](relatorio-h3-calibracao.png)
@@ -155,7 +208,16 @@ A calibração do modelo não é pior que a da regra 8: erro de 0,010 contra 0,0
 
 ### Quem diverge da orientação
 
-Medida descritiva, **fora do veredito** e sem intervalo. Os votos são postos em ordem, do mais ao menos provável de contrariar a orientação do partido, e se conta quantos do topo de fato a contrariaram. A comparação é com a taxa geral de divergência.
+O evento aqui é votar diferente da orientação do partido, medido em todos os votos com orientação Sim ou Não. Nada nesta parte entra no veredito.
+
+**A probabilidade de divergir**, na prova:
+
+| Método | Log loss | Intervalo de 95% | Brier | Intervalo de 95% | Taxa de divergência prevista | Taxa observada |
+| --- | --- | --- | --- | --- | --- | --- |
+| Modelo de árvores | 0,172 | 0,159 a 0,187 | 0,046 | 0,042 a 0,051 | 8,3% | 7,8% |
+| Regra 8 | 0,212 | 0,196 a 0,229 | 0,057 | 0,052 a 0,063 | 8,3% | 7,8% |
+
+**A ordem dos votos.** Medida descritiva e sem intervalo. Os votos são postos em ordem, do mais ao menos provável de contrariar a orientação do partido, e se conta quantos do topo de fato a contrariaram. A comparação é com a taxa geral de divergência.
 
 | Período | Método | Taxa geral | No 1% do topo | Nos N primeiros | Nos 10% do topo |
 | --- | --- | --- | --- | --- | --- |
@@ -167,6 +229,7 @@ Medida descritiva, **fora do veredito** e sem intervalo. Os votos são postos em
 | Desenvolvimento, 2023–2024 | Regra 6 | 9,6% | 11,1% | 11,1% | 11,1% |
 
 - **Só cobre votos com orientação Sim ou Não:** 119.893 dos 242.816 votos da prova (49,4%). No desenvolvimento são 199.421. Ficam fora os votos sem orientação e aqueles em que a orientação não era Sim nem Não.
+- O 1% do topo são cerca de 1.199 votos na prova e 1.994 no desenvolvimento; os 10%, cerca de 11.989 e 19.942.
 - N é o número de divergências que ocorreram: 9.391 na prova e 19.058 no desenvolvimento.
 - Os números do desenvolvimento são do ensaio do programa da prova (`relatorios/prova-ensaio.json`).
 - A regra 6 dá a mesma probabilidade a um grupo grande de votos. Empates contam em proporção, e por isso os três cortes dela saem iguais.
@@ -180,11 +243,15 @@ São as que terminaram com 40% a 60% de Sim: 41 votações, em 26 dias, com 16.2
 | Modelo de árvores | 0,453 | 0,395 a 0,520 | 77,8% |
 | Regra 8 | 0,497 | 0,451 a 0,543 | 77,3% |
 
+Os intervalos dos dois métodos se sobrepõem, e os arquivos não trazem o intervalo da diferença. **Nas votações disputadas, a vantagem de um método sobre o outro não fica estabelecida.**
+
 ## H1 e H2 em detalhe
 
 ### H1, na véspera
 
 **Não vence.** O modelo tem log loss de 0,663 e a regra 3, de 0,664; o intervalo da diferença inclui zero: não dá para dizer que o modelo é melhor. O erro de calibração do modelo é maior que o da regra 3, dentro da tolerância de 0,01: erro de 0,032 contra 0,030.
+
+O acerto do modelo, 60,7%, é praticamente o de dizer sempre Sim, 60,6%.
 
 | Contra | Log loss da regra | Diferença | Intervalo de 95% | Redução |
 | --- | --- | --- | --- | --- |
@@ -230,7 +297,9 @@ Somando as probabilidades de uma votação, sai uma previsão do número de voto
 | Desenvolvimento, rodada 2 | Modelo de árvores | 18,8 | 16,8 a 21,1 | 35,2% | 19,5 |
 | Desenvolvimento, rodada 2 | Regra 8 | 23,3 | 20,6 a 26,4 | 28,9% | 20,8 |
 
-O intervalo do placar supõe que os votos de uma mesma votação são independentes. A cobertura medida mostra que essa suposição falha: o intervalo do modelo, que deveria conter o placar real em 95% das votações, o contém em 26,5%. **O placar previsto não é utilizável como está.**
+O intervalo previsto deveria conter o placar real em 95% das votações. O do modelo o contém em 26,5%. Os votos de uma mesma votação erram juntos, e o intervalo não conta com isso; uma probabilidade errada para a votação inteira tem o mesmo efeito. **O placar previsto não é utilizável como está.**
+
+O intervalo é calculado como se os votos fossem independentes, com meio voto de folga de cada lado, porque o placar é um número inteiro (correção de continuidade).
 
 ## O que o resultado não sustenta
 
@@ -278,7 +347,7 @@ Os dados brutos estão na release `captura-2026-12-28` do repositório. A Câmar
 | Regras no desenvolvimento | `make regras` | Sim |
 | Ciclo 1 | `make ciclo` | Só no código da época, commit `2cfd942`. As regras mudaram depois, e o comando não deve ser rodado na versão atual |
 | Ensaio do programa da prova, em 2023–2024 | `python -m lab prova --ensaio` | Sim. O arquivo versionado é do commit `6fd41f4` |
-| Este relatório e os gráficos | `make relatorio` | Sim, só com os arquivos de `relatorios/` |
+| Este relatório e os gráficos | `make relatorio` | Sim, só com os arquivos de `relatorios/`. O texto sai igual em qualquer máquina; os gráficos saem iguais byte a byte só com a fonte Inter instalada, e os números desenhados não dependem dela |
 | **A prova** | `make prova` | **Não.** O programa recusa rodar de novo |
 
 ## Onde está cada coisa
@@ -292,3 +361,5 @@ Os dados brutos estão na release `captura-2026-12-28` do repositório. A Câmar
 - `relatorios/prova.json`: o resultado da prova. `relatorios/prova-aberta.json`: a marca de abertura.
 - `relatorios/prova-ensaio.json`, `relatorios/ciclo-1.json` e `relatorios/regras.json`: medidas do desenvolvimento.
 - `lab/relatorio_da_prova.py`: o programa que escreve este documento.
+
+**O que o programa confere.** `relatorios/prova.json`, o registro de abertura e o manifesto dos dados têm de ter o SHA-256 anotado na marca de abertura. Os outros arquivos de medidas (`ciclo-1.json`, `regras.json`, `prova-ensaio.json` e `base.json`) não têm selo próprio: valem pelo histórico do Git.

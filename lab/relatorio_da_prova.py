@@ -3,12 +3,16 @@
 Só lê esses JSON: nem tabelas, nem previsões, nem arquivos brutos. Todo número do texto sai
 deles, menos as constantes do protocolo, copiadas abaixo e conferidas por teste. Campo que
 falta interrompe a geração; frase que afirma um resultado muda com o resultado.
+
+`prova.json` e a marca de abertura são conferidos entre si e com o registro e o manifesto
+versionados. Os outros JSON não têm selo próprio: valem pelo histórico do Git.
 """
 from __future__ import annotations
 
 import hashlib
 import json
 import math
+import re
 from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any
@@ -17,6 +21,7 @@ from . import graficos
 
 AVISO = "<!-- Gerado por `python -m lab relatorio`. Não edite à mão: mude o código e rode de novo. -->"
 DOCUMENTO = "relatorio.md"
+REGISTRO = "docs/abertura-da-prova.md"
 ARQUIVOS = {"prova": "prova.json", "aberta": "prova-aberta.json", "ensaio": "prova-ensaio.json", "ciclo": "ciclo-1.json", "regras": "regras.json", "base": "base.json"}
 
 # Constantes do protocolo (seções 7 e 8 e decisão D-027). O teste as compara com `medidas` e `qualidade`.
@@ -25,8 +30,10 @@ TOLERANCIA_DE_CALIBRACAO = 0.01
 CONFIANCA = 95  # %
 FAIXAS_DE_CALIBRACAO = 10
 LN2 = math.log(2)
+FOLGA = 2e-6  # os JSON têm seis casas
 LIMITE_DA_PARADA, LIMITE_ORIGINAL, MEDIDA_DA_PARADA = 3, 1, 1.52  # %
 VOTACOES_DA_CURADORIA = 150
+PRATICAMENTE_IGUAL = 0.005  # meio ponto percentual de acerto: escolha de redação, não do protocolo
 COM, SEM, NAO = "vence com relevância", "vence sem relevância", "não vence"
 
 HORIZONTES = ("H1", "H2", "H3")
@@ -69,17 +76,53 @@ class Dados:
         return f"{problema} `{resto.replace('/', '.')}` em relatorios/{ARQUIVOS.get(arquivo, arquivo)}"
 
 
-def carregar(pasta: Path) -> Dados:
+def carregar(pasta: Path, raiz: Path = Path(".")) -> Dados:
     arquivos = {}
     for nome, arquivo in ARQUIVOS.items():
         try:
-            arquivos[nome] = json.loads((pasta / arquivo).read_text(encoding="utf-8"))
-        except FileNotFoundError:
-            raise RelatorioRecusado(f"falta o arquivo {pasta / arquivo}") from None
+            arquivos[nome] = json.loads(_ler(pasta / arquivo))
+        except json.JSONDecodeError as erro:
+            raise RelatorioRecusado(f"{pasta / arquivo} não é um JSON válido: {erro}") from None
     dados = Dados(arquivos)
-    if hashlib.sha256((pasta / ARQUIVOS["prova"]).read_bytes()).hexdigest() != _sha_do_resultado(dados):
-        raise RelatorioRecusado("relatorios/prova.json não é o resultado que a marca de abertura registra (SHA-256 diferente)")
+    _conferir_marca(dados, arquivos, pasta, raiz)
     return dados
+
+
+def _ler(caminho: Path) -> bytes:
+    try:
+        return caminho.read_bytes()
+    except FileNotFoundError:
+        raise RelatorioRecusado(f"falta o arquivo {caminho}") from None
+
+
+def _conferir_marca(d: Dados, arquivos: dict[str, dict], pasta: Path, raiz: Path) -> None:
+    """A marca de abertura contra `prova.json` e contra os arquivos que ela cita."""
+    marca, na_prova = arquivos["aberta"], d("prova/abertura")
+    if d("aberta/registro") != REGISTRO:
+        raise RelatorioRecusado(f"a marca de abertura cita {d('aberta/registro')}, e o registro é {REGISTRO}")
+    for campo in ("captura", "commit_congelado", "registro", "sha256_do_manifesto", "sha256_do_registro", "versoes"):
+        if d(f"prova/abertura/{campo}") != d(f"aberta/{campo}"):
+            raise RelatorioRecusado(f"relatorios/prova.json e a marca de abertura discordam em `abertura.{campo}`")
+    if na_prova.get("correcao") != marca.get("correcao"):
+        raise RelatorioRecusado("relatorios/prova.json e a marca de abertura discordam em `abertura.correcao`")
+    # a marca ganha o `fim` depois de o resultado ser gravado; o resto da tentativa é igual
+    sem_fim = [[{k: v for k, v in tentativa.items() if k != "fim"} for tentativa in d(f"{lado}/tentativas")] for lado in ("prova/abertura", "aberta")]
+    if sem_fim[0] != sem_fim[1]:
+        raise RelatorioRecusado("relatorios/prova.json e a marca de abertura discordam em `abertura.tentativas`")
+    if d("prova/captura") != d("aberta/captura") or d("prova/versoes") != d("aberta/versoes"):
+        raise RelatorioRecusado("a captura ou as versões de relatorios/prova.json não são as da marca de abertura")
+
+    manifesto = f"manifestos/captura-{d('aberta/captura')}.json"
+    for nome, caminho, registrado in (
+        ("relatorios/prova.json", pasta / ARQUIVOS["prova"], _sha_do_resultado(d)),
+        (REGISTRO, raiz / REGISTRO, d("aberta/sha256_do_registro")),
+        (manifesto, raiz / manifesto, d("aberta/sha256_do_manifesto")),
+    ):
+        if hashlib.sha256(_ler(caminho)).hexdigest() != registrado:
+            raise RelatorioRecusado(f"{nome} não é o que a marca de abertura registra (SHA-256 diferente)")
+    citados = set(re.findall(r"\b[0-9a-f]{40}\b", _ler(raiz / REGISTRO).decode("utf-8")))
+    if citados != {d("aberta/commit_congelado")}:
+        raise RelatorioRecusado(f"o commit congelado da marca de abertura não é o que {REGISTRO} cita")
 
 
 # --- formato -----------------------------------------------------------------------------
@@ -133,8 +176,37 @@ def _medidas(d: Dados, horizonte: str, metodo: str, arquivo: str = "prova") -> s
     return f"{bloco}/regras/{metodo}" if metodo.startswith("regra-") else f"{bloco}/modelo/medidas"
 
 
+def _conferir_horizonte(d: Dados, h: str) -> None:
+    """O mesmo número aparece em mais de um lugar de `prova.json`: os lugares têm de concordar."""
+    bloco = f"prova/horizontes/{h}"
+    modelo, referencia = d(f"{bloco}/comparacao/metodo"), d(f"{bloco}/comparacao/referencia")
+    if d(f"{bloco}/modelo/metodo") != modelo or d(f"{bloco}/referencia/metodo") != referencia:
+        raise RelatorioRecusado(f"em relatorios/prova.json, a comparação de {h} não é entre o modelo e a referência do horizonte")
+    regras = sorted(d(f"{bloco}/regras"))
+    perdas = {m: d(f"{_medidas(d, h, m)}/geral/log_loss/valor") for m in (modelo, *regras)}
+    outros = [(m, d(f"{bloco}/log_loss_absoluto/{m}/log_loss"), "log_loss_absoluto") for m in perdas]
+    outros += [(modelo, d(f"{bloco}/comparacao/log_loss/metodo"), "comparacao"), (referencia, d(f"{bloco}/comparacao/log_loss/referencia"), "comparacao")]
+    outros += [(r, d(f"{bloco}/contra_cada_regra/{r}/log_loss/referencia"), "contra_cada_regra") for r in regras]
+    for metodo, valor, lugar in outros:
+        if abs(valor - perdas[metodo]) > FOLGA:
+            raise RelatorioRecusado(f"o log loss de {metodo} em {h} não é o mesmo em `geral` e em `{lugar}`, em relatorios/prova.json")
+    menor = min(regras, key=perdas.get)
+    if perdas[referencia] > perdas[menor] + FOLGA:
+        raise RelatorioRecusado(f"a referência de {h} em relatorios/prova.json é a {referencia}, e a regra de menor log loss é a {menor}")
+    for metodo, lado in ((modelo, "metodo"), (referencia, "referencia")):
+        if abs(d(f"{_medidas(d, h, metodo)}/geral/erro_de_calibracao/valor") - d(f"{bloco}/comparacao/erro_de_calibracao/{lado}")) > FOLGA:
+            raise RelatorioRecusado(f"o erro de calibração de {metodo} em {h} não é o mesmo em `geral` e em `comparacao`, em relatorios/prova.json")
+    if len({d(f"prova/vereditos/{h}"), d(f"{bloco}/veredito"), d(f"{bloco}/comparacao/veredito")}) != 1:
+        raise RelatorioRecusado(f"o veredito de {h} em relatorios/prova.json não é o mesmo em `vereditos`, no horizonte e em `comparacao`")
+    for recorte in ("ano", "origem_da_orientacao") if h == "H3" else ("ano",):
+        grupos = f"{_medidas(d, h, modelo)}/recortes/{recorte}"
+        if sum(d(f"{grupos}/{g}/votos") for g in d(grupos)) != d(f"{_medidas(d, h, modelo)}/geral/votos"):
+            raise RelatorioRecusado(f"os votos por `{recorte}` em {h} não somam o total, em relatorios/prova.json")
+
+
 def _comparacao(d: Dados, h: str) -> dict:
     """A comparação do veredito, conferida com o critério do protocolo."""
+    _conferir_horizonte(d, h)
     base = f"prova/horizontes/{h}/comparacao"
     c = {
         "modelo": d(f"{base}/metodo"), "regra": d(f"{base}/referencia"), "veredito": d(f"{base}/veredito"),
@@ -142,11 +214,10 @@ def _comparacao(d: Dados, h: str) -> dict:
         "intervalo": [d(f"{base}/diferenca_de_log_loss/intervalo/{i}") for i in (0, 1)],
         "erro": d(f"{base}/erro_de_calibracao/metodo"), "erro_regra": d(f"{base}/erro_de_calibracao/referencia"),
     }  # fmt: skip
-    folga = 2e-6  # os JSON têm seis casas
-    c["calibrado"] = c["erro"] - c["erro_regra"] <= TOLERANCIA_DE_CALIBRACAO + folga
-    c["reduz"] = c["reducao"] >= REDUCAO_MINIMA - folga
+    c["calibrado"] = c["erro"] - c["erro_regra"] <= TOLERANCIA_DE_CALIBRACAO + FOLGA
+    c["reduz"] = c["reducao"] >= REDUCAO_MINIMA - FOLGA
     esperado = NAO if c["intervalo"][1] >= 0 else COM if c["reduz"] and c["calibrado"] else SEM
-    if c["veredito"] != esperado or d(f"prova/vereditos/{h}") != c["veredito"]:
+    if c["veredito"] != esperado:
         raise RelatorioRecusado(f"o veredito de {h} em relatorios/prova.json ({c['veredito']}) não é o que os números dão pelo critério do protocolo ({esperado})")
     return c
 
@@ -176,14 +247,22 @@ def _calibracao(c: dict) -> str:
     return f"A calibração do modelo não é pior que a da {_metodo(c['regra'])}: {numeros}."
 
 
-def _resposta(comparacoes: dict[str, dict]) -> str:
+def _batidas(d: Dados, h: str, c: dict) -> list[str]:
+    """Regras, fora a melhor, que o modelo supera com intervalo que exclui zero."""
+    contra = f"prova/horizontes/{h}/contra_cada_regra"
+    return [r for r in sorted(d(contra)) if r != c["regra"] and d(f"{contra}/{r}/diferenca_de_log_loss/intervalo/1") < 0]
+
+
+def _resposta(d: Dados, comparacoes: dict[str, dict]) -> str:
     vencem = [h for h in HORIZONTES if comparacoes[h]["veredito"] != NAO]
     perdem = [h for h in HORIZONTES if h not in vencem]
-    if not vencem:
-        return "Em nenhum dos três momentos o modelo previu o voto melhor que a melhor regra simples."
     if not perdem:
-        return "Nos três momentos o modelo previu o voto melhor que a melhor regra simples."
-    return f"O voto só foi previsto melhor que por uma regra simples {_lista([QUANDO[h] for h in vencem])}. {_maiuscula(_lista([QUANDO[h] for h in perdem]))}, não."
+        return "Nos três momentos o modelo venceu a melhor regra simples."
+    frase = f"O modelo só venceu a melhor regra simples {_lista([QUANDO[h] for h in vencem])}." if vencem else "Em nenhum dos três momentos o modelo venceu a melhor regra simples."
+    onde = _maiuscula(_lista([QUANDO[h] for h in perdem]))
+    if all(_batidas(d, h, comparacoes[h]) for h in perdem):
+        return f"{frase} {onde}, ele tem log loss menor que o de regras mais fracas, mas não vence a melhor."
+    return f"{frase} {onde}, não." if vencem else frase
 
 
 def _tres_periodos(d: Dados) -> list[dict]:
@@ -230,10 +309,11 @@ def _secao_resposta(d: Dados, comparacoes: dict) -> list[str]:
     return [
         "## Resposta em uma tela", "",
         "**Pergunta.** Usando só o que era público antes de cada votação nominal do Plenário da Câmara, dá para prever o voto de cada deputado melhor do que regras simples?", "",
-        f"**Resposta.** {_resposta(comparacoes)}", "",
+        f"**Resposta.** {_resposta(d, comparacoes)}", "",
         f"**Como ler.** O log loss mede o erro de uma probabilidade: quanto menor, melhor. Quem diz 50% para todo voto tira {_n(LN2, 3)}. A diferença é o log loss do modelo menos o da regra: negativa favorece o modelo. As contas são feitas antes do arredondamento.", "",
         _tabela(["Momento da previsão", "Modelo", "Melhor regra na prova", "Log loss do modelo", "Log loss da regra", "Redução", f"Diferença, intervalo de {CONFIANCA}%", "Veredito"], linhas), "",
         *[f"- **{h}:** {_explicacao(c)}." for h, c in comparacoes.items()],
+        "- **H3 depende de uma suposição:** a de que as orientações das bancadas eram públicas antes do primeiro voto. A fonte não informa a hora de cada orientação. É o [limite 1](#o-que-o-resultado-não-sustenta).",
         f"- {abertura}",
     ]  # fmt: skip
 
@@ -276,6 +356,21 @@ def _secao_comparado(d: Dados) -> list[str]:
     ]  # fmt: skip
 
 
+def _sempre_o_mesmo(d: Dados, h: str, c: dict) -> tuple[str, float]:
+    """O lado majoritário dos votos do horizonte e o acerto de quem o diz sempre."""
+    taxa = d(f"{_medidas(d, h, c['modelo'])}/geral/taxa_de_sim")
+    return ("Sim", taxa) if taxa >= 0.5 else ("Não", 1 - taxa)
+
+
+def _fora_da_medida(d: Dados) -> str:
+    """Por que a base tem mais votações no período do que a medida usa."""
+    na_base, fora = d("base/prova/votacoes"), d("base/prova/reconciliacao/nao_elegiveis")
+    na_medida = d(f"{_medidas(d, 'H3', ARVORES)}/geral/votacoes")
+    if na_base - fora != na_medida:
+        raise RelatorioRecusado(f"relatorios/base.json tem {na_base} votações no período da prova, {fora} não elegíveis, e relatorios/prova.json mede {na_medida}: a conta não fecha")
+    return f"A base tem {_n(na_base)} votações no período, em {_n(d('base/prova/dias'))} dias. Ficam fora {_n(fora)} não elegíveis: para entrar, a votação precisa ter voto aberto, que confira com o placar oficial e não repita o de outra votação ([seção 2 do protocolo](protocolo.md#2-o-que-é-previsto)). A medida usa as outras {_n(na_medida)}, em {_n(d(f'{_medidas(d, "H3", ARVORES)}/geral/dias'))} dias."
+
+
 def _secao_resultado(d: Dados, comparacoes: dict) -> list[str]:
     tamanho = [[h, *(_n(d(f"{_medidas(d, h, c['modelo'])}/geral/{campo}")) for campo in ("votacoes", "votos", "dias"))] for h, c in comparacoes.items()]
     todos = [["Modelo", *(_n(d(f"prova/horizontes/{h}/log_loss_absoluto/{c['modelo']}/log_loss"), 3) for h, c in comparacoes.items())]]
@@ -292,8 +387,10 @@ def _secao_resultado(d: Dados, comparacoes: dict) -> list[str]:
         for metodo in (c["modelo"], c["regra"]):
             geral = f"{_medidas(d, h, metodo)}/geral"
             apoio.append([h, _maiuscula(_metodo(metodo)), _pct(d(f"{geral}/acuracia/valor")), _n(d(f"{geral}/brier/valor"), 3), _n(d(f"{geral}/erro_de_calibracao/valor"), 3)])
+        sempre, acerto = _sempre_o_mesmo(d, h, c)
+        apoio.append([h, f"Dizer sempre {sempre}", _pct(acerto), "–", "–"])
     votos = {h: d(f"{_medidas(d, h, c['modelo'])}/geral/votos") for h, c in comparacoes.items()}
-    texto = ["## Resultado na prova", "", _tabela(["Horizonte", "Votações", "Votos Sim ou Não", "Dias"], tamanho), ""]
+    texto = ["## Resultado na prova", "", _tabela(["Horizonte", "Votações", "Votos Sim ou Não", "Dias"], tamanho), "", _fora_da_medida(d), ""]
     if votos["H1"] != votos["H2"]:
         texto += ["O número de votos muda um pouco entre H1 e H2 porque só contam os deputados que estavam em exercício no instante da previsão.", ""]
     return [
@@ -301,7 +398,7 @@ def _secao_resultado(d: Dados, comparacoes: dict) -> list[str]:
         "![Log loss de cada método na prova, por horizonte](relatorio-prova-por-horizonte.png)", "",
         f"Log loss de todos os métodos. Em negrito, a melhor regra de cada horizonte; o traço indica regra que não existe naquele horizonte. Dizer sempre 50% dá {_n(LN2, 3)}.", "",
         _tabela(["Método", *HORIZONTES], todos), "",
-        "Outras medidas, do modelo e da melhor regra:", "",
+        "Outras medidas, do modelo e da melhor regra. A linha \"Dizer sempre\" é o ponto de comparação do acerto: o de quem dá a todos os votos a resposta mais comum.", "",
         _tabela(["Horizonte", "Método", "Acerto", "Brier", "Erro de calibração"], apoio), "",
         "- **Acerto** (acurácia): parcela dos votos em que o lado mais provável foi o que ocorreu.",
         "- **Brier:** média do quadrado da distância entre a probabilidade e o que ocorreu. Quanto menor, melhor.",
@@ -317,7 +414,7 @@ def _h3_periodos(d: Dados) -> list[str]:
         _tabela(["Período", "Teste", "Modelo de árvores", "Regra 8", "Regra 6", "Redução contra a regra 8"], [[p["rotulo"], p["teste"], *(_n(p[m], 3) for m in (ARVORES, R8, R6)), f"{_n(p['reducao'], 1)}%"] for p in periodos]), "",
     ]  # fmt: skip
     if all(prova[m] > max(r1[m], r2[m]) for m in (ARVORES, R8, R6)):
-        texto.append("- Os três métodos erraram mais na prova que no desenvolvimento.")
+        texto.append("- Os três métodos tiveram log loss maior na prova que no desenvolvimento.")
     if prova["reducao"] < min(r1["reducao"], r2["reducao"]):
         texto.append("- A redução contra a regra 8 foi menor na prova que nas duas rodadas do desenvolvimento.")
     texto.append("- **De onde vêm os números do desenvolvimento:** os do modelo, de `relatorios/ciclo-1.json`; os das regras 6 e 8, de `relatorios/regras.json`. O arquivo do ciclo é anterior à regra 8 e compara o modelo com a regra 6. A redução contra a regra 8 é calculada aqui, a partir dos dois arquivos.")
@@ -355,6 +452,38 @@ def _h3_recortes(d: Dados) -> list[str]:
     ]  # fmt: skip
 
 
+def _h3_grupos(d: Dados) -> list[str]:
+    """Todos os partidos e todos os tipos de proposição, inclusive onde o modelo fica atrás."""
+    contagens, tabelas = [], []
+    for recorte, nome, plural in (("partido", "Partido", "partidos"), ("tipo_proposicao", "Tipo", "tipos de proposição")):
+        do_modelo, da_regra = (f"{_medidas(d, 'H3', m)}/recortes/{recorte}" for m in (ARVORES, R8))
+        grupos = sorted(d(do_modelo), key=lambda g: (-d(f"{do_modelo}/{g}/votos"), g))
+        if set(grupos) != set(d(da_regra)):
+            raise RelatorioRecusado(f"o modelo e a regra 8 não têm os mesmos grupos em `recortes.{recorte}`, em relatorios/prova.json")
+        linhas, atras = [], []
+        for grupo in grupos:
+            votos, dias = d(f"{do_modelo}/{grupo}/votos"), d(f"{do_modelo}/{grupo}/dias")
+            valores, celulas = [], []
+            for lado in (do_modelo, da_regra):
+                valores.append(d(f"{lado}/{grupo}/log_loss/valor"))
+                # com um dia só não há o que reamostrar, e o arquivo não traz intervalo
+                celulas += [_n(valores[-1], 3), _faixa(_com_intervalo(d, f"{lado}/{grupo}")[1]) if dias > 1 else "–"]
+            maior = valores[0] > valores[1]
+            if maior:
+                atras.append((grupo, votos))
+            linhas.append([grupo, _n(votos), _n(dias), *celulas, "**Sim**" if maior else ""])
+        quais = f" ({_lista([g for g, _ in atras])}; {_n(sum(v for _, v in atras))} votos)" if atras else ""
+        contagens.append(f"em {_n(len(atras))} de {_n(len(grupos))} {plural}{quais}")
+        tabelas += ["", _tabela([nome, "Votos", "Dias", "Modelo", f"Intervalo de {CONFIANCA}%", "Regra 8", f"Intervalo de {CONFIANCA}%", "Modelo maior?"], linhas)]
+    return [
+        "### Por partido e por tipo de proposição", "",
+        f"**O log loss do modelo é maior que o da regra 8** {_lista(contagens)}. As tabelas trazem todos os grupos, do maior para o menor, e a última coluna marca esses casos.", "",
+        "Os intervalos são de cada método, e não da diferença entre os dois: não dizem se a vantagem de um lado ou do outro, em cada grupo, está estabelecida. Grupos com poucos votos ou poucos dias dizem pouco. O traço indica grupo de um dia só, sem intervalo. Estas leituras também não mudam o veredito.",
+        *tabelas, "",
+        "O partido é o último do deputado que era público no instante da previsão, e as siglas dos tipos são as da Câmara.",
+    ]  # fmt: skip
+
+
 def _h3_calibracao(comparacoes: dict) -> list[str]:
     return [
         "### Calibração", "", "![Probabilidade prevista e frequência observada em H3](relatorio-h3-calibracao.png)", "",
@@ -372,12 +501,22 @@ def _h3_divergencia(d: Dados) -> list[str]:
             empatada |= metodo == R6 and len(set(valores)) == 1
             linhas.append([rotulo, _maiuscula(_metodo(metodo)), _pct(d(f"{base}/taxa_de_divergencia")), *map(_pct, valores)])
     prova, ensaio = (f"{_medidas(d, 'H3', ARVORES, a)}/divergencia" for a in ("prova", "ensaio"))
+    probabilidades = []
+    for metodo in (ARVORES, R8):
+        base = f"{_medidas(d, 'H3', metodo)}/divergencia"
+        medidas = [_com_intervalo(d, base, medida) for medida in ("log_loss", "brier")]
+        probabilidades.append([_maiuscula(_metodo(metodo)), *(parte for valor, limites in medidas for parte in (_n(valor, 3), _faixa(limites))), _pct(d(f"{base}/probabilidade_media_de_divergir")), _pct(d(f"{base}/taxa_de_divergencia"))])
+    no_topo = [[d(f"{lado}/votos") * parte / 100 for lado in (prova, ensaio)] for parte in (1, 10)]
     votos, total = d(f"{prova}/votos"), d(f"{_medidas(d, 'H3', ARVORES)}/geral/votos")
     texto = [
         "### Quem diverge da orientação", "",
-        "Medida descritiva, **fora do veredito** e sem intervalo. Os votos são postos em ordem, do mais ao menos provável de contrariar a orientação do partido, e se conta quantos do topo de fato a contrariaram. A comparação é com a taxa geral de divergência.", "",
+        "O evento aqui é votar diferente da orientação do partido, medido em todos os votos com orientação Sim ou Não. Nada nesta parte entra no veredito.", "",
+        "**A probabilidade de divergir**, na prova:", "",
+        _tabela(["Método", "Log loss", f"Intervalo de {CONFIANCA}%", "Brier", f"Intervalo de {CONFIANCA}%", "Taxa de divergência prevista", "Taxa observada"], probabilidades), "",
+        "**A ordem dos votos.** Medida descritiva e sem intervalo. Os votos são postos em ordem, do mais ao menos provável de contrariar a orientação do partido, e se conta quantos do topo de fato a contrariaram. A comparação é com a taxa geral de divergência.", "",
         _tabela(["Período", "Método", "Taxa geral", "No 1% do topo", "Nos N primeiros", "Nos 10% do topo"], linhas), "",
         f"- **Só cobre votos com orientação Sim ou Não:** {_n(votos)} dos {_n(total)} votos da prova ({_pct(votos / total)}). No desenvolvimento são {_n(d(f'{ensaio}/votos'))}. Ficam fora os votos sem orientação e aqueles em que a orientação não era Sim nem Não.",
+        f"- O 1% do topo são cerca de {_n(no_topo[0][0])} votos na prova e {_n(no_topo[0][1])} no desenvolvimento; os 10%, cerca de {_n(no_topo[1][0])} e {_n(no_topo[1][1])}.",
         f"- N é o número de divergências que ocorreram: {_n(d(f'{prova}/ordenacao/divergencias'))} na prova e {_n(d(f'{ensaio}/ordenacao/divergencias'))} no desenvolvimento.",
         "- Os números do desenvolvimento são do ensaio do programa da prova (`relatorios/prova-ensaio.json`).",
     ]  # fmt: skip
@@ -387,38 +526,51 @@ def _h3_divergencia(d: Dados) -> list[str]:
 
 
 def _h3_disputadas(d: Dados) -> list[str]:
-    linhas = []
+    linhas, faixas = [], []
     for metodo in (ARVORES, R8):
         base = f"{_medidas(d, 'H3', metodo)}/votacoes_disputadas/medidas"
         valor, limites = _com_intervalo(d, base)
+        faixas.append(limites)
         linhas.append([_maiuscula(_metodo(metodo)), _n(valor, 3), _faixa(limites), _pct(d(f"{base}/acuracia/valor"))])
     base = f"{_medidas(d, 'H3', ARVORES)}/votacoes_disputadas/medidas"
+    sobrepoem = faixas[0][0] <= faixas[1][1] and faixas[1][0] <= faixas[0][1]
+    leitura = "Os intervalos dos dois métodos se sobrepõem, e os arquivos não trazem o intervalo da diferença. **Nas votações disputadas, a vantagem de um método sobre o outro não fica estabelecida.**"
+    if not sobrepoem:
+        leitura = "Os intervalos dos dois métodos não se sobrepõem. Os arquivos não trazem o intervalo da diferença."
     return [
         "### Votações disputadas", "",
         f"São as que terminaram com 40% a 60% de Sim: {_n(d(f'{base}/votacoes'))} votações, em {_n(d(f'{base}/dias'))} dias, com {_n(d(f'{base}/votos'))} votos. Também é leitura descritiva: o grupo é definido pelo resultado, que ninguém conhece antes, e não entra no veredito.", "",
-        _tabela(["Método", "Log loss", f"Intervalo de {CONFIANCA}%", "Acerto"], linhas),
+        _tabela(["Método", "Log loss", f"Intervalo de {CONFIANCA}%", "Acerto"], linhas), "",
+        leitura,
     ]  # fmt: skip
+
+
+def _acerto_de_h1(d: Dados, c: dict) -> str:
+    acerto, (sempre, comum) = d(f"{_medidas(d, 'H1', c['modelo'])}/geral/acuracia/valor"), _sempre_o_mesmo(d, "H1", c)
+    if abs(acerto - comum) < PRATICAMENTE_IGUAL:
+        return f"O acerto do modelo, {_pct(acerto)}, é praticamente o de dizer sempre {sempre}, {_pct(comum)}."
+    return f"O modelo acerta {_pct(acerto)} dos votos; dizer sempre {sempre} acerta {_pct(comum)}."
 
 
 def _secao_h1_h2(d: Dados, comparacoes: dict) -> list[str]:
     texto = ["## H1 e H2 em detalhe", ""]
     for h in ("H1", "H2"):
         c, regra = comparacoes[h], _metodo(comparacoes[h]["regra"])
-        linhas, sozinhas = [], []
+        linhas, batidas = [], [r.removeprefix("regra-") for r in _batidas(d, h, c)]
         for chave in sorted(d(f"prova/horizontes/{h}/contra_cada_regra")):
             base = f"prova/horizontes/{h}/contra_cada_regra/{chave}"
             valor, limites = _com_intervalo(d, base, "diferenca_de_log_loss")
             linhas.append([_maiuscula(_metodo(chave)) + (" (a melhor)" if chave == c["regra"] else ""), _n(d(f"{base}/log_loss/referencia"), 3), _n(valor, 3), _faixa(limites), f"{_n(d(f'{base}/reducao_percentual'), 1)}%"])
-            if limites[1] < 0 and chave != c["regra"]:
-                sozinhas.append(chave.removeprefix("regra-"))
         anos = []
         for ano in sorted(d(f"{_medidas(d, h, c['modelo'])}/recortes/ano")):
             medidos = [_com_intervalo(d, f"{_medidas(d, h, m)}/recortes/ano/{ano}") for m in (c["modelo"], c["regra"])]
             anos.append([ano, _n(d(f"{_medidas(d, h, c['modelo'])}/recortes/ano/{ano}/votos")), *(parte for valor, limites in medidos for parte in (_n(valor, 3), _faixa(limites)))])
         texto += [f"### {h}, {QUANDO[h]}", "", f"**{_maiuscula(c['veredito'])}.** O modelo tem log loss de {_n(c['ll'], 3)} e a {regra}, de {_n(c['ll_regra'], 3)}; {_explicacao(c)}. {_calibracao(c)}", ""]
+        if h == "H1":
+            texto += [_acerto_de_h1(d, c), ""]
         texto += [_tabela(["Contra", "Log loss da regra", "Diferença", f"Intervalo de {CONFIANCA}%", "Redução"], linhas), ""]
-        if sozinhas and c["veredito"] == NAO:
-            nomes = f"da regra {sozinhas[0]}" if len(sozinhas) == 1 else f"das regras {_lista(sozinhas)}"
+        if batidas and c["veredito"] == NAO:
+            nomes = f"da regra {batidas[0]}" if len(batidas) == 1 else f"das regras {_lista(batidas)}"
             texto += [f"O log loss do modelo é menor que o {nomes}, com intervalo que exclui zero, mas o critério é vencer a melhor.", ""]
         texto += [_tabela(["Ano", "Votos", "Modelo", f"Intervalo de {CONFIANCA}%", _maiuscula(regra), f"Intervalo de {CONFIANCA}%"], anos), ""]
     return texto[:-1]
@@ -433,15 +585,16 @@ def _secao_placar(d: Dados, comparacoes: dict) -> list[str]:
             linhas.append([rotulo, _maiuscula(_metodo(metodo)), _n(erro, 1), _faixa(limites, 1), _pct(d(f"{base}/cobertura_do_intervalo_de_95/valor")), _n(d(f"{base}/largura_media_do_intervalo"), 1)])
     base = f"{_medidas(d, 'H3', c['modelo'])}/placar"
     cobertura = d(f"{base}/cobertura_do_intervalo_de_95/valor")
+    leitura = f"O intervalo previsto deveria conter o placar real em {CONFIANCA}% das votações. O do modelo o contém em {_pct(cobertura)}."
     if 100 * cobertura < CONFIANCA:
-        leitura = f"O intervalo do placar supõe que os votos de uma mesma votação são independentes. A cobertura medida mostra que essa suposição falha: o intervalo do modelo, que deveria conter o placar real em {CONFIANCA}% das votações, o contém em {_pct(cobertura)}. **O placar previsto não é utilizável como está.**"
-    else:
-        leitura = f"O intervalo do placar supõe que os votos de uma mesma votação são independentes. O do modelo contém o placar real em {_pct(cobertura)} das votações, e deveria conter em {CONFIANCA}%."
+        leitura += " Os votos de uma mesma votação erram juntos, e o intervalo não conta com isso; uma probabilidade errada para a votação inteira tem o mesmo efeito. **O placar previsto não é utilizável como está.**"
+    folga = "O intervalo é calculado como se os votos fossem independentes, com meio voto de folga de cada lado, porque o placar é um número inteiro (correção de continuidade)."
     return [
         "## Placar", "",
         f"Somando as probabilidades de uma votação, sai uma previsão do número de votos Sim. Em H3, com média de {_n(d(f'{base}/votos_por_votacao'))} votos Sim ou Não por votação:", "",
         _tabela(["Período", "Método", "Erro médio, em votos", f"Intervalo de {CONFIANCA}% do erro", "Placar real dentro do intervalo previsto", "Largura média do intervalo previsto, em votos"], linhas), "",
-        leitura,
+        leitura, "",
+        folga,
     ]  # fmt: skip
 
 
@@ -515,7 +668,7 @@ def _secao_reproduzir(d: Dados) -> list[str]:
             ["Regras no desenvolvimento", "`make regras`", "Sim"],
             ["Ciclo 1", "`make ciclo`", f"Só no código da época, commit `{d('ciclo/commit')[:7]}`. As regras mudaram depois, e o comando não deve ser rodado na versão atual"],
             ["Ensaio do programa da prova, em 2023–2024", "`python -m lab prova --ensaio`", f"Sim. O arquivo versionado é do commit `{d('ensaio/commit')[:7]}`"],
-            ["Este relatório e os gráficos", "`make relatorio`", "Sim, só com os arquivos de `relatorios/`"],
+            ["Este relatório e os gráficos", "`make relatorio`", "Sim, só com os arquivos de `relatorios/`. O texto sai igual em qualquer máquina; os gráficos saem iguais byte a byte só com a fonte Inter instalada, e os números desenhados não dependem dela"],
             ["**A prova**", "`make prova`", "**Não.** O programa recusa rodar de novo"],
         ]),
     ]  # fmt: skip
@@ -532,7 +685,8 @@ def _secao_arquivos() -> list[str]:
         "- [Revisões](revisoes/): o que os revisores independentes acharam.",
         "- `relatorios/prova.json`: o resultado da prova. `relatorios/prova-aberta.json`: a marca de abertura.",
         "- `relatorios/prova-ensaio.json`, `relatorios/ciclo-1.json` e `relatorios/regras.json`: medidas do desenvolvimento.",
-        "- `lab/relatorio_da_prova.py`: o programa que escreve este documento.",
+        "- `lab/relatorio_da_prova.py`: o programa que escreve este documento.", "",
+        "**O que o programa confere.** `relatorios/prova.json`, o registro de abertura e o manifesto dos dados têm de ter o SHA-256 anotado na marca de abertura. Os outros arquivos de medidas (`ciclo-1.json`, `regras.json`, `prova-ensaio.json` e `base.json`) não têm selo próprio: valem pelo histórico do Git.",
     ]  # fmt: skip
 
 
@@ -540,7 +694,7 @@ def texto(d: Dados) -> str:
     comparacoes = {h: _comparacao(d, h) for h in HORIZONTES}
     if comparacoes["H3"]["modelo"] != ARVORES:
         raise RelatorioRecusado(f"o relatório descreve o {MODELOS[ARVORES]} em H3, e relatorios/prova.json traz {comparacoes['H3']['modelo']}")
-    detalhe = [_h3_periodos(d), _h3_recortes(d), _h3_calibracao(comparacoes), _h3_divergencia(d), _h3_disputadas(d)]
+    detalhe = [_h3_periodos(d), _h3_recortes(d), _h3_grupos(d), _h3_calibracao(comparacoes), _h3_divergencia(d), _h3_disputadas(d)]
     secoes = [
         [AVISO, "", "# Relatório do experimento"],
         _secao_resposta(d, comparacoes),
@@ -576,11 +730,11 @@ def desenhar(d: Dados, docs: Path) -> None:
     periodos = _tres_periodos(d)
     ganha = all(p[ARVORES] < p[R8] for p in periodos)
     series = [(_maiuscula(_metodo(m)), m, [p[m] for p in periodos]) for m in (ARVORES, R8, R6)]
-    graficos.h3_por_periodo("Em H3, o modelo erra menos que a regra 8 nos três períodos" if ganha else "Em H3, o modelo não erra menos que a regra 8 em todos os períodos", "Log loss depois das orientações, por período de teste. Quanto menor, melhor.", [p["teste"] for p in periodos], series, docs / "relatorio-h3-por-periodo.png")
+    graficos.h3_por_periodo("Em H3, o modelo tem log loss menor que o da regra 8 nos três períodos" if ganha else "Em H3, o modelo não tem log loss menor que o da regra 8 em todos os períodos", "Log loss depois das orientações, por período de teste. Quanto menor, melhor.", [p["teste"] for p in periodos], series, docs / "relatorio-h3-por-periodo.png")
 
     origens = _por_origem(d)
     ganha = all(o["modelo"][0] < o["regra"][0] for o in origens)
-    graficos.h3_por_origem("O modelo erra menos que a regra 8 em todas as origens da orientação" if ganha else "O modelo não erra menos que a regra 8 em todas as origens da orientação", f"Log loss em H3 na prova, {prova}, com intervalo de {CONFIANCA}%, conforme a origem da orientação. Quanto menor, melhor.", [(f"{o['rotulo']}\n{_pct(o['parcela'], 0)} dos votos", o["modelo"], o["regra"]) for o in origens], docs / "relatorio-h3-por-origem.png")
+    graficos.h3_por_origem("O modelo tem log loss menor que o da regra 8 nas quatro origens" if ganha else "O modelo não tem log loss menor que o da regra 8 nas quatro origens", f"Log loss em H3 na prova, {prova}, com intervalo de {CONFIANCA}%, conforme a origem da orientação. Quanto menor, melhor.", [(f"{o['rotulo']}\n{_pct(o['parcela'], 0)} dos votos", o["modelo"], o["regra"]) for o in origens], docs / "relatorio-h3-por-origem.png")
 
     curvas = {}
     for metodo in (ARVORES, R8):
@@ -590,9 +744,9 @@ def desenhar(d: Dados, docs: Path) -> None:
     graficos.h3_calibracao("O modelo é mais bem calibrado que a regra 8" if melhor else "O modelo não é mais bem calibrado que a regra 8", f"Votos em H3 na prova, {prova}, em {FAIXAS_DE_CALIBRACAO} faixas com o mesmo número de votos.", curvas, docs / "relatorio-h3-calibracao.png")
 
 
-def gravar(relatorios: Path, docs: Path) -> Path:
+def gravar(relatorios: Path, docs: Path, raiz: Path = Path(".")) -> Path:
     """O texto é montado inteiro antes de qualquer gravação: se faltar campo, nada muda no disco."""
-    dados = carregar(relatorios)
+    dados = carregar(relatorios, raiz)
     conteudo = texto(dados)
     desenhar(dados, docs)
     destino = docs / DOCUMENTO
