@@ -8,8 +8,10 @@ probabilidade de Sim. Não sabem de rodada, de horizonte nem de desfecho de test
 separa treino e teste é `lab/ciclo.py`. Coluna que não é variável do contrato (ou regra,
 no caso do `ModeloRegras`) é recusada, para que um desfecho não entre por engano.
 
-Os parâmetros estão fixados no registro do ciclo e não são escolhidos aqui. O que o
-registro não menciona fica no padrão do scikit-learn, na versão de `requirements.txt`.
+Os parâmetros estão fixados no registro do ciclo e não são escolhidos aqui. Sem argumentos,
+os dois são os do ciclo 1; o laboratório (`lab/laboratorio.py`) passa os do registro de cada
+ciclo pelo construtor. O que o registro não menciona fica no padrão do scikit-learn, na
+versão de `requirements.txt`.
 """
 
 from __future__ import annotations
@@ -80,6 +82,9 @@ class ModeloRegras(_ComColunas):
 
     nome = "modelo-regras"
 
+    def __init__(self, c: float = C_DA_REGRESSAO) -> None:
+        self.c = c
+
     @staticmethod
     def _recusar_estranhas(colunas) -> None:
         estranhas = [c for c in colunas if not _REGRA.fullmatch(str(c))]
@@ -96,7 +101,7 @@ class ModeloRegras(_ComColunas):
         self._fixar(variaveis)
         x, y = self._logitos(variaveis), _desfecho(sim, len(variaveis))
         # Desde a versão 1.10 o scikit-learn recebe `alpha` = 1/C; `C` está em extinção.
-        modelo = LogisticRegression(alpha=1 / C_DA_REGRESSAO, l1_ratio=0.0, solver="lbfgs", max_iter=MAXIMO_DE_PASSOS, random_state=SEMENTE_DOS_MODELOS)
+        modelo = LogisticRegression(alpha=1 / self.c, l1_ratio=0.0, solver="lbfgs", max_iter=MAXIMO_DE_PASSOS, random_state=SEMENTE_DOS_MODELOS)
         with threadpool_limits(1):  # a soma em paralelo muda a última casa conforme a máquina
             modelo.fit(x, y)
         if int(np.max(modelo.n_iter_)) >= MAXIMO_DE_PASSOS:
@@ -123,6 +128,9 @@ class ModeloArvores(_ComColunas):
 
     nome = "modelo-arvores"
 
+    def __init__(self, taxa_de_aprendizado: float = TAXA_DE_APRENDIZADO, arvores: int = ARVORES, folhas: int = FOLHAS, minimo_por_folha: int = MINIMO_POR_FOLHA) -> None:
+        self.taxa_de_aprendizado, self.arvores, self.folhas, self.minimo_por_folha = taxa_de_aprendizado, arvores, folhas, minimo_por_folha
+
     @staticmethod
     def _recusar_estranhas(colunas) -> None:
         estranhas = [c for c in colunas if c not in TIPOS]
@@ -146,10 +154,10 @@ class ModeloArvores(_ComColunas):
                 vistas = sorted(set(variaveis[coluna].dropna().astype(str)) - {AUSENTE_EM_TEXTO})
                 self.categorias[coluna] = {categoria: codigo for codigo, categoria in enumerate(vistas)}
         modelo = HistGradientBoostingClassifier(
-            learning_rate=TAXA_DE_APRENDIZADO,
-            max_iter=ARVORES,
-            max_leaf_nodes=FOLHAS,
-            min_samples_leaf=MINIMO_POR_FOLHA,
+            learning_rate=self.taxa_de_aprendizado,
+            max_iter=self.arvores,
+            max_leaf_nodes=self.folhas,
+            min_samples_leaf=self.minimo_por_folha,
             early_stopping=PARADA_ANTECIPADA,
             categorical_features=[c in self.categorias for c in self.colunas],
             random_state=SEMENTE_DOS_MODELOS,

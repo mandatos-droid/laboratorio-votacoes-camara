@@ -42,7 +42,19 @@ make capturar
 .venv/bin/python -m lab prova --conferir
 ```
 
-`python -m lab prova --conferir` refaz a primeira prova como rodada 3 sobre o desenvolvimento gravado, sem abrir nada, e diz em `relatorios/prova-conferencia.json` se cada valor é o de `relatorios/prova.json` (cerca de 45 minutos). `make capturar` faz a captura do dia e acrescenta a `registro/` quando cada dado foi visto. `make base` baixa os arquivos públicos, monta as tabelas, mede a qualidade, gera `docs/base.md`, `docs/dicionario-de-dados.md` e os gráficos, e roda os testes.
+```bash
+make laboratorio CICLO=<n>
+```
+
+```bash
+.venv/bin/python -m lab laboratorio --campeao
+```
+
+```bash
+make painel
+```
+
+`python -m lab prova --conferir` refaz a primeira prova como rodada 3 sobre o desenvolvimento gravado, sem abrir nada, e diz em `relatorios/prova-conferencia.json` se cada valor é o de `relatorios/prova.json` (cerca de 45 minutos). `make laboratorio CICLO=<n>` roda o ciclo registrado em `ciclos/ciclo-<n>.toml`, em clone limpo (`ciclos/LEIAME.md`). `python -m lab laboratorio --campeao` só refaz o campeão e o compara com o publicado, sem gravar nada. `make painel` escreve `relatorios/painel.html`. `make capturar` faz a captura do dia e acrescenta a `registro/` quando cada dado foi visto. `make base` baixa os arquivos públicos, monta as tabelas, mede a qualidade, gera `docs/base.md`, `docs/dicionario-de-dados.md` e os gráficos, e roda os testes.
 
 ## Mapa do código
 
@@ -72,6 +84,9 @@ make capturar
 | `lab/variaveis.py`             | As variáveis de cada votação e deputado, calculadas só pela visão  |
 | `lab/modelos.py`, `lab/ciclo.py` | Candidatos de cada ciclo e o programa que ajusta, prevê e compara (`make ciclo`) |
 | `lab/prova.py`                 | O programa da primeira prova, já aberta; o ensaio (`--ensaio`) e a conferência dela como rodada 3 (`--conferir`) |
+| `lab/contrato_do_laboratorio.py` | Contrato dos ciclos 2 em diante: arquivo de ciclo, candidato, campeão, referência, ganho e livro de execuções |
+| `lab/laboratorio.py`           | Roda um ciclo registrado em `ciclos/`, mede e grava `relatorios/ciclo-<n>.json` e o livro (`make laboratorio`) |
+| `lab/painel.py`                | A página dos ciclos, só a partir dos JSON de `relatorios/` (`make painel`) |
 | `lab/relatorio_da_prova.py`    | Gera `docs/relatorio.md` e os gráficos do experimento só a partir de `relatorios/` (`make relatorio`) |
 
 Código, documentos e mensagens de commit em português.

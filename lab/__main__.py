@@ -179,6 +179,33 @@ def base(captura: str) -> dict:
     return medidas
 
 
+def laboratorio(numero: int | None, conferir_campeao: bool, horizontes: list[str] | None) -> None:
+    """Roda um ciclo registrado ou, com `--campeao`, só refaz o campeão e o compara com o publicado."""
+    from . import ciclo, laboratorio as programa, tempo
+
+    if conferir_campeao == (numero is not None) or (horizontes and not conferir_campeao):
+        raise SystemExit("uso: `laboratorio <n>` ou `laboratorio --campeao [--horizonte H3]`")
+    try:
+        if conferir_campeao:
+            seis = lambda valor: "-" if valor is None else f"{valor:.6f}"
+            print(f"{'rodada':<8}{'horizonte':<11}{'campeão':<16}{'obtido':<10}{'publicado':<11}{'igual':<7}{'melhor regra':<22}segundos")
+            iguais = True
+            for x in programa.conferir_campeoes(captura_padrao(), list(dict.fromkeys(horizontes or tempo.HORIZONTES))):
+                iguais &= x["igual"] is not False
+                igual = {True: "sim", False: "NÃO", None: "-"}[x["igual"]]
+                regra = f"{x['melhor_regra']['metodo']} {seis(x['melhor_regra']['log_loss'])}"
+                print(f"{x['rodada']:<8}{x['horizonte']:<11}{x['metodo']:<16}{seis(x['obtido']):<10}{seis(x['publicado']):<11}{igual:<7}{regra:<22}{x['segundos']}", flush=True)
+            raise SystemExit(0 if iguais else 1)
+        saida = programa.executar(numero, captura_padrao())
+    except (ciclo.CicloRecusado, programa.CampeaoNaoReproduzido) as erro:
+        raise SystemExit(f"laboratório recusado: {erro}")
+    for horizonte, quadro in saida["ganho_do_ciclo"]["por_horizonte"].items():
+        print(f"{horizonte}: {'com' if quadro['ganho'] else 'sem'} ganho")
+        for candidato, vereditos in quadro["vereditos"].items():
+            print(f"  {candidato}: " + "; ".join(f"{nome} {veredito}" for nome, veredito in vereditos.items()))
+    print(f"ciclo {numero}: medidas em {programa.RESULTADO_DO_CICLO.format(numero=numero)}")
+
+
 def main() -> None:
     analisador = argparse.ArgumentParser(prog="python -m lab", description="Laboratório de votações da Câmara")
     comandos = analisador.add_subparsers(dest="comando", required=True)
@@ -196,6 +223,11 @@ def main() -> None:
     modo.add_argument("--ensaio", action="store_true", help="o mesmo percurso sobre o desenvolvimento, sem abrir nada; grava relatorios/prova-ensaio.json")
     modo.add_argument("--conferir", action="store_true", help="refaz a primeira prova sobre o desenvolvimento e a compara com relatorios/prova.json; grava relatorios/prova-conferencia.json")
     comandos.add_parser("relatorio", help="escreve docs/relatorio.md e os gráficos dele, só a partir dos JSON de relatorios/")
+    n = comandos.add_parser("laboratorio", help="roda o ciclo registrado em ciclos/ciclo-<n>.toml e grava relatorios/ciclo-<n>.json")
+    n.add_argument("numero", type=int, nargs="?", help="número do ciclo, a partir do 2")
+    n.add_argument("--campeao", action="store_true", help="só refaz o campeão nas três rodadas e o compara com o publicado; não grava nada")
+    n.add_argument("--horizonte", action="append", choices=("H1", "H2", "H3"), help="com --campeao, só este horizonte; pode repetir")
+    comandos.add_parser("painel", help="escreve relatorios/painel.html, só a partir dos JSON de relatorios/")
     args = analisador.parse_args()
     if args.comando == "regras":
         from . import placar_das_regras, tempo
@@ -215,6 +247,12 @@ def main() -> None:
             raise SystemExit(f"ciclo {args.numero} recusado: {erro}")
         destino = ciclo.gravar(saida)
         print(f"ciclo {args.numero}: {'com' if saida['ganho_do_ciclo']['ganho'] else 'sem'} ganho; medidas em {destino}")
+    elif args.comando == "laboratorio":
+        laboratorio(args.numero, args.campeao, args.horizonte)
+    elif args.comando == "painel":
+        from . import painel
+
+        print(f"painel em {painel.gravar()}")
     elif args.comando == "prova":
         from . import prova
 

@@ -1,7 +1,7 @@
 # Um comando reproduz a base a partir dos arquivos públicos, em máquina limpa.
 PY := .venv/bin/python
 
-.PHONY: base testes ambiente capturar regras ciclo prova relatorio
+.PHONY: base testes ambiente capturar regras ciclo prova relatorio laboratorio painel
 
 ambiente: .venv/pronto
 
@@ -33,6 +33,15 @@ regras: ambiente
 # ajuste das árvores fique dezenas de vezes mais lento se outro programa ocupar um núcleo.
 ciclo: ambiente
 	OMP_WAIT_POLICY=PASSIVE $(PY) -W ignore -m lab ciclo 1
+
+# Um ciclo do laboratório, registrado em ciclos/ciclo-<n>.toml (ciclos/LEIAME.md): make laboratorio CICLO=2
+laboratorio: ambiente
+	$(if $(CICLO),,$(error diga o ciclo: make laboratorio CICLO=<n>))
+	OMP_WAIT_POLICY=PASSIVE $(PY) -W ignore -m lab laboratorio $(CICLO)
+
+# Página com os ciclos, só a partir dos JSON em relatorios/. Não é versionada.
+painel: ambiente
+	OMP_WAIT_POLICY=PASSIVE $(PY) -W ignore -m lab painel
 
 # A primeira prova já foi aberta (30/12/2026): o programa recusa, e a segunda ainda não tem o seu
 # (docs/protocolo-2.md, seção 6). Sem abrir nada: .venv/bin/python -m lab prova --ensaio, o percurso na
