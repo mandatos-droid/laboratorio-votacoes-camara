@@ -29,7 +29,7 @@ Nome de campo errado é recusado: não vira valor padrão. Nada aqui tem padrão
 | `pergunta` | sim | O que o responsável quer saber, em uma frase |
 | `o_que_se_espera` | sim | O resultado que confirmaria a hipótese, escrito antes de medir |
 | `ressalvas` | sim | O que já se sabia antes de medir e limita a leitura do resultado. Sem nada a dizer, escreva `"nenhuma"` |
-| `alvo` | sim | `"voto"` ou `"participacao"`. O que muda no segundo está em "Alvo de participação" |
+| `alvo` | sim | `"voto"`, `"participacao"` ou `"placar"`. O que muda nos dois últimos está em "Alvo de participação" e "Alvo do placar" |
 | `horizontes` | sim | Um ou mais de `"H1"`, `"H2"`, `"H3"` |
 | `descricoes` | não | Variáveis categóricas pelas quais o resultado também é descrito. Cada uma tem de existir em pelo menos um horizonte do ciclo, e é descrita só nos horizontes em que existe. Não valem para o ganho |
 | `[recorte]` | não | Onde o ciclo é medido. Sem ele, valem todas as linhas do teste |
@@ -129,6 +129,74 @@ minimo_por_grupo = 5000
 
 [candidatos.parametros]
 c = 1.0
+```
+
+## Alvo do placar
+
+Com `alvo = "placar"`, o ciclo prevê quantos votos Sim a votação terá, com um intervalo que deve conter o placar real em 95% das votações. A unidade é a votação, e não o deputado. A definição está em `docs/protocolo-2.md`, seção 4.2.
+
+O ponto é o mesmo para todos: a soma, sobre os deputados em exercício, da probabilidade de registrar voto vezes a de votar Sim. A primeira é a da regra P de número mais alto do horizonte (P2 em H1, P3 em H2, P5 em H3). A segunda é a do campeão do voto. O candidato é só o modo de tirar o tamanho do intervalo.
+
+O ciclo também precisa de `make participacao` antes, com `relatorios/regras-de-participacao.json` em commit.
+
+Cada `[[candidatos]]` traz três campos, e só eles:
+
+| Campo | Obrigatório | O que é |
+| --- | --- | --- |
+| `nome` | sim | Letras minúsculas, números e hífen. Não pode ser o nome do campeão nem `independente` ou `sem-modelo`, que são os das referências |
+| `familia` | sim | `"conforme"`, `"conforme-escalado"` ou `"conforme-por-faixa"` |
+| `parametros` | sim | `{}` nas duas primeiras. Em `conforme-por-faixa`, `minimo_por_faixa`: inteiro de 20 a 10.000. Com menos de 20 votações, o intervalo de 95% não tem de onde sair |
+
+Os campos `entradas`, `sem`, `treino`, `separado_por` e `minimo_por_grupo` não existem neste alvo. `[recorte]` e `descricoes` também não. Se vierem, mesmo vazios, o registro é recusado.
+
+As três famílias tiram o tamanho do intervalo dos erros em votações de calibração:
+
+| Família | Tamanho do intervalo |
+| --- | --- |
+| `conforme` | O mesmo número de votos para cima e para baixo em toda votação |
+| `conforme-escalado` | Cresce com a incerteza da votação: a raiz da soma de q vezes (1 − q), em que q é a probabilidade de o deputado votar Sim |
+| `conforme-por-faixa` | Um para cada faixa da parcela de Sim prevista: menos de 1/3, de 1/3 a 2/3, 2/3 ou mais. Faixa com menos de `minimo_por_faixa` votações de calibração usa o de todas |
+
+O que muda no ciclo:
+
+- **Calibração.** O treino é partido pelo dia do meio. Modelo e regra ajustados na primeira metade preveem a segunda, e os erros nela dão o tamanho do intervalo. Depois os dois são ajustados no treino inteiro e preveem o teste.
+- **Duas referências.** `independente` supõe votos independentes. É estreita de propósito: já se sabia que cobre pouco, e vencê-la sozinha não quer dizer nada. `sem-modelo` é o mesmo intervalo para toda votação de teste: do quantil de 2,5% ao de 97,5% do placar real nas votações do treino inteiro. O ponto dela é a mediana do placar no treino, e só serve ao erro do ponto.
+- **Referência a vencer.** Em cada rodada e horizonte, a de menor escore no teste. No empate, a `sem-modelo`. O resultado traz as medidas das duas e compara cada candidato com as duas. A comparação com a outra é só informativa.
+- **Medidas.** Cobertura, largura, escore do intervalo (menor é melhor) e erro do ponto. Cada uma tem intervalo de 95% por reamostragem de dias.
+- **Veredito.** O candidato só `vence` se cumprir três condições:
+  1. o escore é menor que o da referência a vencer, com o intervalo da diferença todo abaixo de zero;
+  2. a cobertura fica entre 90% e 99%, com as pontas;
+  3. o intervalo de 95% da cobertura contém 95%, com as pontas.
+
+  Senão, `não vence`, com todos os motivos que valerem: `escore`, `estreito demais`, `largo demais`, `cobertura incompatível com 95%`. Com menos de 30 dias de teste, não há veredito.
+- **Ganho.** O mesmo candidato vence nas três rodadas de algum horizonte. Não há "com" ou "sem relevância". **Ganho no placar não cria campeão.**
+- **Conferências.** O campeão do voto é refeito e comparado com o publicado, e as regras P são conferidas como no alvo de participação.
+- **Previsões.** Uma linha por votação, em um arquivo por método: `ponto`, `baixo`, `cima` e `sim`, o placar real.
+
+Um exemplo, que não é um ciclo registrado:
+
+```toml
+numero = 98
+pergunta = "Dá para dar um intervalo que contenha o placar real em 95% das votações?"
+o_que_se_espera = "Algum método vence a referência a vencer nas três rodadas de um horizonte."
+ressalvas = "Na primeira prova, em H3, o intervalo independente cobriu 26,5% das votações."
+alvo = "placar"
+horizontes = ["H1", "H2", "H3"]
+
+[[candidatos]]
+nome = "conforme"
+familia = "conforme"
+parametros = {}
+
+[[candidatos]]
+nome = "escalado"
+familia = "conforme-escalado"
+parametros = {}
+
+[[candidatos]]
+nome = "por-faixa"
+familia = "conforme-por-faixa"
+parametros = { minimo_por_faixa = 100 }
 ```
 
 ## Como executar

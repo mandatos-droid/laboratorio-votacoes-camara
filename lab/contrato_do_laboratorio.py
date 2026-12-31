@@ -34,8 +34,9 @@ Regras que valem para todo ciclo:
   candidatos do registro, nas três rodadas, contra a referência.
 - O acesso aos dados é o do contrato dos modelos: variáveis de `dados/variaveis`, feitas
   só pela visão de cada votação; regras contadas só no treino. Nada de 2027 em diante.
-- Os alvos são o voto e a participação (protocolo 2.0, seção 4 e 4.1). O placar entra
-  neste contrato quando o ciclo dele for preparado, por mudança revista, antes do registro.
+- Os alvos são o voto, a participação e o placar (protocolo 2.0, seções 4, 4.1 e 4.2).
+  No placar a unidade é a votação, e o candidato é um método de intervalo: veja o fim
+  deste arquivo.
 """
 
 from __future__ import annotations
@@ -63,7 +64,7 @@ CODIGO_DO_LABORATORIO = (
     "relatorios/experimento-1/prova-ensaio.json",
 )
 
-ALVOS = ("voto", "participacao")
+ALVOS = ("voto", "participacao", "placar")
 MAXIMO_DE_CANDIDATOS = 4
 FAMILIAS = ("regras", "arvores")  # lista fechada; família nova é mudança de código, com revisão
 
@@ -274,3 +275,87 @@ MEDIDAS_DA_PARTICIPACAO = "relatorios/regras-de-participacao.json"
 # - as previsões das regras P gravadas são conferidas contra `MEDIDAS_DA_PARTICIPACAO`,
 #   regra a regra, como as do voto contra `relatorios/regras.json`;
 # - o mínimo de dias conta dias com linha, e não dias com voto Sim ou Não.
+
+
+# ---------------------------------------------------------------------------------------
+# Alvo do placar (protocolo 2.0, seção 4.2)
+# ---------------------------------------------------------------------------------------
+#
+# Unidade: a votação elegível do teste. Alvo: o número de votos Sim registrados nela.
+#
+# Ponto: soma, sobre os deputados em exercício no corte (as linhas das previsões do voto),
+# de q = r * p, em que p é a probabilidade de Sim do campeão do voto no horizonte
+# (`CAMPEOES`), ajustado só com o treino, e r é a probabilidade de registrar voto da regra
+# de participação `REGRA_P_DO_PLACAR[horizonte]`, contada só no treino.
+#
+# Duas referências (protocolo 2.5):
+#   `METODO_INDEPENDENTE`  ponto mais ou menos `Z_DO_INTERVALO` vezes a raiz da soma de q * (1 - q)
+#   `METODO_SEM_MODELO`    o mesmo intervalo para toda votação de teste: do quantil de 2,5% ao
+#                          de 97,5% do placar real nas votações elegíveis do treino inteiro da
+#                          rodada (`numpy.quantile`, interpolação linear). Não usa p nem r.
+# A referência a vencer é, em cada rodada e horizonte, a de menor escore médio no teste
+# (empate: `METODO_SEM_MODELO`). O resultado traz as medidas das duas.
+#
+# Um candidato do placar é um método de intervalo, de uma família de
+# `FAMILIAS_DO_PLACAR`, sobre o mesmo ponto. Todas tiram o tamanho do intervalo dos erros
+# em votações de calibração, que são a segunda metade do treino, partido pelo dia do meio
+# (`ciclo.partir_treino`): para elas, p e r vêm de modelo e regra ajustados só na primeira
+# metade. O quantil é o conforme: com n votações de calibração, o valor de ordem
+# ceil((n + 1) * NIVEL_DO_INTERVALO) dos escores em ordem crescente; se essa ordem passar
+# de n, o maior escore.
+#
+#   "conforme"            escore = |placar real - ponto|; intervalo = ponto +- quantil
+#   "conforme-escalado"   escore = |placar real - ponto| / raiz da soma de q*(1-q);
+#                         intervalo = ponto +- quantil * essa raiz na votação de teste
+#   "conforme-por-faixa"  como "conforme", com um quantil para cada faixa da parcela de Sim
+#                         prevista (ponto dividido pela soma de r), nas faixas de
+#                         `FAIXAS_DO_PLACAR`; faixa com menos de `minimo_por_faixa`
+#                         votações de calibração usa o quantil de todas
+#
+# No registro de um ciclo de placar, cada candidato traz `nome`, `familia` e `parametros`
+# (só "conforme-por-faixa" tem parâmetro: `minimo_por_faixa`, inteiro de 20 a 10000: com
+# menos de 20 votações de calibração o quantil conforme de 95% não existe). Os
+# campos `entradas`, `sem`, `treino`, `separado_por` e `minimo_por_grupo` não existem
+# neste alvo, e o ciclo não tem recorte nem descrições.
+FAMILIAS_DO_PLACAR = ("conforme", "conforme-escalado", "conforme-por-faixa")
+PARAMETROS_DO_PLACAR = {"conforme": (), "conforme-escalado": (), "conforme-por-faixa": ("minimo_por_faixa",)}
+METODO_INDEPENDENTE = "independente"
+METODO_SEM_MODELO = "sem-modelo"
+QUANTIS_DO_SEM_MODELO = (0.025, 0.975)
+MINIMO_POR_FAIXA_ACEITO = (20, 10_000)
+REGRA_P_DO_PLACAR = {"H1": 2, "H2": 3, "H3": 5}
+NIVEL_DO_INTERVALO = 0.95
+Z_DO_INTERVALO = 1.96
+FAIXAS_DO_PLACAR = (1 / 3, 2 / 3)  # limites internos: [0, 1/3), [1/3, 2/3), [2/3, 1]
+
+# Medidas, por rodada e horizonte, sobre as votações de teste:
+#   cobertura   parcela com limite de baixo <= placar real <= limite de cima
+#   largura     média de limite de cima menos limite de baixo
+#   escore      média de: largura + (2 / (1 - NIVEL)) * (baixo - real, se real < baixo)
+#               + (2 / (1 - NIVEL)) * (real - cima, se real > cima)
+#   erro_do_ponto  média de |real - ponto| (igual para todos os métodos)
+# Cada uma com intervalo de 95% por reamostragem de dias de votação, com as mesmas
+# reamostragens e semente de `lab/medidas.py`.
+#
+# Veredito de um candidato: `VENCE_O_PLACAR` se cumprir as três condições:
+#   (1) o intervalo da diferença de escore (candidato menos a referência a vencer,
+#       pareado nos mesmos dias) fica todo abaixo de zero;
+#   (2) a cobertura do candidato está em `COBERTURA_ACEITA`, com as duas pontas;
+#   (3) o intervalo de 95% da cobertura do candidato, pela mesma reamostragem de dias,
+#       contém `NIVEL_DO_INTERVALO` (com as duas pontas).
+# Senão `NAO_VENCE_O_PLACAR`, com os motivos ao lado, todos os que valerem: "escore",
+# "estreito demais", "largo demais", "cobertura incompatível com 95%". Com menos de
+# `MINIMO_DE_DIAS` dias de teste (dias, não votações): `SEM_VEREDITO`.
+# Ganho do ciclo: o mesmo candidato vence nas três rodadas de algum horizonte.
+# Ganho no placar não cria campeão (protocolo 2.5).
+COBERTURA_ACEITA = (0.90, 0.99)
+VENCE_O_PLACAR = "vence"
+NAO_VENCE_O_PLACAR = "não vence"
+
+# Previsões do placar: uma linha por votação de teste e método, com `id_votacao`, `dia`,
+# `horizonte`, `metodo`, `ponto`, `baixo`, `cima` e, juntado depois, `sim` (o placar real).
+# dados/previsoes/<captura>/ciclo-<n>/rodada-<r>/<horizonte>/<metodo>.parquet
+#
+# Conferências de toda execução: o campeão do voto refeito tem de dar o log loss publicado
+# nas três rodadas (`CONFERENCIA_DO_CAMPEAO`), e as previsões da regra P usada têm de ser
+# as de `MEDIDAS_DA_PARTICIPACAO`, como nos outros alvos.

@@ -50,6 +50,10 @@ Aqui dentro as previsões andam na forma do voto: `p_sim` é a probabilidade de 
 - em toda etapa, as regras P gravadas são conferidas com o relatório delas e refeitas com as variáveis;
 - a conferência das variáveis continua a ser a das árvores do ciclo 1, no alvo do voto;
 - ao gravar, as previsões voltam à forma própria: `p_registra`, e o voto da tabela de votos.
+
+O alvo do placar (protocolo 2.0, seção 4.2). Registro, trava, livro e resultado são os daqui. O percurso,
+os métodos de intervalo e a medida são de `lab/placar.py`, que `rodar` chama. O candidato do placar só
+traz `nome`, `familia` e `parametros`: os outros campos, o recorte e as descrições são recusa.
 """
 
 from __future__ import annotations
@@ -74,7 +78,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from . import ciclo, coleta, medidas, modelos, participacao, placar_das_regras, prova, regras, rodada, variaveis
+from . import ciclo, coleta, medidas, modelos, participacao, placar, placar_das_regras, prova, regras, rodada, variaveis
 from .ciclo import LINHA, CicloRecusado
 from .contrato_do_laboratorio import (
     ALVOS,
@@ -87,12 +91,17 @@ from .contrato_do_laboratorio import (
     CONFERENCIA_DO_CAMPEAO,
     FAIXAS_DOS_PARAMETROS,
     FAMILIAS,
+    FAMILIAS_DO_PLACAR,
     LIVRO_DE_EXECUCOES,
     MARCA_DA_EXECUCAO,
     MAXIMO_DE_CANDIDATOS,
     MEDIDAS_DA_PARTICIPACAO,
+    METODO_INDEPENDENTE,
+    METODO_SEM_MODELO,
     MINIMO_DE_DIAS,
+    MINIMO_POR_FAIXA_ACEITO,
     PARAMETROS,
+    PARAMETROS_DO_PLACAR,
     PASTA_DA_EXECUCAO_QUE_FALHOU,
     PASTA_DAS_PREVISOES_DO_CICLO,
     PASTA_DOS_CICLOS,
@@ -114,13 +123,14 @@ from .previsao import ARQUIVO_DAS_MEDIDAS, COLUNAS_DE_RECORTE, PASTA_DAS_PREVISO
 from .tempo import HORIZONTES, Base
 
 CONCLUIDA, FALHOU = SITUACOES
-VOTO, PARTICIPACAO = ALVOS
+VOTO, PARTICIPACAO, PLACAR = ALVOS
 AUSENTE = modelos.AUSENTE_EM_TEXTO
 OUTROS = "(outros)"
 MINIMO_NA_DESCRICAO = 200  # valor com menos votos do que isto é descrito dentro de OUTROS
 CATEGORICAS = {v.nome for v in VARIAVEIS if v.tipo == "categoria"}
 PARAMETROS_INTEIROS = ("arvores", "folhas", "minimo_por_folha")
 REGRAS_DO_ALVO = {VOTO: REGRAS_POR_HORIZONTE, PARTICIPACAO: REGRAS_DE_PARTICIPACAO_POR_HORIZONTE}
+CAMPOS_DO_CANDIDATO_DO_PLACAR = {"nome", "familia", "parametros"}
 SINAIS = (signal.SIGTERM, signal.SIGHUP)
 PROVISORIA = "provisoria"  # subpasta das previsões enquanto o resultado não está gravado
 CODIGO_CARREGAVEL = (".py", ".pyc", ".so")  # o que o Python carregaria da raiz ou de `lab`
@@ -193,9 +203,12 @@ def _exigir(condicao: bool, mensagem: str) -> None:
 
 def _conferir_chaves(dado: object, classe: type, onde: str) -> None:
     """Só os campos da classe do contrato, e todos os que não têm padrão."""
-    _exigir(isinstance(dado, dict), f"{onde}: tem de ser uma tabela")
-    aceitas = {c.name for c in fields(classe)}
     obrigatorias = {c.name for c in fields(classe) if c.default is MISSING and c.default_factory is MISSING}
+    _exigir_chaves(dado, {c.name for c in fields(classe)}, obrigatorias, onde)
+
+
+def _exigir_chaves(dado: object, aceitas: set[str], obrigatorias: set[str], onde: str) -> None:
+    _exigir(isinstance(dado, dict), f"{onde}: tem de ser uma tabela")
     estranhas, faltam = sorted(set(dado) - aceitas), sorted(obrigatorias - set(dado))
     _exigir(not estranhas, f"{onde}: chave desconhecida: {', '.join(estranhas)}")
     _exigir(not faltam, f"{onde}: falta {', '.join(faltam)}")
@@ -254,12 +267,33 @@ def _parametros(dado: object, familia: str, onde: str) -> dict:
     return dict(dado)
 
 
-def _candidato(dado: object, horizontes: Sequence[str], recorte: Recorte | None, posicao: int, alvo: str) -> Candidato:
-    onde = f"candidato {posicao}"
-    _conferir_chaves(dado, Candidato, onde)
-    nome = dado["nome"]
+def _nome(nome: object, onde: str) -> str:
     _exigir(isinstance(nome, str) and bool(_NOME.fullmatch(nome)), f"{onde}: o nome {nome!r} só pode ter letras minúsculas, números e hífen")
     _exigir(nome not in {c.nome for c in CAMPEOES.values()}, f"{onde}: {nome} é o nome do campeão")
+    return nome
+
+
+def _candidato_do_placar(dado: object, posicao: int) -> Candidato:
+    """Um método de intervalo. Os campos dos outros alvos não existem aqui: vir um deles é recusa."""
+    _exigir_chaves(dado, CAMPOS_DO_CANDIDATO_DO_PLACAR, CAMPOS_DO_CANDIDATO_DO_PLACAR, f"candidato {posicao}, no alvo do placar")
+    nome, familia, parametros = _nome(dado["nome"], f"candidato {posicao}"), dado["familia"], dado["parametros"]
+    onde = f"candidato {nome}"
+    _exigir(nome not in (METODO_INDEPENDENTE, METODO_SEM_MODELO), f"{onde}: é o nome de uma referência")
+    _exigir(familia in FAMILIAS_DO_PLACAR, f"{onde}: família {familia!r} desconhecida no alvo do placar; valem {', '.join(FAMILIAS_DO_PLACAR)}")
+    pedidos = PARAMETROS_DO_PLACAR[familia]
+    _exigir(isinstance(parametros, dict) and set(parametros) == set(pedidos), f"{onde}: parametros tem de trazer exatamente {', '.join(pedidos) or 'nada'}")
+    menor, maior = MINIMO_POR_FAIXA_ACEITO
+    for parametro, valor in parametros.items():
+        _exigir(_inteiro(valor) and menor <= valor <= maior, f"{onde}: o parâmetro {parametro} tem de ser um inteiro de {menor} a {maior}")
+    return Candidato(nome, familia, (), dict(parametros))
+
+
+def _candidato(dado: object, horizontes: Sequence[str], recorte: Recorte | None, posicao: int, alvo: str) -> Candidato:
+    if alvo == PLACAR:
+        return _candidato_do_placar(dado, posicao)
+    onde = f"candidato {posicao}"
+    _conferir_chaves(dado, Candidato, onde)
+    nome = _nome(dado["nome"], onde)
     _exigir(alvo != PARTICIPACAO or nome not in {nome_da_regra(n, alvo) for h in HORIZONTES for n in REGRAS_DO_ALVO[alvo][h]}, f"{onde}: {nome} é o nome de uma regra P")
     onde = f"candidato {nome}"
     familia = dado["familia"]
@@ -313,6 +347,8 @@ def interpretar_registro(numero: int, dado: dict) -> Ciclo:
     _exigir(dado["alvo"] in ALVOS, f"alvo {dado['alvo']!r} desconhecido; vale {', '.join(ALVOS)}")
     horizontes = _lista(dado["horizontes"], "horizontes")
     _exigir(set(horizontes) <= set(HORIZONTES), f"horizontes: valem {', '.join(HORIZONTES)}")
+    a_mais = [campo for campo in ("recorte", "descricoes") if dado["alvo"] == PLACAR and campo in dado]
+    _exigir(not a_mais, f"{' e '.join(a_mais)}: não existe no alvo do placar")
     recorte = None
     if "recorte" in dado:
         _conferir_chaves(dado["recorte"], Recorte, "recorte")
@@ -399,6 +435,12 @@ def regras_a_contar(numeros: Iterable[int], horizonte: str) -> tuple[int, ...]:
     return tuple(sorted(todas))
 
 
+def prever_regras(base: Base, r: Rodada, horizonte: str, numeros: Iterable[int]) -> pd.DataFrame:
+    """As regras do voto pedidas, e as da descida delas, contadas no treino de `r`. Prevê o teste de `r`, sem desfecho."""
+    a_contar = regras_a_contar(numeros, horizonte)
+    return rodada.prever(base, r, horizonte, [regra for regra in regras.REGRAS if regra.numero in a_contar])
+
+
 @dataclass(frozen=True)
 class Treino:
     """As linhas de treino de uma família, na ordem (votação, deputado). No alvo do voto, só as de voto Sim ou Não."""
@@ -421,6 +463,7 @@ class Etapa:
     numeros: tuple[int, ...]  # regras de que algum método precisa
     alvo: str = VOTO
     votos_do_teste: pd.Series | None = None  # só na participação: o voto da tabela de votos, para gravar
+    regras_nas_metades: pd.DataFrame | None = None  # só no placar, que também as usa: `prever_regras` nas metades do treino, já feito
 
     @property
     def regra_1(self) -> pd.DataFrame:
@@ -458,8 +501,8 @@ class Etapa:
             entradas = pd.DataFrame({nome: t[participacao.P_REGISTRA] for nome, t in respostas.items()})
             ajuste = {"regras_contadas_em": list(metades.treino), "ajustado_em": list(metades.teste), "linhas_do_periodo": len(linhas)}
             return Treino(linhas, entradas, participacao.registrou(participacao.votos_das_linhas(self.base, linhas)), ajuste)
-        numeros = regras_a_contar(self.numeros, self.horizonte)
-        previsoes = rodada.juntar_desfecho(self.base, rodada.prever(self.base, metades, self.horizonte, [regra for regra in regras.REGRAS if regra.numero in numeros]))
+        sem_desfecho = prever_regras(self.base, metades, self.horizonte, self.numeros) if self.regras_nas_metades is None else self.regras_nas_metades
+        previsoes = rodada.juntar_desfecho(self.base, sem_desfecho)
         linhas = int((previsoes["metodo"] == "regra-1").sum())
         previsoes = previsoes[previsoes["voto"].isin(VOTOS_DO_ALVO)]
         larga = ciclo._alargar(previsoes)
@@ -870,6 +913,8 @@ def _conferir_valores(tabela: pd.DataFrame, recorte: Recorte | None, horizonte: 
 
 def rodar(registro: Ciclo, fonte: Fonte, rodadas: Sequence[Rodada] = RODADAS) -> tuple[dict, list[tuple[int, pd.DataFrame]]]:
     """Todas as rodadas e horizontes do ciclo. Devolve as medidas e as previsões, sem gravar nada."""
+    if registro.alvo == PLACAR:
+        return placar.rodar(registro, fonte, rodadas)
     tem_campeao = registro.alvo == VOTO
     publicados = publicados_do_campeao(registro.alvo, registro.horizontes, fonte.raiz) if tem_campeao else {}
     das_arvores = publicados_das_arvores(registro.horizontes, fonte.raiz)
@@ -1227,7 +1272,7 @@ def executar(numero: int, captura: str, raiz: Path | str = ".", rodadas: Sequenc
                 **medido,
             }
             # As previsões trazem o voto: só ganham o nome final depois de o resultado existir.
-            gravar = participacao.gravar if registro.alvo == PARTICIPACAO else rodada.gravar
+            gravar = {VOTO: rodada.gravar, PARTICIPACAO: participacao.gravar, PLACAR: placar.gravar}[registro.alvo]
             for numero_da_rodada, tabela in previsoes:
                 gravar(tabela, PROVISORIA, numero_da_rodada, pasta)
             _gravar_resultado(saida, raiz / resultado)

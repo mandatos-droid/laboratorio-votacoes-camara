@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 
 from lab import medidas, painel
-from lab.contrato_do_laboratorio import CAMPOS_DO_FIM, CAMPOS_DO_INICIO, SEM_VEREDITO
+from lab.contrato_do_laboratorio import CAMPOS_DO_FIM, CAMPOS_DO_INICIO, NAO_VENCE_O_PLACAR, SEM_VEREDITO, VENCE_O_PLACAR
 
 COM, SEM, NAO = medidas.VENCE_COM_RELEVANCIA, medidas.VENCE_SEM_RELEVANCIA, medidas.NAO_VENCE
 MALDOSO = "<script>alert('oi')</script> & \"aspas\""
@@ -249,3 +249,99 @@ def test_toda_tabela_rola_em_caixa_propria_com_a_barra_a_vista(raiz):
     pagina = ler(raiz)[0]
     assert pagina.count("<table>") == pagina.count('<div class="rola"><table>') > 0
     assert ".rola{overflow-x:auto;" in pagina and ".rola::-webkit-scrollbar{height:10px}" in pagina
+
+
+def do_placar(ganho: bool = True) -> dict:
+    """Um ciclo do placar com três rodadas em H3: um candidato que vence e dois que não. Na rodada 2, a referência a vencer é outra."""
+    com = lambda valor: {"valor": valor, "intervalo": [round(valor - 0.03, 6), min(1.0, round(valor + 0.02, 6))]}
+    medidas_ = lambda cobertura, largura, escore: {"cobertura": com(cobertura), "largura": com(largura), "escore": com(escore), "erro_do_ponto": com(31.2)}
+    contra = lambda nome, intervalo: {"referencia": nome, "diferenca_de_escore": {"valor": -900.0, "intervalo": intervalo}}
+    nomes = ("escore_menor_que_o_da_referencia", "cobertura_na_faixa_aceita", "intervalo_da_cobertura_contem_95")
+
+    def bloco_(a_vencer: str, outra: str) -> dict:
+        def candidato(cobertura, veredito, condicoes, motivos):
+            return {"medidas": medidas_(cobertura, 151.5, 201.4), "comparacao": contra(a_vencer, [-1000.5, -800.0]), "comparacoes_informativas": [contra(outra, [-3000.5, -2000.0])], "condicoes": dict(zip(nomes, condicoes)), "veredito": veredito, "motivos": motivos}
+
+        return {
+            "onde_e_medido": {"dias": 124}, "ponto": {"campeao_do_voto": "modelo-arvores", "regra_de_participacao": "regra-p5"},
+            "referencias": {"independente": {"medidas": medidas_(0.265, 30.0, 1100.0)}, "sem-modelo": {"medidas": medidas_(0.94, 383.0, 444.0)}}, "referencia_a_vencer": a_vencer,
+            "candidatos": {
+                "bom": candidato(0.95, VENCE_O_PLACAR if ganho else SEM_VEREDITO, (True, True, True), []),
+                "largo": candidato(0.995, NAO_VENCE_O_PLACAR, (True, False, False), ["largo demais", "cobertura incompatível com 95%"]),
+                "curto": candidato(0.7, NAO_VENCE_O_PLACAR, (False, False, False), ["escore", "estreito demais", "cobertura incompatível com 95%"]),
+            },
+        }  # fmt: skip
+
+    rodadas = {f"rodada-{r}": {"H3": bloco_(*(("independente", "sem-modelo") if r == 2 else ("sem-modelo", "independente")))} for r in (1, 2, 3)}
+    candidatos = rodadas["rodada-1"]["H3"]["candidatos"]
+    vereditos = {n: {r: c["veredito"] for r in rodadas} for n, c in candidatos.items()}
+    return {
+        "ciclo": 2, "usos_anteriores_da_rodada_3": 1,
+        "registro": {"conteudo": {"alvo": "placar", "pergunta": "?", "o_que_se_espera": "!", "ressalvas": "A calibração é de outra época.", "horizontes": ["H3"], "candidatos": [{"nome": n} for n in candidatos]}},
+        "conferencia_das_variaveis": {"H3": {"pelo_campeao": True, "limite": None, "rodadas": {}}},
+        "rodadas": rodadas,
+        "ganho_do_ciclo": {"ganho": ganho, "por_horizonte": {"H3": {"ganho": ganho, "vencem_em_todas_as_rodadas": ["bom"] if ganho else [], "vereditos": vereditos}}},
+    }  # fmt: skip
+
+
+def celulas(tabela: str) -> list[list[str]]:
+    return [[re.sub("<[^>]+>", "", c) for c in re.findall(r"<td[^>]*>(.*?)</td>", linha)] for linha in tabela.split("<tr>")[2:]]
+
+
+def test_ciclo_do_placar(raiz):
+    escrever(raiz, "ciclo-2.json", do_placar())
+    pagina, leitor = ler(raiz)
+    texto = leitor.texto
+    for esperado in (painel.ALVO["placar"], painel.REFERENCIA_ESTREITA, painel.SEM_CAMPEAO_DO_PLACAR, "A calibração é de outra época.", "todas as votações do teste", "Cobertura (meta 95%, aceita de 90% a 99%)", "linha: meta de 95%; faixa: 90% a 99%", "Rodada\u00a01, sem-modelo; Rodada\u00a02, independente; Rodada\u00a03, sem-modelo", "modelo-arvores vezes regra-p5", "H3: bom, nas três rodadas"):
+        assert esperado in texto, esperado
+    assert "estreita de propósito" in painel.REFERENCIA_ESTREITA and "não quer dizer nada" in painel.REFERENCIA_ESTREITA
+    assert "relevância" not in texto and "None" not in pagina and "log loss" not in texto.lower() and painel.SEM_CAMPEAO not in texto
+    pontos = [v for n, v in leitor.atributos if n == "data-dica"]
+    assert len(pontos) == 5 * 3 and "bom, Rodada\u00a02: cobertura 95,0% (de 92,0% a 97,0%), vence" in pontos
+    assert "independente, Rodada\u00a01: cobertura 26,5% (de 23,5% a 28,5%), a outra referência" in pontos and "independente, Rodada\u00a02: cobertura 26,5% (de 23,5% a 28,5%), referência a vencer" in pontos
+    das_medidas, dos_vereditos = (pagina[pagina.index(titulo):].split("</table>")[0] for titulo in ("cada método de intervalo", "as três condições de cada candidato"))
+    assert das_medidas.count("<th ") == 9 and len(celulas(das_medidas)) == 5 * 3 and all(len(c) == 9 for c in celulas(das_medidas))
+    assert ["independente", "Rodada\u00a02", "referência a vencer", "124", "26,5%", "23,5% a 28,5%", "30,0", "1.100,0", "31,2"] in celulas(das_medidas)
+    assert ["sem-modelo", "Rodada\u00a02", "a outra referência", "124", "94,0%", "91,0% a 96,0%", "383,0", "444,0", "31,2"] in celulas(das_medidas)
+    assert dos_vereditos.count("<th ") == 10 and len(celulas(dos_vereditos)) == 3 * 3
+    assert ["bom", "Rodada\u00a01", "sem-modelo", "−1.000,5 a −800,0", "sim", "sim", "sim", "vence", "–", "independente: −3.000,5 a −2.000,0"] in celulas(dos_vereditos)
+    assert ["largo", "Rodada\u00a02", "independente", "−1.000,5 a −800,0", "sim", "não", "não", "não vence", "largo demais; cobertura incompatível com 95%", "sem-modelo: −3.000,5 a −2.000,0"] in celulas(dos_vereditos)
+    assert pagina.count('class="aceita"') == 1 and leitor.contagem["figure"] == 1
+
+
+def test_seis_metodos_tem_seis_marcas_diferentes():
+    assert len({painel._marca(i, 7, 7).split(">", 1)[1] for i in range(6)}) == 6
+    assert all(f".marca.s{i}{{" in painel.ESTILO and f".barra.s{i}{{" in painel.ESTILO and painel.ESTILO.count(f"--s{i}:") == 2 for i in range(1, 7))
+
+
+def test_a_linha_dos_95_e_a_faixa_caem_no_lugar_certo(raiz):
+    escrever(raiz, "ciclo-2.json", do_placar())
+    pagina = ler(raiz)[0]
+    x = lambda v: 84 + (v - 0.2) / 0.8 * 500  # o eixo começa no décimo abaixo do menor valor, 23,5%
+    numero = lambda padrao: float(re.search(padrao, pagina)[1])
+    assert numero(r'class="zero" x1="([\d.]+)"') == pytest.approx(x(0.95), abs=0.06)
+    assert numero(r'class="aceita" x="([\d.]+)"') == pytest.approx(x(0.9), abs=0.06) and numero(r'class="aceita"[^>]*? width="([\d.]+)"') == pytest.approx(0.09 / 0.8 * 500, abs=0.06)
+
+
+def test_ciclo_do_placar_sem_veredito_nem_intervalo(raiz):
+    dado = do_placar(ganho=False)
+    for hs in dado["rodadas"].values():
+        for m in (*hs["H3"]["referencias"].values(), *hs["H3"]["candidatos"].values()):
+            for medida in m["medidas"].values():
+                medida["intervalo"] = None
+        for c in hs["H3"]["candidatos"].values():
+            c["condicoes"] |= dict.fromkeys(("escore_menor_que_o_da_referencia", "intervalo_da_cobertura_contem_95"))
+            for comparacao in (c["comparacao"], *c["comparacoes_informativas"]):
+                comparacao["diferenca_de_escore"]["intervalo"] = None
+    escrever(raiz, "ciclo-2.json", dado)
+    pagina, leitor = ler(raiz)
+    assert SEM_VEREDITO in leitor.texto and "None" not in pagina and "<strong>Não</strong>" in pagina
+
+
+def test_nomes_do_placar_saem_escapados(raiz):
+    texto = json.dumps(do_placar(), ensure_ascii=False)
+    for alvo in ("bom", "largo demais", "regra-p5", "sem-modelo"):
+        texto = texto.replace(json.dumps(alvo, ensure_ascii=False), json.dumps(alvo + MALDOSO, ensure_ascii=False))
+    escrever(raiz, "ciclo-2.json", json.loads(texto))
+    pagina, leitor = ler(raiz)
+    assert "<script>alert" not in pagina and leitor.contagem["script"] == 1

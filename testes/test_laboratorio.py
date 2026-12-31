@@ -202,6 +202,9 @@ def test_o_exemplo_do_leiame_e_valido(tmp_path):
     texto = (Path(__file__).parents[1] / "ciclos/LEIAME.md").read_text(encoding="utf-8")
     registrar(tmp_path, texto.split("```toml\n")[1].split("```")[0], 99)
     assert len(lab.ler_registro(99, tmp_path).candidatos) == 2
+    registrar(tmp_path, texto.split("```toml\n")[2].split("```")[0], 98)
+    do_placar = lab.ler_registro(98, tmp_path)
+    assert do_placar.alvo == "placar" and [c.familia for c in do_placar.candidatos] == ["conforme", "conforme-escalado", "conforme-por-faixa"]
 
 
 ARVORES, REGRAS = 'nome = "poucas-arvores"', 'nome = "regras-separadas"'
@@ -1497,3 +1500,92 @@ def test_descricao_sai_so_nos_horizontes_em_que_a_variavel_existe(pronto, pronta
         registrar(tmp_path, texto.replace(antes, depois))
         with pytest.raises(ciclo.CicloRecusado, match="não existe em H2"):
             lab.ler_registro(2, tmp_path)
+
+
+# ---------------------------------------------------------------------------------------
+# O alvo do placar: o registro. O percurso está em `test_placar.py`
+# ---------------------------------------------------------------------------------------
+
+REGISTRO_DO_PLACAR = """
+numero = 2
+pergunta = "Dá para cobrir 95%?"
+o_que_se_espera = "Algum método cobre."
+ressalvas = "Dado de mentira."
+alvo = "placar"
+horizontes = ["H1", "H3"]
+
+[[candidatos]]
+nome = "fixo"
+familia = "conforme"
+parametros = {}
+
+[[candidatos]]
+nome = "por-faixa"
+familia = "conforme-por-faixa"
+parametros = { minimo_por_faixa = 50 }
+"""
+
+
+def test_registro_do_placar(tmp_path):
+    registrar(tmp_path, REGISTRO_DO_PLACAR)
+    registro = lab.ler_registro(2, tmp_path)
+    assert (registro.alvo, registro.recorte, registro.descricoes) == ("placar", None, ())
+    assert registro.candidatos == (Candidato("fixo", "conforme", (), {}), Candidato("por-faixa", "conforme-por-faixa", (), {"minimo_por_faixa": 50}))
+    for valor in (20, 10000):
+        registrar(tmp_path, REGISTRO_DO_PLACAR.replace("= 50", f"= {valor}"))
+        assert lab.ler_registro(2, tmp_path).candidatos[1].parametros == {"minimo_por_faixa": valor}
+
+
+FIXO = 'nome = "fixo"\nfamilia = "conforme"\nparametros = {}'
+RECUSAS_DO_PLACAR = {
+    "entradas": (FIXO, FIXO + '\nentradas = "todas"', "desconhecida: entradas"),
+    "sem": (FIXO, FIXO + "\nsem = []", "desconhecida: sem"),
+    "treino": (FIXO, FIXO + '\ntreino = "tudo"', "desconhecida: treino"),
+    "separado_por": (FIXO, FIXO + '\nseparado_por = ""', "desconhecida: separado_por"),
+    "minimo_por_grupo": (FIXO, FIXO + "\nminimo_por_grupo = 0", "desconhecida: minimo_por_grupo"),
+    "sem parametros": (FIXO, FIXO.replace("\nparametros = {}", ""), "falta parametros"),
+    "familia do voto": ('"conforme"', '"arvores"', "família 'arvores' desconhecida no alvo do placar"),
+    "familia que nao e texto": ('"conforme"', "[1]", "desconhecida no alvo do placar"),
+    "parametro a mais": ("parametros = {}", "parametros = { minimo_por_faixa = 50 }", "exatamente nada"),
+    "falta o minimo": ("{ minimo_por_faixa = 50 }", "{}", "exatamente minimo_por_faixa"),
+    "parametros que nao sao tabela": ("parametros = {}", "parametros = []", "exatamente nada"),
+    "minimo pequeno": ("= 50", "= 19", "inteiro de 20 a 10000"),
+    "minimo grande": ("= 50", "= 10001", "inteiro de 20 a 10000"),
+    "minimo com casa decimal": ("= 50", "= 50.0", "inteiro de 20 a 10000"),
+    "minimo logico": ("= 50", "= true", "inteiro de 20 a 10000"),
+    "nome da referencia": ('"fixo"', '"independente"', "nome de uma referência"),
+    "nome da outra referencia": ('"fixo"', '"sem-modelo"', "nome de uma referência"),
+    "nome do campeao": ('"fixo"', '"modelo-regras"', "nome do campeão"),
+    "nome com maiuscula": ('"fixo"', '"Fixo"', "minúsculas"),
+    "recorte": ('alvo = "placar"', 'alvo = "placar"\nrecorte = { variavel = "partido", valores = ["PT"] }', "recorte: não existe no alvo do placar"),
+    "descricoes": ('alvo = "placar"', 'alvo = "placar"\ndescricoes = []', "descricoes: não existe no alvo do placar"),
+}
+
+
+@pytest.mark.parametrize("motivo", RECUSAS_DO_PLACAR)
+def test_registro_do_placar_recusado(tmp_path, motivo):
+    antes, depois, mensagem = RECUSAS_DO_PLACAR[motivo]
+    assert REGISTRO_DO_PLACAR.count(antes) == 1
+    registrar(tmp_path, REGISTRO_DO_PLACAR.replace(antes, depois))
+    with pytest.raises(ciclo.CicloRecusado, match=mensagem):
+        lab.ler_registro(2, tmp_path)
+
+
+def test_candidatos_iguais_do_placar_e_familias_do_placar_nos_outros_alvos_sao_recusados(tmp_path):
+    copia = REGISTRO_DO_PLACAR[REGISTRO_DO_PLACAR.rindex("[[candidatos]]"):].replace("por-faixa\"\nfamilia", "outro\"\nfamilia")
+    registrar(tmp_path, REGISTRO_DO_PLACAR + copia)
+    with pytest.raises(ciclo.CicloRecusado, match="por-faixa e outro são o mesmo candidato"):
+        lab.ler_registro(2, tmp_path)
+    registrar(tmp_path, REGISTRO_DO_PLACAR + copia.replace("= 50", "= 51"))
+    assert len(lab.ler_registro(2, tmp_path).candidatos) == 3
+    registrar(tmp_path, REGISTRO.replace('familia = "regras"', 'familia = "conforme"'))
+    with pytest.raises(ciclo.CicloRecusado, match="família 'conforme' desconhecida"):
+        lab.ler_registro(2, tmp_path)
+
+
+def test_recusa_do_registro_do_placar_nao_chega_a_trava(mundo):
+    registrar(mundo, REGISTRO_DO_PLACAR.replace(FIXO, FIXO + "\nsem = []").replace("numero = 2", "numero = 3"), 3)
+    em_commit(mundo)
+    with pytest.raises(ciclo.CicloRecusado, match="desconhecida: sem"):
+        lab.executar(3, CAPTURA, mundo, RODADAS)
+    assert livro(mundo) == [] and pastas(mundo) == []
