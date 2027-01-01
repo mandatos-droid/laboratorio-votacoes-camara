@@ -1,0 +1,5719 @@
+{
+ "arquivos_lidos": {
+  "dados/canonico/2026-12-28/desenvolvimento/autores_de_proposicao.parquet": "f1a44bbb94446a420ccab59011493083753e87044b38400c8e4316f2dfe501ed",
+  "dados/canonico/2026-12-28/desenvolvimento/eventos_de_mandato.parquet": "365ca99582212e5e747b4b05c8917a1524093bc99c587611a37c4d2bd21b7096",
+  "dados/canonico/2026-12-28/desenvolvimento/frentes.parquet": "2086df6aca20a86307cdc2436cde16c29d4cfc04992d4c0753dfb1ffec42709d",
+  "dados/canonico/2026-12-28/desenvolvimento/membros_de_frente.parquet": "3e25bc257652e204ea9fec2426e7d50ff9f5efda561a7b52860a836b8c68ddf7",
+  "dados/canonico/2026-12-28/desenvolvimento/membros_de_orgao.parquet": "aaf6e639c208934e564743c50d5308b8fc129ba78108b99209a8ad33acca9301",
+  "dados/canonico/2026-12-28/desenvolvimento/objeto_auditado.parquet": "93d99b53444c65302d5fa9b0eaf1ac8d0e7549af2651a32dd3c6a86647c0eac7",
+  "dados/canonico/2026-12-28/desenvolvimento/objeto_previo.parquet": "0da633b0a27f2bba5559dd767ee8312ffa70a55f832f7e7e417a6d95f674b088",
+  "dados/canonico/2026-12-28/desenvolvimento/objetos_possiveis.parquet": "d807da86cca2c6b63ded0a3e04c99aa082982156e0df3d1b8ad94b75ca4ca260",
+  "dados/canonico/2026-12-28/desenvolvimento/orgaos.parquet": "25f6b9055620cb8954202f7957e7279b7e0ad8ada9fefe1ce0645956aaf28ad1",
+  "dados/canonico/2026-12-28/desenvolvimento/orientacao_por_partido.parquet": "9a933a37c57f13d28020eaf10f7847011db9b9f2a7d3419f6058ff39a924149a",
+  "dados/canonico/2026-12-28/desenvolvimento/orientacoes.parquet": "e5fbba3423d2a7de412aa2043ed30316f138d2b355d22bebb198b77d83c9f4e5",
+  "dados/canonico/2026-12-28/desenvolvimento/presencas.parquet": "170e97ab03e04f369cb0aff6e211163cf0e3fff3f88d8eb4606ba1b9cc094034",
+  "dados/canonico/2026-12-28/desenvolvimento/proposicoes.parquet": "177e1d392a7d5e4e27f6b9939c5f77b09de4b92df80a32b2043a068756d6d263",
+  "dados/canonico/2026-12-28/desenvolvimento/registros_previos.parquet": "d88ea237f6fafb47c6c458f4db3e4beb43c3f35fd9cb3c7f3d702932bd44670b",
+  "dados/canonico/2026-12-28/desenvolvimento/resultados.parquet": "78c5c9d37bcfd0e5edf69917c402fb592f7836a46f874a7c2999b72605feb8e4",
+  "dados/canonico/2026-12-28/desenvolvimento/sessoes.parquet": "2167da464077d2a6475e011378b9ebc6b4dfa407ce70f7422f04f657624b35b7",
+  "dados/canonico/2026-12-28/desenvolvimento/temas_de_proposicao.parquet": "5da35fde6b88df8936160bee41cd21b2883d613074b532cf176802139b6d8540",
+  "dados/canonico/2026-12-28/desenvolvimento/votacoes.parquet": "d7b692a1a175c63402ad520e2c18808ea7c22fb4ee2d77c86fb44fa7d2da198f",
+  "dados/canonico/2026-12-28/desenvolvimento/votos.parquet": "10325dc539b91194fd5979063d0c9bc6ff90d4a1eb0cfde346b735aa63b56f12",
+  "dados/previsoes/2026-12-28/participacao/rodada-1/H1/regra-p1.parquet": "fff80494ff15664d85849471b94303122790853853d64b18efccd734bcbc3fed",
+  "dados/previsoes/2026-12-28/participacao/rodada-1/H1/regra-p2.parquet": "317db6199e47d3ee4d6cc27d3779f39e6b0b213ba38ccdc506a250d266b67ab0",
+  "dados/previsoes/2026-12-28/participacao/rodada-1/H2/regra-p1.parquet": "cb5c90ace88252bc4a182906d9d9bc7901e30f1efccb7f99b15dd957b2b84809",
+  "dados/previsoes/2026-12-28/participacao/rodada-1/H2/regra-p2.parquet": "7ec01c08ed2dbf0e8d30f0071f10b3eb7d6b1a04afdc5861abeb744e2c00cd09",
+  "dados/previsoes/2026-12-28/participacao/rodada-1/H2/regra-p3.parquet": "7103ef6ec6f28a864a460642e6963abece13e883f08ae5687b2bb505ae9e24b5",
+  "dados/previsoes/2026-12-28/participacao/rodada-1/H3/regra-p1.parquet": "3395dfcf9229682f47559132a56ce31832645700d4c48201a25114e797be93b4",
+  "dados/previsoes/2026-12-28/participacao/rodada-1/H3/regra-p2.parquet": "eb5d45394f3b270d7a8cc974259b366401c1b3c5bf8bcbb495a379b96748b1a8",
+  "dados/previsoes/2026-12-28/participacao/rodada-1/H3/regra-p3.parquet": "8f687a979249ae847c2a095177e2e4922934473de4cb10ed6c447b7f88b77588",
+  "dados/previsoes/2026-12-28/participacao/rodada-1/H3/regra-p4.parquet": "24995c57b887d441bc07c4e37ac76178db79b57e210a69ffbfb77c61755df9d6",
+  "dados/previsoes/2026-12-28/participacao/rodada-1/H3/regra-p5.parquet": "7ba666d2c67d8e906c55a57446cabd758ad63d486dadf7ba15133a0607153903",
+  "dados/previsoes/2026-12-28/participacao/rodada-2/H1/regra-p1.parquet": "10ce3e6628f4c052be6c534115875197b81a5d5b4cb7c84e5d88de289e780bea",
+  "dados/previsoes/2026-12-28/participacao/rodada-2/H1/regra-p2.parquet": "cce85c1e77c997728c2c39e8ddf8c530368f0c7df1cacdf14a213bccdc4093ee",
+  "dados/previsoes/2026-12-28/participacao/rodada-2/H2/regra-p1.parquet": "d2580b84695050e9a29d146e09c8e4aaddf668f9704699cf774f7bba22e59c47",
+  "dados/previsoes/2026-12-28/participacao/rodada-2/H2/regra-p2.parquet": "712460d907759d13cee610d14ce7543cf313b1348dc43791ee2503fadcdc8cab",
+  "dados/previsoes/2026-12-28/participacao/rodada-2/H2/regra-p3.parquet": "4edd49ad30d98640b8e38b634e3d901138c77b2c88d6bc1f027e17deb539a936",
+  "dados/previsoes/2026-12-28/participacao/rodada-2/H3/regra-p1.parquet": "f4cbce993d02f8ea794ed7d535928c5d433f5fb25b60c1ee57caff335e3bb055",
+  "dados/previsoes/2026-12-28/participacao/rodada-2/H3/regra-p2.parquet": "ac56badfeb5479cc9ddeb1121255e17de531a1b4f6ba0501bb0da59a4492ea24",
+  "dados/previsoes/2026-12-28/participacao/rodada-2/H3/regra-p3.parquet": "dd4c581c511b0193d09c3ce4c2395019e5d4f48a6cacafb6c4277427d9745bce",
+  "dados/previsoes/2026-12-28/participacao/rodada-2/H3/regra-p4.parquet": "d72a3aa1301956f267aa5329ef3b66c338a9c18eff394fb680b50e5bcc2f21f4",
+  "dados/previsoes/2026-12-28/participacao/rodada-2/H3/regra-p5.parquet": "70b10c2cb1d03fd8f9118ed01fdd5f95de83d546ba04740776ae0334e99c58e5",
+  "dados/previsoes/2026-12-28/participacao/rodada-3/H1/regra-p1.parquet": "e0a422cfbbbd0c412706d17576deb243af7d59ca3fb71399642655462ea40a25",
+  "dados/previsoes/2026-12-28/participacao/rodada-3/H1/regra-p2.parquet": "57f333f77366e13525a088a913910b1631783fc47f71b68633eca192f43a3800",
+  "dados/previsoes/2026-12-28/participacao/rodada-3/H2/regra-p1.parquet": "4643c054c320af8dea9ded58e19650cc50c17f804bb90350ccad77e34185bb73",
+  "dados/previsoes/2026-12-28/participacao/rodada-3/H2/regra-p2.parquet": "f870fd283dc43bf9616e1b555e3be857aba4da50885bd4db3384d772f6c1834e",
+  "dados/previsoes/2026-12-28/participacao/rodada-3/H2/regra-p3.parquet": "1874b3dfd7f6a4e560ea695595114412d7000385e89f4fdbc729bb4de20c0165",
+  "dados/previsoes/2026-12-28/participacao/rodada-3/H3/regra-p1.parquet": "d0e9b9b75fe5e30d63be9686fa9bfc8ea5d9b20d8ceef4f3a5b69010e7df5ac4",
+  "dados/previsoes/2026-12-28/participacao/rodada-3/H3/regra-p2.parquet": "fc414213cc34305e6de9c62fb682c189333046eb820917b3651ad6fa4a94acc2",
+  "dados/previsoes/2026-12-28/participacao/rodada-3/H3/regra-p3.parquet": "d217a06061decf05e733fa61f0c940be11766417d5c4e12f472baf04a5e36b9a",
+  "dados/previsoes/2026-12-28/participacao/rodada-3/H3/regra-p4.parquet": "bc1335462d72787225d2dde06b17b61c156ea43cadfb31ba8cbfc136ed061a4b",
+  "dados/previsoes/2026-12-28/participacao/rodada-3/H3/regra-p5.parquet": "a3bb615d78b18896a95c015cc95ab020ec736c763f02bd354d258cead82d54fd",
+  "dados/previsoes/2026-12-28/rodada-1/H1/regra-1.parquet": "392a47ad8d3464d949c0029c075db4f001bff35af6b34c7fc1883d293d7156a1",
+  "dados/previsoes/2026-12-28/rodada-1/H1/regra-2.parquet": "8d3c81f0269b4133d953bd304e87a2f47ba52b44b1a25b7c86abd45b0b5438e2",
+  "dados/previsoes/2026-12-28/rodada-1/H1/regra-3.parquet": "2d168d85b6ca386417952fe7e003d150359bf9a50a03f0598e5eb0a8be37feac",
+  "dados/previsoes/2026-12-28/rodada-1/H1/regra-7.parquet": "a1c818fb5dbbed577b915f319173ced94c1db04faf1c2f6150ece2ccb370795b",
+  "dados/previsoes/2026-12-28/rodada-1/H2/regra-1.parquet": "8a623c4162e885fdd680178cf29c958e5671891e08933a5b5777c275c17ab3b4",
+  "dados/previsoes/2026-12-28/rodada-1/H2/regra-2.parquet": "c342889850fadeceddc8f0efc5241c5d9eec981a587516e95c8b686a14fa5330",
+  "dados/previsoes/2026-12-28/rodada-1/H2/regra-3.parquet": "20c1ddf715b870465ba466fc822c1b6c777cadca6e07e30705695901ab3d7a29",
+  "dados/previsoes/2026-12-28/rodada-1/H2/regra-4.parquet": "69d6a97257bb846e9fcc4de08e9c8670eb03ccfe53f449898866e1d2894ebc9e",
+  "dados/previsoes/2026-12-28/rodada-1/H2/regra-7.parquet": "b5a6c34723c7ac7c74921382022de925c79db6bb0a376ee9451d1d3406fbaaef",
+  "dados/previsoes/2026-12-28/rodada-1/H3/regra-1.parquet": "3f24d48542f029c9cba8d8a73b8993698dd73b4b4b02d04e8ac68f42ddc595a2",
+  "dados/previsoes/2026-12-28/rodada-1/H3/regra-2.parquet": "22bce25a822a5a50e7ab6c6f911afd049d1fc5a85522876fb1a700e698acd289",
+  "dados/previsoes/2026-12-28/rodada-1/H3/regra-3.parquet": "552f8fffc78d9e2ad36f755976c83d3b367a95af72329d3737e77948f3938c4a",
+  "dados/previsoes/2026-12-28/rodada-1/H3/regra-4.parquet": "0740c6cbbd4b0962d8ba0dda23dbf7a520f1c73ff089271d9ace72eb228d08ee",
+  "dados/previsoes/2026-12-28/rodada-1/H3/regra-5.parquet": "ceac3e969778b60dbf00efa52ee06400d490503f18fe0a6cb8e6f90c9f1877d4",
+  "dados/previsoes/2026-12-28/rodada-1/H3/regra-6.parquet": "28c912dcdfaf6e81940561971913e5da4fa10c3290f48e7e160ac1e2f54fc972",
+  "dados/previsoes/2026-12-28/rodada-1/H3/regra-7.parquet": "7d07bc560f5cc9a040e2a43bedfbedd941ca5c4c4576ee7be26529f01da2a6de",
+  "dados/previsoes/2026-12-28/rodada-1/H3/regra-8.parquet": "d5152abf1a3631a85f08b7869d4d3d5072dd56cfc27f16d59710f4f39b16424d",
+  "dados/previsoes/2026-12-28/rodada-2/H1/regra-1.parquet": "cefe4499fc73fd32a88e263a86e70a1cf8aa09648ef8cc7aaae592f370a44798",
+  "dados/previsoes/2026-12-28/rodada-2/H1/regra-2.parquet": "a65b1bba58dc399b6de3e13f1dcbb5fc09a0eab20541ed6b1834227682459a93",
+  "dados/previsoes/2026-12-28/rodada-2/H1/regra-3.parquet": "c96159d4e7977b56a459aac8de172a3b815506cc1dd65254e385f22de3066185",
+  "dados/previsoes/2026-12-28/rodada-2/H1/regra-7.parquet": "1155f1cd37bdd985693f5324f03a50cffc4a84a7fbb7f593c9a2ce202e778783",
+  "dados/previsoes/2026-12-28/rodada-2/H2/regra-1.parquet": "6a28bf94205fc19ec372d116ea4aebd2b2698d757392f92852a926253516007b",
+  "dados/previsoes/2026-12-28/rodada-2/H2/regra-2.parquet": "5c2b637d0949204c765e7d0e9c43612e340f26829c348b588859c6b22aaeb63b",
+  "dados/previsoes/2026-12-28/rodada-2/H2/regra-3.parquet": "8ba494b2f93babaabf84edd3ae5906b79a6597e18b728540cde6262f78915275",
+  "dados/previsoes/2026-12-28/rodada-2/H2/regra-4.parquet": "2545fe5103830d0976232c9c54c2a98f9518394878bcb7c99069427ca35a2a66",
+  "dados/previsoes/2026-12-28/rodada-2/H2/regra-7.parquet": "1c9aaad353da9e19fb126d4459eab9e84575041f626073de310dcb6c64726f0a",
+  "dados/previsoes/2026-12-28/rodada-2/H3/regra-1.parquet": "ce7402d7e72500d22e5c451b892ac06263eb44351c6e7a1025343ec1f162e6b8",
+  "dados/previsoes/2026-12-28/rodada-2/H3/regra-2.parquet": "a6353287009c414c50ff64cdde42cb795f4cbd7d0a3103a62b32a3c81f0d62a9",
+  "dados/previsoes/2026-12-28/rodada-2/H3/regra-3.parquet": "7392cf92abafc42c97c17a882ea0d9e1e2bb91c9662133d7c0b59ce89a96ec02",
+  "dados/previsoes/2026-12-28/rodada-2/H3/regra-4.parquet": "d02927cc73822aee410009c5317ff4151dc74ab0bce54d84809eaeb16d322490",
+  "dados/previsoes/2026-12-28/rodada-2/H3/regra-5.parquet": "01221cbb11a0b863029f8ebdf90911a9885eed69dd52ee8ff05514cdcef9a7e7",
+  "dados/previsoes/2026-12-28/rodada-2/H3/regra-6.parquet": "49f01960323e8079c3fbada482a393ab2fc0a23170d1b070b45db1e1b8cda6d0",
+  "dados/previsoes/2026-12-28/rodada-2/H3/regra-7.parquet": "056860a2418bd223a9da5d5b83b3d27051d5899634af30562f35dd8e8af2176a",
+  "dados/previsoes/2026-12-28/rodada-2/H3/regra-8.parquet": "99a500cfefe72904ae392f39e2576658cbcb34e94553fc9b30e63c63078ab34e",
+  "dados/previsoes/2026-12-28/rodada-3/H1/regra-1.parquet": "b66c1222c11a1ef82fb08e5626a0be94786ca501768ccde32180d3cbd6e790a9",
+  "dados/previsoes/2026-12-28/rodada-3/H1/regra-2.parquet": "ec08ad4e26fe2a51e449d4ab91a6c626ab6f34901b10a1d3b435a9186f745549",
+  "dados/previsoes/2026-12-28/rodada-3/H1/regra-3.parquet": "a62177ae6999362b0c0158a493299bc2d21f5f00c85a7f74b9b084abdf0db67e",
+  "dados/previsoes/2026-12-28/rodada-3/H1/regra-7.parquet": "dcb80ba3eaca362f8818afa836e82947340ed21819ec07c2bd4655fd9862a311",
+  "dados/previsoes/2026-12-28/rodada-3/H2/regra-1.parquet": "28e751c6ef384edb348aaad74b217c9368c83a3999a757c7ea53e174fb78c26a",
+  "dados/previsoes/2026-12-28/rodada-3/H2/regra-2.parquet": "6038035c873fe2db305af1636a35593d2d1d683d86f05f2fa5b8615562b72005",
+  "dados/previsoes/2026-12-28/rodada-3/H2/regra-3.parquet": "6e59c40261d2d257b4fd74c4ce9b96de9d78ea5bb11a4b953e509ca063c85b35",
+  "dados/previsoes/2026-12-28/rodada-3/H2/regra-4.parquet": "c65470b806bc0ebe477c851215f5668638fc1e5cce44ad52c67ba43c89ea294e",
+  "dados/previsoes/2026-12-28/rodada-3/H2/regra-7.parquet": "4e4ebef5b01b5b29ea7a03d4576f1badb0fedfc418e2af65db456f2f2fe70185",
+  "dados/previsoes/2026-12-28/rodada-3/H3/regra-1.parquet": "a765abc6a0eca81904ba1c910a9b36cc0f1f2195dae12ada07418a0ee21bf40e",
+  "dados/previsoes/2026-12-28/rodada-3/H3/regra-2.parquet": "633a391cfeb3f4fd230487f8fcb1d1579e8fff3a881c906029caaaa7fc2dbfbc",
+  "dados/previsoes/2026-12-28/rodada-3/H3/regra-3.parquet": "59f2f697fe8813f4ffe8ce267dce24e199626707d384d42b36b6f50d2e8de6cf",
+  "dados/previsoes/2026-12-28/rodada-3/H3/regra-4.parquet": "2004d9763da990f69d08b08bc02380549e17dc44c9656ded12ed9378d4218592",
+  "dados/previsoes/2026-12-28/rodada-3/H3/regra-5.parquet": "94231266d7327cd29f94f954a0ea9076cf45bd2f1f3df71af883e1bc01e09461",
+  "dados/previsoes/2026-12-28/rodada-3/H3/regra-6.parquet": "0c4ed59106dd13b104f42e68ed74b3ddd49510d293f8f0223701f06538146c6c",
+  "dados/previsoes/2026-12-28/rodada-3/H3/regra-7.parquet": "fe94afb9148150a6abc21b2d3ecf280905d2e9eff112e74b9977bc70db026440",
+  "dados/previsoes/2026-12-28/rodada-3/H3/regra-8.parquet": "022186e78e815b48d7eaa9484e39258386d621448e2affd7ca73fd6ac176d901",
+  "dados/variaveis/2026-12-28/H1.parquet": "ae028f8ee2749769e20807a1d940b66b799b071c8692676a5c860b86822dfce1",
+  "dados/variaveis/2026-12-28/H2.parquet": "7a5d4f6fa17399c65050a64777b0ca880efcbdd6dbd3590a56183cab1598243a",
+  "dados/variaveis/2026-12-28/H3.parquet": "c558220ecb205caebb9f7cec6baae10bd14101e948b60c50b90558d98162be8f"
+ },
+ "captura": "2026-12-28",
+ "ciclo": 5,
+ "commit": "daaff2c1240f6fafe5b0b4c4eac1dca9028f96d8",
+ "como_ler": "a unidade é a votação, e o alvo é o número de votos Sim; `escore` é o do intervalo: menor é melhor; `erro_do_ponto` é igual para todos os métodos, menos `sem-modelo`, cujo ponto é a mediana do placar no treino. A referência a vencer é a de menor escore das duas. A `independente` é estreita de propósito: vencê-la sozinha não quer dizer nada. Ganho no placar não cria campeão",
+ "comparacoes_ate_aqui": 36,
+ "comparacoes_do_ciclo_1_nessa_conta": 6,
+ "conferencia_das_variaveis": {
+  "H1": {
+   "limite": "nenhum candidato é de árvores: só as variáveis das regras P foram conferidas, refazendo-as nas três rodadas; as outras só ficam identificadas pelo SHA-256 em arquivos_lidos",
+   "pelo_campeao": false,
+   "rodadas": {}
+  },
+  "H2": {
+   "limite": "nenhum candidato é de árvores: só as variáveis das regras P foram conferidas, refazendo-as nas três rodadas; as outras só ficam identificadas pelo SHA-256 em arquivos_lidos",
+   "pelo_campeao": false,
+   "rodadas": {}
+  },
+  "H3": {
+   "limite": null,
+   "pelo_campeao": true,
+   "rodadas": {
+    "rodada-1": {
+     "arquivo": "relatorios/ciclo-1.json",
+     "igual": true,
+     "metodo": "modelo-arvores",
+     "obtido": 0.183405,
+     "publicado": 0.183405
+    },
+    "rodada-2": {
+     "arquivo": "relatorios/experimento-1/prova-ensaio.json",
+     "igual": true,
+     "metodo": "modelo-arvores",
+     "obtido": 0.241696,
+     "publicado": 0.241696
+    },
+    "rodada-3": {
+     "arquivo": "relatorios/prova.json",
+     "igual": true,
+     "metodo": "modelo-arvores",
+     "obtido": 0.296724,
+     "publicado": 0.296724
+    }
+   }
+  }
+ },
+ "conferencia_do_campeao": {
+  "rodada-1": {
+   "H1": {
+    "arquivo": "relatorios/ciclo-1.json",
+    "igual": true,
+    "metodo": "modelo-regras",
+    "obtido": 0.671395,
+    "publicado": 0.671395
+   },
+   "H2": {
+    "arquivo": "relatorios/ciclo-1.json",
+    "igual": true,
+    "metodo": "modelo-regras",
+    "obtido": 0.662219,
+    "publicado": 0.662219
+   },
+   "H3": {
+    "arquivo": "relatorios/ciclo-1.json",
+    "igual": true,
+    "metodo": "modelo-arvores",
+    "obtido": 0.183405,
+    "publicado": 0.183405
+   }
+  },
+  "rodada-2": {
+   "H1": {
+    "arquivo": "relatorios/experimento-1/prova-ensaio.json",
+    "igual": true,
+    "metodo": "modelo-regras",
+    "obtido": 0.670375,
+    "publicado": 0.670375
+   },
+   "H2": {
+    "arquivo": "relatorios/experimento-1/prova-ensaio.json",
+    "igual": true,
+    "metodo": "modelo-regras",
+    "obtido": 0.635584,
+    "publicado": 0.635584
+   },
+   "H3": {
+    "arquivo": "relatorios/experimento-1/prova-ensaio.json",
+    "igual": true,
+    "metodo": "modelo-arvores",
+    "obtido": 0.241696,
+    "publicado": 0.241696
+   }
+  },
+  "rodada-3": {
+   "H1": {
+    "arquivo": "relatorios/prova.json",
+    "igual": true,
+    "metodo": "modelo-regras",
+    "obtido": 0.662799,
+    "publicado": 0.662799
+   },
+   "H2": {
+    "arquivo": "relatorios/prova.json",
+    "igual": true,
+    "metodo": "modelo-regras",
+    "obtido": 0.645335,
+    "publicado": 0.645335
+   },
+   "H3": {
+    "arquivo": "relatorios/prova.json",
+    "igual": true,
+    "metodo": "modelo-arvores",
+    "obtido": 0.296724,
+    "publicado": 0.296724
+   }
+  }
+ },
+ "execucao": "ciclo-5-20261231T234735Z",
+ "ganho_do_ciclo": {
+  "ganho": false,
+  "por_horizonte": {
+   "H1": {
+    "ganho": false,
+    "vencem_em_todas_as_rodadas": [],
+    "vereditos": {
+     "conforme": {
+      "rodada-1": "não vence",
+      "rodada-2": "não vence",
+      "rodada-3": "não vence"
+     },
+     "conforme-escalado": {
+      "rodada-1": "não vence",
+      "rodada-2": "não vence",
+      "rodada-3": "não vence"
+     },
+     "conforme-por-faixa": {
+      "rodada-1": "não vence",
+      "rodada-2": "não vence",
+      "rodada-3": "não vence"
+     }
+    }
+   },
+   "H2": {
+    "ganho": false,
+    "vencem_em_todas_as_rodadas": [],
+    "vereditos": {
+     "conforme": {
+      "rodada-1": "não vence",
+      "rodada-2": "não vence",
+      "rodada-3": "não vence"
+     },
+     "conforme-escalado": {
+      "rodada-1": "não vence",
+      "rodada-2": "não vence",
+      "rodada-3": "não vence"
+     },
+     "conforme-por-faixa": {
+      "rodada-1": "não vence",
+      "rodada-2": "não vence",
+      "rodada-3": "não vence"
+     }
+    }
+   },
+   "H3": {
+    "ganho": false,
+    "vencem_em_todas_as_rodadas": [],
+    "vereditos": {
+     "conforme": {
+      "rodada-1": "não vence",
+      "rodada-2": "vence",
+      "rodada-3": "não vence"
+     },
+     "conforme-escalado": {
+      "rodada-1": "não vence",
+      "rodada-2": "vence",
+      "rodada-3": "não vence"
+     },
+     "conforme-por-faixa": {
+      "rodada-1": "não vence",
+      "rodada-2": "vence",
+      "rodada-3": "não vence"
+     }
+    }
+   }
+  }
+ },
+ "ln2": 0.693147,
+ "registro": {
+  "arquivo": "ciclos/ciclo-5.toml",
+  "commit_do_registro": "daaff2c1240f6fafe5b0b4c4eac1dca9028f96d8",
+  "conteudo": {
+   "alvo": "placar",
+   "candidatos": [
+    {
+     "familia": "conforme",
+     "nome": "conforme",
+     "parametros": {}
+    },
+    {
+     "familia": "conforme-escalado",
+     "nome": "conforme-escalado",
+     "parametros": {}
+    },
+    {
+     "familia": "conforme-por-faixa",
+     "nome": "conforme-por-faixa",
+     "parametros": {
+      "minimo_por_faixa": 100
+     }
+    }
+   ],
+   "horizontes": [
+    "H1",
+    "H2",
+    "H3"
+   ],
+   "numero": 5,
+   "o_que_se_espera": "Que um método que tira o tamanho do intervalo dos erros do treino cubra perto de 95% das votações nas três rodadas, com escore menor que o das duas referências. O coordenador espera que isso falhe em pelo menos uma rodada, porque o erro do treino e o do teste não vêm do mesmo período, e que o intervalo saia largo: dezenas de votos para cada lado.",
+   "pergunta": "Dá para dar, antes da votação, um intervalo que contenha o número de votos Sim em cerca de 95% das votações?",
+   "ressalvas": "Escritas antes de medir. (1) A referência de votos independentes é estreita de propósito: na primeira prova cobriu 26,5% das votações em H3, 12,1% em H2 e 11,6% em H1, na conta feita só entre quem votou. Vencê-la no escore é esperado e não é achado. Por isso vale também a referência sem modelo, e o candidato tem de vencer a mais difícil das duas. (2) Vencer quer dizer que o tamanho do intervalo está calibrado, e não que o placar é previsível: os três candidatos usam o mesmo ponto, que este ciclo não tenta melhorar. Dois ou três vencerem é um achado só. (3) O método conforme é o candidato quase trivial: usa como margem o erro que se viu no treino. (4) A calibração não se parece com o teste. Rodada 1: calibra em 2020, na pandemia. Rodada 2: governo e legislatura novos só no teste; espera-se intervalo estreito. Rodada 3: a troca de governo está na calibração, com modelo que não a viu; espera-se intervalo largo. Estreito demais na 2 ou largo demais na 3 pode ser só isso. (5) Os modelos da calibração são mais fracos que os do teste, porque usam metade do treino; em H1 e H2 a regressão é ajustada com 151, 456 e 817 votações, contra 380, 1.114 e 1.192. Isso alarga o intervalo. (6) A previsão é condicionada a a votação ter tido quórum: as votações sem quórum estão fora da base. (7) O ponto soma probabilidades que erram juntas, e a regra de participação acerta mal quantos registram. A probabilidade de registrar vem da regra, e não das árvores do ciclo 4, que erram mais na soma por votação. (8) O intervalo não é cortado em zero nem no número de deputados: a largura pode incluir valores impossíveis. (9) As rodadas já foram muito usadas: o campeão do voto foi escolhido com elas, e a regra P5 entrou depois de P1 a P4 medidas nelas. Em H3, a hora em que a orientação ficou pública é suposta. (10) Votos Sim de quem está fora das linhas em exercício entram no placar real e não no ponto; no teste são de 7 a 160 votos por rodada, em mais de 130 mil. (11) Um intervalo de dezenas de votos para cada lado pode cobrir 95% e não servir para dizer se uma matéria passa. A largura é lida ao lado da cobertura. (12) Depois de ver o resultado não se muda a divisão do treino, a faixa de cobertura, as faixas da parcela de Sim nem o mínimo por faixa. (13) O critério é duro, e isso foi medido em simulação antes de rodar: um método que cobre 95% de verdade passa nas três rodadas em cerca de 78% das vezes; o método conforme, com calibração e teste da mesma população, em 47%; com o erro da calibração 10% maior ou menor que o do teste, em 5%. Sem ganho é o resultado mais provável, e não prova que o intervalo é ruim: leem-se a cobertura e a largura de cada rodada. (14) Conter os 95% no intervalo da cobertura não prova que a cobertura é 95%. (15) O veredito usa só a referência de menor escore. Se houver ganho, lê-se também a comparação com a outra."
+  },
+  "sha256": "445af09100ed14610cd5986eb4b52a6f0a53393d6b044bad7645dc1ac174436f"
+ },
+ "rodadas": {
+  "rodada-1": {
+   "H1": {
+    "calibracao": {
+     "ajustado_so_em": [
+      "2019-01-01",
+      "2020-02-17"
+     ],
+     "ajuste": {
+      "ajustado_em": [
+       "2019-08-21",
+       "2020-02-17"
+      ],
+      "coeficientes": {
+       "geral": {
+        "constante": 0.07735,
+        "regra-1": -0.001729,
+        "regra-2": 1.790476,
+        "regra-3": 0.857815,
+        "regra-7": -0.286861
+       },
+       "por_valor": {}
+      },
+      "entradas": [
+       "regra-1",
+       "regra-2",
+       "regra-3",
+       "regra-7"
+      ],
+      "familia": "regras",
+      "grupos": null,
+      "linhas_do_periodo": 77422,
+      "parametros": {
+       "c": 1.0
+      },
+      "regras_contadas_em": [
+       "2019-01-01",
+       "2019-08-20"
+      ],
+      "treino": "tudo",
+      "votacoes": 151,
+      "votos": 50872
+     },
+     "dias": 63,
+     "erro_do_ponto": 119.892635,
+     "votacoes": 380,
+     "votacoes_de": [
+      "2020-02-18",
+      "2020-12-31"
+     ]
+    },
+    "candidatos": {
+     "conforme": {
+      "cobertura_na_calibracao": 0.952632,
+      "comparacao": {
+       "dias": 178,
+       "diferenca_de_escore": {
+        "intervalo": [
+         39.721401,
+         59.827196
+        ],
+        "valor": 51.141603
+       },
+       "escore": {
+        "metodo": 500.038713,
+        "referencia": 448.89711
+       },
+       "referencia": "sem-modelo",
+       "vale_para_o_veredito": true,
+       "vence_no_escore": false,
+       "votacoes": 1263
+      },
+      "comparacoes_informativas": [
+       {
+        "dias": 178,
+        "diferenca_de_escore": {
+         "intervalo": [
+          -3147.707632,
+          -2789.472206
+         ],
+         "valor": -2968.751506
+        },
+        "escore": {
+         "metodo": 500.038713,
+         "referencia": 3468.790219
+        },
+        "referencia": "independente",
+        "vale_para_o_veredito": false,
+        "vence_no_escore": true,
+        "votacoes": 1263
+       }
+      ],
+      "condicoes": {
+       "cobertura_na_faixa_aceita": true,
+       "escore_menor_que_o_da_referencia": false,
+       "intervalo_da_cobertura_contem_95": false
+      },
+      "familia": "conforme",
+      "medidas": {
+       "cobertura": {
+        "intervalo": [
+         0.973877,
+         0.990888
+        ],
+        "valor": 0.983373
+       },
+       "erro_do_ponto": {
+        "intervalo": [
+         101.838897,
+         111.102036
+        ],
+        "valor": 106.432386
+       },
+       "escore": {
+        "intervalo": [
+         495.391307,
+         505.395954
+        ],
+        "valor": 500.038713
+       },
+       "largura": {
+        "intervalo": [
+         491.284226,
+         491.284226
+        ],
+        "valor": 491.284226
+       }
+      },
+      "metodo": "ciclo-5-conforme",
+      "motivos": [
+       "escore",
+       "cobertura incompatível com 95%"
+      ],
+      "parametros": {},
+      "por_faixa": {
+       "faixas": {
+        "2/3 ou mais": {
+         "cobertura": 0.956835,
+         "largura": 491.284226,
+         "votacoes": 278
+        },
+        "de 1/3 a 2/3": {
+         "cobertura": 0.990863,
+         "largura": 491.284226,
+         "votacoes": 985
+        },
+        "menos de 1/3": {
+         "cobertura": null,
+         "largura": null,
+         "votacoes": 0
+        }
+       },
+       "vale_para_o_ganho": false
+      },
+      "quantil": {
+       "geral": 245.642113,
+       "por_faixa": null
+      },
+      "veredito": "não vence"
+     },
+     "conforme-escalado": {
+      "cobertura_na_calibracao": 0.952632,
+      "comparacao": {
+       "dias": 178,
+       "diferenca_de_escore": {
+        "intervalo": [
+         49.952651,
+         70.8258
+        ],
+        "valor": 61.669555
+       },
+       "escore": {
+        "metodo": 510.566665,
+        "referencia": 448.89711
+       },
+       "referencia": "sem-modelo",
+       "vale_para_o_veredito": true,
+       "vence_no_escore": false,
+       "votacoes": 1263
+      },
+      "comparacoes_informativas": [
+       {
+        "dias": 178,
+        "diferenca_de_escore": {
+         "intervalo": [
+          -3137.503832,
+          -2777.696853
+         ],
+         "valor": -2958.223554
+        },
+        "escore": {
+         "metodo": 510.566665,
+         "referencia": 3468.790219
+        },
+        "referencia": "independente",
+        "vale_para_o_veredito": false,
+        "vence_no_escore": true,
+        "votacoes": 1263
+       }
+      ],
+      "condicoes": {
+       "cobertura_na_faixa_aceita": true,
+       "escore_menor_que_o_da_referencia": false,
+       "intervalo_da_cobertura_contem_95": false
+      },
+      "familia": "conforme-escalado",
+      "medidas": {
+       "cobertura": {
+        "intervalo": [
+         0.982089,
+         0.995612
+        ],
+        "valor": 0.989707
+       },
+       "erro_do_ponto": {
+        "intervalo": [
+         101.838897,
+         111.102036
+        ],
+        "valor": 106.432386
+       },
+       "escore": {
+        "intervalo": [
+         508.035586,
+         513.498409
+        ],
+        "valor": 510.566665
+       },
+       "largura": {
+        "intervalo": [
+         506.407058,
+         507.906766
+        ],
+        "valor": 507.141618
+       }
+      },
+      "metodo": "ciclo-5-conforme-escalado",
+      "motivos": [
+       "escore",
+       "cobertura incompatível com 95%"
+      ],
+      "parametros": {},
+      "por_faixa": {
+       "faixas": {
+        "2/3 ou mais": {
+         "cobertura": 0.971223,
+         "largura": 509.976623,
+         "votacoes": 278
+        },
+        "de 1/3 a 2/3": {
+         "cobertura": 0.994924,
+         "largura": 506.341484,
+         "votacoes": 985
+        },
+        "menos de 1/3": {
+         "cobertura": null,
+         "largura": null,
+         "votacoes": 0
+        }
+       },
+       "vale_para_o_ganho": false
+      },
+      "quantil": {
+       "geral": 23.264192,
+       "por_faixa": null
+      },
+      "veredito": "não vence"
+     },
+     "conforme-por-faixa": {
+      "cobertura_na_calibracao": 0.952632,
+      "comparacao": {
+       "dias": 178,
+       "diferenca_de_escore": {
+        "intervalo": [
+         39.721401,
+         59.827196
+        ],
+        "valor": 51.141603
+       },
+       "escore": {
+        "metodo": 500.038713,
+        "referencia": 448.89711
+       },
+       "referencia": "sem-modelo",
+       "vale_para_o_veredito": true,
+       "vence_no_escore": false,
+       "votacoes": 1263
+      },
+      "comparacoes_informativas": [
+       {
+        "dias": 178,
+        "diferenca_de_escore": {
+         "intervalo": [
+          -3147.707632,
+          -2789.472206
+         ],
+         "valor": -2968.751506
+        },
+        "escore": {
+         "metodo": 500.038713,
+         "referencia": 3468.790219
+        },
+        "referencia": "independente",
+        "vale_para_o_veredito": false,
+        "vence_no_escore": true,
+        "votacoes": 1263
+       }
+      ],
+      "condicoes": {
+       "cobertura_na_faixa_aceita": true,
+       "escore_menor_que_o_da_referencia": false,
+       "intervalo_da_cobertura_contem_95": false
+      },
+      "familia": "conforme-por-faixa",
+      "medidas": {
+       "cobertura": {
+        "intervalo": [
+         0.973877,
+         0.990888
+        ],
+        "valor": 0.983373
+       },
+       "erro_do_ponto": {
+        "intervalo": [
+         101.838897,
+         111.102036
+        ],
+        "valor": 106.432386
+       },
+       "escore": {
+        "intervalo": [
+         495.391307,
+         505.395954
+        ],
+        "valor": 500.038713
+       },
+       "largura": {
+        "intervalo": [
+         491.284226,
+         491.284226
+        ],
+        "valor": 491.284226
+       }
+      },
+      "metodo": "ciclo-5-conforme-por-faixa",
+      "motivos": [
+       "escore",
+       "cobertura incompatível com 95%"
+      ],
+      "parametros": {
+       "minimo_por_faixa": 100
+      },
+      "por_faixa": {
+       "faixas": {
+        "2/3 ou mais": {
+         "cobertura": 0.956835,
+         "largura": 491.284226,
+         "votacoes": 278
+        },
+        "de 1/3 a 2/3": {
+         "cobertura": 0.990863,
+         "largura": 491.284226,
+         "votacoes": 985
+        },
+        "menos de 1/3": {
+         "cobertura": null,
+         "largura": null,
+         "votacoes": 0
+        }
+       },
+       "vale_para_o_ganho": false
+      },
+      "quantil": {
+       "geral": 245.642113,
+       "por_faixa": {
+        "2/3 ou mais": {
+         "proprio": false,
+         "quantil": 245.642113,
+         "votacoes_de_calibracao": 0
+        },
+        "de 1/3 a 2/3": {
+         "proprio": true,
+         "quantil": 245.642113,
+         "votacoes_de_calibracao": 380
+        },
+        "menos de 1/3": {
+         "proprio": false,
+         "quantil": 245.642113,
+         "votacoes_de_calibracao": 0
+        }
+       }
+      },
+      "veredito": "não vence"
+     }
+    },
+    "onde_e_medido": {
+     "dias": 178,
+     "minimo_de_dias": 30,
+     "recorte": null,
+     "tem_veredito": true,
+     "votacoes": 1263
+    },
+    "ponto": {
+     "ajuste": {
+      "ajustado_em": [
+       "2020-02-18",
+       "2020-12-31"
+      ],
+      "coeficientes": {
+       "geral": {
+        "constante": 0.208259,
+        "regra-1": -0.006414,
+        "regra-2": -0.021938,
+        "regra-3": 1.988102,
+        "regra-7": 0.251997
+       },
+       "por_valor": {}
+      },
+      "entradas": [
+       "regra-1",
+       "regra-2",
+       "regra-3",
+       "regra-7"
+      ],
+      "familia": "regras",
+      "grupos": null,
+      "linhas_do_periodo": 194832,
+      "parametros": {
+       "c": 1.0
+      },
+      "regras_contadas_em": [
+       "2019-01-01",
+       "2020-02-17"
+      ],
+      "treino": "tudo",
+      "votacoes": 380,
+      "votos": 154052
+     },
+     "campeao_do_voto": "modelo-regras",
+     "regra_de_participacao": "regra-p2"
+    },
+    "referencia_a_vencer": "sem-modelo",
+    "referencias": {
+     "independente": {
+      "cobertura_na_calibracao": 0.065789,
+      "familia": "independente",
+      "medidas": {
+       "cobertura": {
+        "intervalo": [
+         0.042952,
+         0.068351
+        ],
+        "valor": 0.055424
+       },
+       "erro_do_ponto": {
+        "intervalo": [
+         101.838897,
+         111.102036
+        ],
+        "valor": 106.432386
+       },
+       "escore": {
+        "intervalo": [
+         3288.097327,
+         3650.251345
+        ],
+        "valor": 3468.790219
+       },
+       "largura": {
+        "intervalo": [
+         42.664617,
+         42.790966
+        ],
+        "valor": 42.726503
+       }
+      },
+      "metodo": "independente",
+      "por_faixa": {
+       "faixas": {
+        "2/3 ou mais": {
+         "cobertura": 0.093525,
+         "largura": 42.965351,
+         "votacoes": 278
+        },
+        "de 1/3 a 2/3": {
+         "cobertura": 0.04467,
+         "largura": 42.659092,
+         "votacoes": 985
+        },
+        "menos de 1/3": {
+         "cobertura": null,
+         "largura": null,
+         "votacoes": 0
+        }
+       },
+       "vale_para_o_ganho": false
+      },
+      "quantil": {
+       "geral": 1.96,
+       "por_faixa": null
+      }
+     },
+     "sem-modelo": {
+      "familia": "sem-modelo",
+      "medidas": {
+       "cobertura": {
+        "intervalo": [
+         0.953414,
+         0.979268
+        ],
+        "valor": 0.967538
+       },
+       "erro_do_ponto": {
+        "intervalo": [
+         112.525888,
+         125.625632
+        ],
+        "valor": 118.970309
+       },
+       "escore": {
+        "intervalo": [
+         438.544865,
+         461.98992
+        ],
+        "valor": 448.89711
+       },
+       "largura": {
+        "intervalo": [
+         427.35,
+         427.35
+        ],
+        "valor": 427.35
+       }
+      },
+      "metodo": "sem-modelo",
+      "no_treino_inteiro": {
+       "baixo": 2.0,
+       "cima": 429.35,
+       "mediana": 175.5,
+       "ponto": "o ponto é a mediana do placar no treino; só serve ao erro do ponto e não entra em veredito",
+       "votacoes": 714
+      },
+      "por_faixa": {
+       "faixas": {
+        "2/3 ou mais": {
+         "cobertura": 0.935252,
+         "largura": 427.35,
+         "votacoes": 278
+        },
+        "de 1/3 a 2/3": {
+         "cobertura": 0.97665,
+         "largura": 427.35,
+         "votacoes": 985
+        },
+        "menos de 1/3": {
+         "cobertura": null,
+         "largura": null,
+         "votacoes": 0
+        }
+       },
+       "vale_para_o_ganho": false
+      }
+     }
+    },
+    "teste": [
+     "2021-01-01",
+     "2022-12-31"
+    ],
+    "treino": [
+     "2019-01-01",
+     "2020-12-31"
+    ],
+    "votacoes_de_teste": 1263,
+    "votos_sim": {
+     "calibracao": {
+      "fora_das_linhas": 15,
+      "votos_sim": 76279
+     },
+     "teste": {
+      "fora_das_linhas": 160,
+      "votos_sim": 282150
+     }
+    }
+   },
+   "H2": {
+    "calibracao": {
+     "ajustado_so_em": [
+      "2019-01-01",
+      "2020-02-17"
+     ],
+     "ajuste": {
+      "ajustado_em": [
+       "2019-08-21",
+       "2020-02-17"
+      ],
+      "coeficientes": {
+       "geral": {
+        "constante": -0.11754,
+        "regra-1": 0.002662,
+        "regra-2": -0.42845,
+        "regra-3": 0.207919,
+        "regra-4": 1.739707,
+        "regra-7": 0.336376
+       },
+       "por_valor": {}
+      },
+      "entradas": [
+       "regra-1",
+       "regra-2",
+       "regra-3",
+       "regra-4",
+       "regra-7"
+      ],
+      "familia": "regras",
+      "grupos": null,
+      "linhas_do_periodo": 77434,
+      "parametros": {
+       "c": 1.0
+      },
+      "regras_contadas_em": [
+       "2019-01-01",
+       "2019-08-20"
+      ],
+      "treino": "tudo",
+      "votacoes": 151,
+      "votos": 50894
+     },
+     "dias": 63,
+     "erro_do_ponto": 106.755922,
+     "votacoes": 380,
+     "votacoes_de": [
+      "2020-02-18",
+      "2020-12-31"
+     ]
+    },
+    "candidatos": {
+     "conforme": {
+      "cobertura_na_calibracao": 0.952632,
+      "comparacao": {
+       "dias": 178,
+       "diferenca_de_escore": {
+        "intervalo": [
+         69.009889,
+         117.997053
+        ],
+        "valor": 91.740093
+       },
+       "escore": {
+        "metodo": 540.637203,
+        "referencia": 448.89711
+       },
+       "referencia": "sem-modelo",
+       "vale_para_o_veredito": true,
+       "vence_no_escore": false,
+       "votacoes": 1263
+      },
+      "comparacoes_informativas": [
+       {
+        "dias": 178,
+        "diferenca_de_escore": {
+         "intervalo": [
+          -2920.005684,
+          -2474.703939
+         ],
+         "valor": -2693.529745
+        },
+        "escore": {
+         "metodo": 540.637203,
+         "referencia": 3234.166947
+        },
+        "referencia": "independente",
+        "vale_para_o_veredito": false,
+        "vence_no_escore": true,
+        "votacoes": 1263
+       }
+      ],
+      "condicoes": {
+       "cobertura_na_faixa_aceita": true,
+       "escore_menor_que_o_da_referencia": false,
+       "intervalo_da_cobertura_contem_95": true
+      },
+      "familia": "conforme",
+      "medidas": {
+       "cobertura": {
+        "intervalo": [
+         0.93073,
+         0.958335
+        ],
+        "valor": 0.945368
+       },
+       "erro_do_ponto": {
+        "intervalo": [
+         92.555656,
+         104.967434
+        ],
+        "valor": 98.555297
+       },
+       "escore": {
+        "intervalo": [
+         514.012943,
+         570.820227
+        ],
+        "valor": 540.637203
+       },
+       "largura": {
+        "intervalo": [
+         459.11968,
+         459.11968
+        ],
+        "valor": 459.11968
+       }
+      },
+      "metodo": "ciclo-5-conforme",
+      "motivos": [
+       "escore"
+      ],
+      "parametros": {},
+      "por_faixa": {
+       "faixas": {
+        "2/3 ou mais": {
+         "cobertura": 0.860294,
+         "largura": 459.11968,
+         "votacoes": 136
+        },
+        "de 1/3 a 2/3": {
+         "cobertura": 0.966,
+         "largura": 459.11968,
+         "votacoes": 1000
+        },
+        "menos de 1/3": {
+         "cobertura": 0.874016,
+         "largura": 459.11968,
+         "votacoes": 127
+        }
+       },
+       "vale_para_o_ganho": false
+      },
+      "quantil": {
+       "geral": 229.55984,
+       "por_faixa": null
+      },
+      "veredito": "não vence"
+     },
+     "conforme-escalado": {
+      "cobertura_na_calibracao": 0.952632,
+      "comparacao": {
+       "dias": 178,
+       "diferenca_de_escore": {
+        "intervalo": [
+         94.485004,
+         161.372659
+        ],
+        "valor": 125.969976
+       },
+       "escore": {
+        "metodo": 574.867086,
+        "referencia": 448.89711
+       },
+       "referencia": "sem-modelo",
+       "vale_para_o_veredito": true,
+       "vence_no_escore": false,
+       "votacoes": 1263
+      },
+      "comparacoes_informativas": [
+       {
+        "dias": 178,
+        "diferenca_de_escore": {
+         "intervalo": [
+          -2878.764468,
+          -2447.538078
+         ],
+         "valor": -2659.299862
+        },
+        "escore": {
+         "metodo": 574.867086,
+         "referencia": 3234.166947
+        },
+        "referencia": "independente",
+        "vale_para_o_veredito": false,
+        "vence_no_escore": true,
+        "votacoes": 1263
+       }
+      ],
+      "condicoes": {
+       "cobertura_na_faixa_aceita": true,
+       "escore_menor_que_o_da_referencia": false,
+       "intervalo_da_cobertura_contem_95": false
+      },
+      "familia": "conforme-escalado",
+      "medidas": {
+       "cobertura": {
+        "intervalo": [
+         0.91954,
+         0.949595
+        ],
+        "valor": 0.935075
+       },
+       "erro_do_ponto": {
+        "intervalo": [
+         92.555656,
+         104.967434
+        ],
+        "valor": 98.555297
+       },
+       "escore": {
+        "intervalo": [
+         539.266067,
+         615.030909
+        ],
+        "valor": 574.867086
+       },
+       "largura": {
+        "intervalo": [
+         441.444227,
+         448.774471
+        ],
+        "valor": 445.058364
+       }
+      },
+      "metodo": "ciclo-5-conforme-escalado",
+      "motivos": [
+       "escore",
+       "cobertura incompatível com 95%"
+      ],
+      "parametros": {},
+      "por_faixa": {
+       "faixas": {
+        "2/3 ou mais": {
+         "cobertura": 0.830882,
+         "largura": 420.155966,
+         "votacoes": 136
+        },
+        "de 1/3 a 2/3": {
+         "cobertura": 0.963,
+         "largura": 455.575524,
+         "votacoes": 1000
+        },
+        "menos de 1/3": {
+         "cobertura": 0.826772,
+         "largura": 388.913214,
+         "votacoes": 127
+        }
+       },
+       "vale_para_o_ganho": false
+      },
+      "quantil": {
+       "geral": 21.877463,
+       "por_faixa": null
+      },
+      "veredito": "não vence"
+     },
+     "conforme-por-faixa": {
+      "cobertura_na_calibracao": 0.947368,
+      "comparacao": {
+       "dias": 178,
+       "diferenca_de_escore": {
+        "intervalo": [
+         66.910581,
+         117.188463
+        ],
+        "valor": 90.243615
+       },
+       "escore": {
+        "metodo": 539.140725,
+        "referencia": 448.89711
+       },
+       "referencia": "sem-modelo",
+       "vale_para_o_veredito": true,
+       "vence_no_escore": false,
+       "votacoes": 1263
+      },
+      "comparacoes_informativas": [
+       {
+        "dias": 178,
+        "diferenca_de_escore": {
+         "intervalo": [
+          -2921.045912,
+          -2476.797361
+         ],
+         "valor": -2695.026223
+        },
+        "escore": {
+         "metodo": 539.140725,
+         "referencia": 3234.166947
+        },
+        "referencia": "independente",
+        "vale_para_o_veredito": false,
+        "vence_no_escore": true,
+        "votacoes": 1263
+       }
+      ],
+      "condicoes": {
+       "cobertura_na_faixa_aceita": true,
+       "escore_menor_que_o_da_referencia": false,
+       "intervalo_da_cobertura_contem_95": true
+      },
+      "familia": "conforme-por-faixa",
+      "medidas": {
+       "cobertura": {
+        "intervalo": [
+         0.925584,
+         0.953965
+        ],
+        "valor": 0.940618
+       },
+       "erro_do_ponto": {
+        "intervalo": [
+         92.555656,
+         104.967434
+        ],
+        "valor": 98.555297
+       },
+       "escore": {
+        "intervalo": [
+         512.032656,
+         569.980785
+        ],
+        "valor": 539.140725
+       },
+       "largura": {
+        "intervalo": [
+         453.256684,
+         453.790905
+        ],
+        "valor": 453.511254
+       }
+      },
+      "metodo": "ciclo-5-conforme-por-faixa",
+      "motivos": [
+       "escore"
+      ],
+      "parametros": {
+       "minimo_por_faixa": 100
+      },
+      "por_faixa": {
+       "faixas": {
+        "2/3 ou mais": {
+         "cobertura": 0.860294,
+         "largura": 459.11968,
+         "votacoes": 136
+        },
+        "de 1/3 a 2/3": {
+         "cobertura": 0.96,
+         "largura": 452.036238,
+         "votacoes": 1000
+        },
+        "menos de 1/3": {
+         "cobertura": 0.874016,
+         "largura": 459.11968,
+         "votacoes": 127
+        }
+       },
+       "vale_para_o_ganho": false
+      },
+      "quantil": {
+       "geral": 229.55984,
+       "por_faixa": {
+        "2/3 ou mais": {
+         "proprio": false,
+         "quantil": 229.55984,
+         "votacoes_de_calibracao": 11
+        },
+        "de 1/3 a 2/3": {
+         "proprio": true,
+         "quantil": 226.018119,
+         "votacoes_de_calibracao": 334
+        },
+        "menos de 1/3": {
+         "proprio": false,
+         "quantil": 229.55984,
+         "votacoes_de_calibracao": 35
+        }
+       }
+      },
+      "veredito": "não vence"
+     }
+    },
+    "onde_e_medido": {
+     "dias": 178,
+     "minimo_de_dias": 30,
+     "recorte": null,
+     "tem_veredito": true,
+     "votacoes": 1263
+    },
+    "ponto": {
+     "ajuste": {
+      "ajustado_em": [
+       "2020-02-18",
+       "2020-12-31"
+      ],
+      "coeficientes": {
+       "geral": {
+        "constante": -0.111461,
+        "regra-1": 0.003429,
+        "regra-2": 0.001001,
+        "regra-3": -0.82043,
+        "regra-4": 0.745272,
+        "regra-7": 0.79762
+       },
+       "por_valor": {}
+      },
+      "entradas": [
+       "regra-1",
+       "regra-2",
+       "regra-3",
+       "regra-4",
+       "regra-7"
+      ],
+      "familia": "regras",
+      "grupos": null,
+      "linhas_do_periodo": 194830,
+      "parametros": {
+       "c": 1.0
+      },
+      "regras_contadas_em": [
+       "2019-01-01",
+       "2020-02-17"
+      ],
+      "treino": "tudo",
+      "votacoes": 380,
+      "votos": 154073
+     },
+     "campeao_do_voto": "modelo-regras",
+     "regra_de_participacao": "regra-p3"
+    },
+    "referencia_a_vencer": "sem-modelo",
+    "referencias": {
+     "independente": {
+      "cobertura_na_calibracao": 0.060526,
+      "familia": "independente",
+      "medidas": {
+       "cobertura": {
+        "intervalo": [
+         0.109786,
+         0.158136
+        ],
+        "valor": 0.133017
+       },
+       "erro_do_ponto": {
+        "intervalo": [
+         92.555656,
+         104.967434
+        ],
+        "valor": 98.555297
+       },
+       "escore": {
+        "intervalo": [
+         3001.640776,
+         3480.354557
+        ],
+        "valor": 3234.166947
+       },
+       "largura": {
+        "intervalo": [
+         39.54895,
+         40.205666
+        ],
+        "valor": 39.87274
+       }
+      },
+      "metodo": "independente",
+      "por_faixa": {
+       "faixas": {
+        "2/3 ou mais": {
+         "cobertura": 0.227941,
+         "largura": 37.641736,
+         "votacoes": 136
+        },
+        "de 1/3 a 2/3": {
+         "cobertura": 0.102,
+         "largura": 40.814971,
+         "votacoes": 1000
+        },
+        "menos de 1/3": {
+         "cobertura": 0.275591,
+         "largura": 34.842701,
+         "votacoes": 127
+        }
+       },
+       "vale_para_o_ganho": false
+      },
+      "quantil": {
+       "geral": 1.96,
+       "por_faixa": null
+      }
+     },
+     "sem-modelo": {
+      "familia": "sem-modelo",
+      "medidas": {
+       "cobertura": {
+        "intervalo": [
+         0.953414,
+         0.979268
+        ],
+        "valor": 0.967538
+       },
+       "erro_do_ponto": {
+        "intervalo": [
+         112.525888,
+         125.625632
+        ],
+        "valor": 118.970309
+       },
+       "escore": {
+        "intervalo": [
+         438.544865,
+         461.98992
+        ],
+        "valor": 448.89711
+       },
+       "largura": {
+        "intervalo": [
+         427.35,
+         427.35
+        ],
+        "valor": 427.35
+       }
+      },
+      "metodo": "sem-modelo",
+      "no_treino_inteiro": {
+       "baixo": 2.0,
+       "cima": 429.35,
+       "mediana": 175.5,
+       "ponto": "o ponto é a mediana do placar no treino; só serve ao erro do ponto e não entra em veredito",
+       "votacoes": 714
+      },
+      "por_faixa": {
+       "faixas": {
+        "2/3 ou mais": {
+         "cobertura": 0.941176,
+         "largura": 427.35,
+         "votacoes": 136
+        },
+        "de 1/3 a 2/3": {
+         "cobertura": 0.968,
+         "largura": 427.35,
+         "votacoes": 1000
+        },
+        "menos de 1/3": {
+         "cobertura": 0.992126,
+         "largura": 427.35,
+         "votacoes": 127
+        }
+       },
+       "vale_para_o_ganho": false
+      }
+     }
+    },
+    "teste": [
+     "2021-01-01",
+     "2022-12-31"
+    ],
+    "treino": [
+     "2019-01-01",
+     "2020-12-31"
+    ],
+    "votacoes_de_teste": 1263,
+    "votos_sim": {
+     "calibracao": {
+      "fora_das_linhas": 2,
+      "votos_sim": 76279
+     },
+     "teste": {
+      "fora_das_linhas": 7,
+      "votos_sim": 282150
+     }
+    }
+   },
+   "H3": {
+    "calibracao": {
+     "ajustado_so_em": [
+      "2019-01-01",
+      "2020-02-17"
+     ],
+     "ajuste": {
+      "ajustado_em": [
+       "2019-01-01",
+       "2020-02-17"
+      ],
+      "entradas": [
+       "tipo_proposicao",
+       "origem",
+       "ano_do_mandato",
+       "dep_votos",
+       "dep_taxa_sim",
+       "dep_taxa_sim_no_tipo",
+       "dep_alinhamento_ao_governo",
+       "dep_fidelidade",
+       "dep_participacao",
+       "partido",
+       "part_deputados",
+       "part_taxa_sim_no_tipo",
+       "part_alinhamento_ao_governo",
+       "part_coesao",
+       "autor_do_mesmo_partido",
+       "autor_alinhamento_ao_governo",
+       "dep_voto_anterior_na_proposicao",
+       "objeto",
+       "ordem_no_dia",
+       "dia_votacoes_encerradas",
+       "dia_taxa_sim",
+       "dep_dia_votos",
+       "dep_dia_taxa_sim",
+       "dep_dia_alinhamento_ao_governo",
+       "dep_ultimo_voto_no_dia",
+       "dep_taxa_sim_no_objeto",
+       "part_taxa_sim_no_objeto",
+       "orientacao_do_partido",
+       "origem_da_orientacao",
+       "orientacao_do_governo",
+       "orientacao_da_oposicao",
+       "peso_sim",
+       "peso_nao",
+       "afinidade",
+       "dep_divergencia"
+      ],
+      "familia": "arvores",
+      "grupos": null,
+      "linhas_do_periodo": 171298,
+      "parametros": {
+       "arvores": 200,
+       "folhas": 31,
+       "minimo_por_folha": 50,
+       "taxa_de_aprendizado": 0.1
+      },
+      "treino": "tudo",
+      "votacoes": 334,
+      "votos": 117732
+     },
+     "dias": 63,
+     "erro_do_ponto": 25.988748,
+     "votacoes": 380,
+     "votacoes_de": [
+      "2020-02-18",
+      "2020-12-31"
+     ]
+    },
+    "candidatos": {
+     "conforme": {
+      "cobertura_na_calibracao": 0.952632,
+      "comparacao": {
+       "dias": 178,
+       "diferenca_de_escore": {
+        "intervalo": [
+         -283.026401,
+         -241.104627
+        ],
+        "valor": -263.03701
+       },
+       "escore": {
+        "metodo": 185.8601,
+        "referencia": 448.89711
+       },
+       "referencia": "sem-modelo",
+       "vale_para_o_veredito": true,
+       "vence_no_escore": true,
+       "votacoes": 1263
+      },
+      "comparacoes_informativas": [
+       {
+        "dias": 178,
+        "diferenca_de_escore": {
+         "intervalo": [
+          -399.773939,
+          -296.549
+         ],
+         "valor": -347.004418
+        },
+        "escore": {
+         "metodo": 185.8601,
+         "referencia": 532.864518
+        },
+        "referencia": "independente",
+        "vale_para_o_veredito": false,
+        "vence_no_escore": true,
+        "votacoes": 1263
+       }
+      ],
+      "condicoes": {
+       "cobertura_na_faixa_aceita": true,
+       "escore_menor_que_o_da_referencia": true,
+       "intervalo_da_cobertura_contem_95": false
+      },
+      "familia": "conforme",
+      "medidas": {
+       "cobertura": {
+        "intervalo": [
+         0.966203,
+         0.987169
+        ],
+        "valor": 0.977831
+       },
+       "erro_do_ponto": {
+        "intervalo": [
+         21.993561,
+         25.342158
+        ],
+        "valor": 23.674953
+       },
+       "escore": {
+        "intervalo": [
+         172.409716,
+         205.609347
+        ],
+        "valor": 185.8601
+       },
+       "largura": {
+        "intervalo": [
+         163.256375,
+         163.256375
+        ],
+        "valor": 163.256375
+       }
+      },
+      "metodo": "ciclo-5-conforme",
+      "motivos": [
+       "cobertura incompatível com 95%"
+      ],
+      "parametros": {},
+      "por_faixa": {
+       "faixas": {
+        "2/3 ou mais": {
+         "cobertura": 0.969156,
+         "largura": 163.256375,
+         "votacoes": 616
+        },
+        "de 1/3 a 2/3": {
+         "cobertura": 0.975207,
+         "largura": 163.256375,
+         "votacoes": 121
+        },
+        "menos de 1/3": {
+         "cobertura": 0.988593,
+         "largura": 163.256375,
+         "votacoes": 526
+        }
+       },
+       "vale_para_o_ganho": false
+      },
+      "quantil": {
+       "geral": 81.628188,
+       "por_faixa": null
+      },
+      "veredito": "não vence"
+     },
+     "conforme-escalado": {
+      "cobertura_na_calibracao": 0.952632,
+      "comparacao": {
+       "dias": 178,
+       "diferenca_de_escore": {
+        "intervalo": [
+         -302.981762,
+         -259.451658
+        ],
+        "valor": -282.681062
+       },
+       "escore": {
+        "metodo": 166.216048,
+        "referencia": 448.89711
+       },
+       "referencia": "sem-modelo",
+       "vale_para_o_veredito": true,
+       "vence_no_escore": true,
+       "votacoes": 1263
+      },
+      "comparacoes_informativas": [
+       {
+        "dias": 178,
+        "diferenca_de_escore": {
+         "intervalo": [
+          -416.988602,
+          -317.265064
+         ],
+         "valor": -366.64847
+        },
+        "escore": {
+         "metodo": 166.216048,
+         "referencia": 532.864518
+        },
+        "referencia": "independente",
+        "vale_para_o_veredito": false,
+        "vence_no_escore": true,
+        "votacoes": 1263
+       }
+      ],
+      "condicoes": {
+       "cobertura_na_faixa_aceita": true,
+       "escore_menor_que_o_da_referencia": true,
+       "intervalo_da_cobertura_contem_95": false
+      },
+      "familia": "conforme-escalado",
+      "medidas": {
+       "cobertura": {
+        "intervalo": [
+         0.954276,
+         0.980049
+        ],
+        "valor": 0.968329
+       },
+       "erro_do_ponto": {
+        "intervalo": [
+         21.993561,
+         25.342158
+        ],
+        "valor": 23.674953
+       },
+       "escore": {
+        "intervalo": [
+         150.421248,
+         186.821772
+        ],
+        "valor": 166.216048
+       },
+       "largura": {
+        "intervalo": [
+         132.661544,
+         137.975667
+        ],
+        "valor": 135.264315
+       }
+      },
+      "metodo": "ciclo-5-conforme-escalado",
+      "motivos": [
+       "cobertura incompatível com 95%"
+      ],
+      "parametros": {},
+      "por_faixa": {
+       "faixas": {
+        "2/3 ou mais": {
+         "cobertura": 0.972403,
+         "largura": 161.841978,
+         "votacoes": 616
+        },
+        "de 1/3 a 2/3": {
+         "cobertura": 0.966942,
+         "largura": 153.101175,
+         "votacoes": 121
+        },
+        "menos de 1/3": {
+         "cobertura": 0.963878,
+         "largura": 100.035988,
+         "votacoes": 526
+        }
+       },
+       "vale_para_o_ganho": false
+      },
+      "quantil": {
+       "geral": 9.711674,
+       "por_faixa": null
+      },
+      "veredito": "não vence"
+     },
+     "conforme-por-faixa": {
+      "cobertura_na_calibracao": 0.963158,
+      "comparacao": {
+       "dias": 178,
+       "diferenca_de_escore": {
+        "intervalo": [
+         -288.226315,
+         -244.070481
+        ],
+        "valor": -268.26114
+       },
+       "escore": {
+        "metodo": 180.63597,
+        "referencia": 448.89711
+       },
+       "referencia": "sem-modelo",
+       "vale_para_o_veredito": true,
+       "vence_no_escore": true,
+       "votacoes": 1263
+      },
+      "comparacoes_informativas": [
+       {
+        "dias": 178,
+        "diferenca_de_escore": {
+         "intervalo": [
+          -403.49714,
+          -301.492006
+         ],
+         "valor": -352.228548
+        },
+        "escore": {
+         "metodo": 180.63597,
+         "referencia": 532.864518
+        },
+        "referencia": "independente",
+        "vale_para_o_veredito": false,
+        "vence_no_escore": true,
+        "votacoes": 1263
+       }
+      ],
+      "condicoes": {
+       "cobertura_na_faixa_aceita": true,
+       "escore_menor_que_o_da_referencia": true,
+       "intervalo_da_cobertura_contem_95": false
+      },
+      "familia": "conforme-por-faixa",
+      "medidas": {
+       "cobertura": {
+        "intervalo": [
+         0.965028,
+         0.98692
+        ],
+        "valor": 0.977039
+       },
+       "erro_do_ponto": {
+        "intervalo": [
+         21.993561,
+         25.342158
+        ],
+        "valor": 23.674953
+       },
+       "escore": {
+        "intervalo": [
+         165.741575,
+         202.890951
+        ],
+        "valor": 180.63597
+       },
+       "largura": {
+        "intervalo": [
+         152.184411,
+         158.178002
+        ],
+        "valor": 155.188946
+       }
+      },
+      "metodo": "ciclo-5-conforme-por-faixa",
+      "motivos": [
+       "cobertura incompatível com 95%"
+      ],
+      "parametros": {
+       "minimo_por_faixa": 100
+      },
+      "por_faixa": {
+       "faixas": {
+        "2/3 ou mais": {
+         "cobertura": 0.988636,
+         "largura": 194.482798,
+         "votacoes": 616
+        },
+        "de 1/3 a 2/3": {
+         "cobertura": 0.975207,
+         "largura": 163.256375,
+         "votacoes": 121
+        },
+        "menos de 1/3": {
+         "cobertura": 0.963878,
+         "largura": 107.315996,
+         "votacoes": 526
+        }
+       },
+       "vale_para_o_ganho": false
+      },
+      "quantil": {
+       "geral": 81.628188,
+       "por_faixa": {
+        "2/3 ou mais": {
+         "proprio": true,
+         "quantil": 97.241399,
+         "votacoes_de_calibracao": 152
+        },
+        "de 1/3 a 2/3": {
+         "proprio": false,
+         "quantil": 81.628188,
+         "votacoes_de_calibracao": 58
+        },
+        "menos de 1/3": {
+         "proprio": true,
+         "quantil": 53.657998,
+         "votacoes_de_calibracao": 170
+        }
+       }
+      },
+      "veredito": "não vence"
+     }
+    },
+    "onde_e_medido": {
+     "dias": 178,
+     "minimo_de_dias": 30,
+     "recorte": null,
+     "tem_veredito": true,
+     "votacoes": 1263
+    },
+    "ponto": {
+     "ajuste": {
+      "ajustado_em": [
+       "2019-01-01",
+       "2020-12-31"
+      ],
+      "entradas": [
+       "tipo_proposicao",
+       "origem",
+       "ano_do_mandato",
+       "dep_votos",
+       "dep_taxa_sim",
+       "dep_taxa_sim_no_tipo",
+       "dep_alinhamento_ao_governo",
+       "dep_fidelidade",
+       "dep_participacao",
+       "partido",
+       "part_deputados",
+       "part_taxa_sim_no_tipo",
+       "part_alinhamento_ao_governo",
+       "part_coesao",
+       "autor_do_mesmo_partido",
+       "autor_alinhamento_ao_governo",
+       "dep_voto_anterior_na_proposicao",
+       "objeto",
+       "ordem_no_dia",
+       "dia_votacoes_encerradas",
+       "dia_taxa_sim",
+       "dep_dia_votos",
+       "dep_dia_taxa_sim",
+       "dep_dia_alinhamento_ao_governo",
+       "dep_ultimo_voto_no_dia",
+       "dep_taxa_sim_no_objeto",
+       "part_taxa_sim_no_objeto",
+       "orientacao_do_partido",
+       "origem_da_orientacao",
+       "orientacao_do_governo",
+       "orientacao_da_oposicao",
+       "peso_sim",
+       "peso_nao",
+       "afinidade",
+       "dep_divergencia"
+      ],
+      "familia": "arvores",
+      "grupos": null,
+      "linhas_do_periodo": 366128,
+      "parametros": {
+       "arvores": 200,
+       "folhas": 31,
+       "minimo_por_folha": 50,
+       "taxa_de_aprendizado": 0.1
+      },
+      "treino": "tudo",
+      "votacoes": 714,
+      "votos": 271805
+     },
+     "campeao_do_voto": "modelo-arvores",
+     "regra_de_participacao": "regra-p5"
+    },
+    "referencia_a_vencer": "sem-modelo",
+    "referencias": {
+     "independente": {
+      "cobertura_na_calibracao": 0.363158,
+      "familia": "independente",
+      "medidas": {
+       "cobertura": {
+        "intervalo": [
+         0.356332,
+         0.419379
+        ],
+        "valor": 0.387173
+       },
+       "erro_do_ponto": {
+        "intervalo": [
+         21.993561,
+         25.342158
+        ],
+        "valor": 23.674953
+       },
+       "escore": {
+        "intervalo": [
+         477.291279,
+         588.374269
+        ],
+        "valor": 532.864518
+       },
+       "largura": {
+        "intervalo": [
+         26.773616,
+         27.846107
+        ],
+        "valor": 27.298905
+       }
+      },
+      "metodo": "independente",
+      "por_faixa": {
+       "faixas": {
+        "2/3 ou mais": {
+         "cobertura": 0.347403,
+         "largura": 32.662781,
+         "votacoes": 616
+        },
+        "de 1/3 a 2/3": {
+         "cobertura": 0.404959,
+         "largura": 30.898721,
+         "votacoes": 121
+        },
+        "menos de 1/3": {
+         "cobertura": 0.429658,
+         "largura": 20.18916,
+         "votacoes": 526
+        }
+       },
+       "vale_para_o_ganho": false
+      },
+      "quantil": {
+       "geral": 1.96,
+       "por_faixa": null
+      }
+     },
+     "sem-modelo": {
+      "familia": "sem-modelo",
+      "medidas": {
+       "cobertura": {
+        "intervalo": [
+         0.953414,
+         0.979268
+        ],
+        "valor": 0.967538
+       },
+       "erro_do_ponto": {
+        "intervalo": [
+         112.525888,
+         125.625632
+        ],
+        "valor": 118.970309
+       },
+       "escore": {
+        "intervalo": [
+         438.544865,
+         461.98992
+        ],
+        "valor": 448.89711
+       },
+       "largura": {
+        "intervalo": [
+         427.35,
+         427.35
+        ],
+        "valor": 427.35
+       }
+      },
+      "metodo": "sem-modelo",
+      "no_treino_inteiro": {
+       "baixo": 2.0,
+       "cima": 429.35,
+       "mediana": 175.5,
+       "ponto": "o ponto é a mediana do placar no treino; só serve ao erro do ponto e não entra em veredito",
+       "votacoes": 714
+      },
+      "por_faixa": {
+       "faixas": {
+        "2/3 ou mais": {
+         "cobertura": 0.938312,
+         "largura": 427.35,
+         "votacoes": 616
+        },
+        "de 1/3 a 2/3": {
+         "cobertura": 1.0,
+         "largura": 427.35,
+         "votacoes": 121
+        },
+        "menos de 1/3": {
+         "cobertura": 0.994297,
+         "largura": 427.35,
+         "votacoes": 526
+        }
+       },
+       "vale_para_o_ganho": false
+      }
+     }
+    },
+    "teste": [
+     "2021-01-01",
+     "2022-12-31"
+    ],
+    "treino": [
+     "2019-01-01",
+     "2020-12-31"
+    ],
+    "votacoes_de_teste": 1263,
+    "votos_sim": {
+     "calibracao": {
+      "fora_das_linhas": 2,
+      "votos_sim": 76279
+     },
+     "teste": {
+      "fora_das_linhas": 7,
+      "votos_sim": 282150
+     }
+    }
+   }
+  },
+  "rodada-2": {
+   "H1": {
+    "calibracao": {
+     "ajustado_so_em": [
+      "2019-01-01",
+      "2021-05-04"
+     ],
+     "ajuste": {
+      "ajustado_em": [
+       "2020-05-06",
+       "2021-05-04"
+      ],
+      "coeficientes": {
+       "geral": {
+        "constante": 0.015909,
+        "regra-1": 0.000652,
+        "regra-2": -1.102915,
+        "regra-3": 1.758672,
+        "regra-7": -0.004206
+       },
+       "por_valor": {}
+      },
+      "entradas": [
+       "regra-1",
+       "regra-2",
+       "regra-3",
+       "regra-7"
+      ],
+      "familia": "regras",
+      "grupos": null,
+      "linhas_do_periodo": 233845,
+      "parametros": {
+       "c": 1.0
+      },
+      "regras_contadas_em": [
+       "2019-01-01",
+       "2020-05-05"
+      ],
+      "treino": "tudo",
+      "votacoes": 456,
+      "votos": 187110
+     },
+     "dias": 152,
+     "erro_do_ponto": 108.977142,
+     "votacoes": 1114,
+     "votacoes_de": [
+      "2021-05-05",
+      "2022-12-31"
+     ]
+    },
+    "candidatos": {
+     "conforme": {
+      "cobertura_na_calibracao": 0.951526,
+      "comparacao": {
+       "dias": 123,
+       "diferenca_de_escore": {
+        "intervalo": [
+         31.674916,
+         87.736269
+        ],
+        "valor": 58.234156
+       },
+       "escore": {
+        "metodo": 504.397028,
+        "referencia": 446.162872
+       },
+       "referencia": "sem-modelo",
+       "vale_para_o_veredito": true,
+       "vence_no_escore": false,
+       "votacoes": 571
+      },
+      "comparacoes_informativas": [
+       {
+        "dias": 123,
+        "diferenca_de_escore": {
+         "intervalo": [
+          -3061.663011,
+          -2511.371145
+         ],
+         "valor": -2781.074185
+        },
+        "escore": {
+         "metodo": 504.397028,
+         "referencia": 3285.471212
+        },
+        "referencia": "independente",
+        "vale_para_o_veredito": false,
+        "vence_no_escore": true,
+        "votacoes": 571
+       }
+      ],
+      "condicoes": {
+       "cobertura_na_faixa_aceita": true,
+       "escore_menor_que_o_da_referencia": false,
+       "intervalo_da_cobertura_contem_95": true
+      },
+      "familia": "conforme",
+      "medidas": {
+       "cobertura": {
+        "intervalo": [
+         0.911415,
+         0.965766
+        ],
+        "valor": 0.938704
+       },
+       "erro_do_ponto": {
+        "intervalo": [
+         94.319706,
+         109.122741
+        ],
+        "valor": 101.579868
+       },
+       "escore": {
+        "intervalo": [
+         481.102507,
+         533.111487
+        ],
+        "valor": 504.397028
+       },
+       "largura": {
+        "intervalo": [
+         459.517917,
+         459.517917
+        ],
+        "valor": 459.517917
+       }
+      },
+      "metodo": "ciclo-5-conforme",
+      "motivos": [
+       "escore"
+      ],
+      "parametros": {},
+      "por_faixa": {
+       "faixas": {
+        "2/3 ou mais": {
+         "cobertura": 0.918033,
+         "largura": 459.517917,
+         "votacoes": 183
+        },
+        "de 1/3 a 2/3": {
+         "cobertura": 0.948454,
+         "largura": 459.517917,
+         "votacoes": 388
+        },
+        "menos de 1/3": {
+         "cobertura": null,
+         "largura": null,
+         "votacoes": 0
+        }
+       },
+       "vale_para_o_ganho": false
+      },
+      "quantil": {
+       "geral": 229.758959,
+       "por_faixa": null
+      },
+      "veredito": "não vence"
+     },
+     "conforme-escalado": {
+      "cobertura_na_calibracao": 0.951526,
+      "comparacao": {
+       "dias": 123,
+       "diferenca_de_escore": {
+        "intervalo": [
+         33.916469,
+         76.851418
+        ],
+        "valor": 55.208929
+       },
+       "escore": {
+        "metodo": 501.371801,
+        "referencia": 446.162872
+       },
+       "referencia": "sem-modelo",
+       "vale_para_o_veredito": true,
+       "vence_no_escore": false,
+       "votacoes": 571
+      },
+      "comparacoes_informativas": [
+       {
+        "dias": 123,
+        "diferenca_de_escore": {
+         "intervalo": [
+          -3070.130989,
+          -2509.136951
+         ],
+         "valor": -2784.099411
+        },
+        "escore": {
+         "metodo": 501.371801,
+         "referencia": 3285.471212
+        },
+        "referencia": "independente",
+        "vale_para_o_veredito": false,
+        "vence_no_escore": true,
+        "votacoes": 571
+       }
+      ],
+      "condicoes": {
+       "cobertura_na_faixa_aceita": true,
+       "escore_menor_que_o_da_referencia": false,
+       "intervalo_da_cobertura_contem_95": true
+      },
+      "familia": "conforme-escalado",
+      "medidas": {
+       "cobertura": {
+        "intervalo": [
+         0.932203,
+         0.980465
+        ],
+        "valor": 0.957968
+       },
+       "erro_do_ponto": {
+        "intervalo": [
+         94.319706,
+         109.122741
+        ],
+        "valor": 101.579868
+       },
+       "escore": {
+        "intervalo": [
+         485.411037,
+         521.229022
+        ],
+        "valor": 501.371801
+       },
+       "largura": {
+        "intervalo": [
+         472.645492,
+         474.921853
+        ],
+        "valor": 473.860901
+       }
+      },
+      "metodo": "ciclo-5-conforme-escalado",
+      "motivos": [
+       "escore"
+      ],
+      "parametros": {},
+      "por_faixa": {
+       "faixas": {
+        "2/3 ou mais": {
+         "cobertura": 0.934426,
+         "largura": 466.308817,
+         "votacoes": 183
+        },
+        "de 1/3 a 2/3": {
+         "cobertura": 0.969072,
+         "largura": 477.422837,
+         "votacoes": 388
+        },
+        "menos de 1/3": {
+         "cobertura": null,
+         "largura": null,
+         "votacoes": 0
+        }
+       },
+       "vale_para_o_ganho": false
+      },
+      "quantil": {
+       "geral": 21.316203,
+       "por_faixa": null
+      },
+      "veredito": "não vence"
+     },
+     "conforme-por-faixa": {
+      "cobertura_na_calibracao": 0.952424,
+      "comparacao": {
+       "dias": 123,
+       "diferenca_de_escore": {
+        "intervalo": [
+         31.759557,
+         87.5005
+        ],
+        "valor": 58.219289
+       },
+       "escore": {
+        "metodo": 504.382162,
+        "referencia": 446.162872
+       },
+       "referencia": "sem-modelo",
+       "vale_para_o_veredito": true,
+       "vence_no_escore": false,
+       "votacoes": 571
+      },
+      "comparacoes_informativas": [
+       {
+        "dias": 123,
+        "diferenca_de_escore": {
+         "intervalo": [
+          -3061.734617,
+          -2511.395973
+         ],
+         "valor": -2781.089051
+        },
+        "escore": {
+         "metodo": 504.382162,
+         "referencia": 3285.471212
+        },
+        "referencia": "independente",
+        "vale_para_o_veredito": false,
+        "vence_no_escore": true,
+        "votacoes": 571
+       }
+      ],
+      "condicoes": {
+       "cobertura_na_faixa_aceita": true,
+       "escore_menor_que_o_da_referencia": false,
+       "intervalo_da_cobertura_contem_95": true
+      },
+      "familia": "conforme-por-faixa",
+      "medidas": {
+       "cobertura": {
+        "intervalo": [
+         0.911415,
+         0.965766
+        ],
+        "valor": 0.938704
+       },
+       "erro_do_ponto": {
+        "intervalo": [
+         94.319706,
+         109.122741
+        ],
+        "valor": 101.579868
+       },
+       "escore": {
+        "intervalo": [
+         481.40575,
+         532.831903
+        ],
+        "valor": 504.382162
+       },
+       "largura": {
+        "intervalo": [
+         459.941423,
+         460.054638
+        ],
+        "valor": 459.998591
+       }
+      },
+      "metodo": "ciclo-5-conforme-por-faixa",
+      "motivos": [
+       "escore"
+      ],
+      "parametros": {
+       "minimo_por_faixa": 100
+      },
+      "por_faixa": {
+       "faixas": {
+        "2/3 ou mais": {
+         "cobertura": 0.918033,
+         "largura": 459.517917,
+         "votacoes": 183
+        },
+        "de 1/3 a 2/3": {
+         "cobertura": 0.948454,
+         "largura": 460.2253,
+         "votacoes": 388
+        },
+        "menos de 1/3": {
+         "cobertura": null,
+         "largura": null,
+         "votacoes": 0
+        }
+       },
+       "vale_para_o_ganho": false
+      },
+      "quantil": {
+       "geral": 229.758959,
+       "por_faixa": {
+        "2/3 ou mais": {
+         "proprio": false,
+         "quantil": 229.758959,
+         "votacoes_de_calibracao": 62
+        },
+        "de 1/3 a 2/3": {
+         "proprio": true,
+         "quantil": 230.11265,
+         "votacoes_de_calibracao": 1052
+        },
+        "menos de 1/3": {
+         "proprio": false,
+         "quantil": 229.758959,
+         "votacoes_de_calibracao": 0
+        }
+       }
+      },
+      "veredito": "não vence"
+     }
+    },
+    "onde_e_medido": {
+     "dias": 123,
+     "minimo_de_dias": 30,
+     "recorte": null,
+     "tem_veredito": true,
+     "votacoes": 571
+    },
+    "ponto": {
+     "ajuste": {
+      "ajustado_em": [
+       "2021-05-05",
+       "2022-12-31"
+      ],
+      "coeficientes": {
+       "geral": {
+        "constante": 0.28954,
+        "regra-1": -0.003667,
+        "regra-2": 0.004082,
+        "regra-3": 0.914185,
+        "regra-7": 0.710316
+       },
+       "por_valor": {}
+      },
+      "entradas": [
+       "regra-1",
+       "regra-2",
+       "regra-3",
+       "regra-7"
+      ],
+      "familia": "regras",
+      "grupos": null,
+      "linhas_do_periodo": 571186,
+      "parametros": {
+       "c": 1.0
+      },
+      "regras_contadas_em": [
+       "2019-01-01",
+       "2021-05-04"
+      ],
+      "treino": "tudo",
+      "votacoes": 1114,
+      "votos": 439989
+     },
+     "campeao_do_voto": "modelo-regras",
+     "regra_de_participacao": "regra-p2"
+    },
+    "referencia_a_vencer": "sem-modelo",
+    "referencias": {
+     "independente": {
+      "cobertura_na_calibracao": 0.050269,
+      "familia": "independente",
+      "medidas": {
+       "cobertura": {
+        "intervalo": [
+         0.086113,
+         0.144055
+        ],
+        "valor": 0.113835
+       },
+       "erro_do_ponto": {
+        "intervalo": [
+         94.319706,
+         109.122741
+        ],
+        "valor": 101.579868
+       },
+       "escore": {
+        "intervalo": [
+         3001.485658,
+         3580.840886
+        ],
+        "valor": 3285.471212
+       },
+       "largura": {
+        "intervalo": [
+         43.459201,
+         43.66851
+        ],
+        "valor": 43.570956
+       }
+      },
+      "metodo": "independente",
+      "por_faixa": {
+       "faixas": {
+        "2/3 ou mais": {
+         "cobertura": 0.153005,
+         "largura": 42.876551,
+         "votacoes": 183
+        },
+        "de 1/3 a 2/3": {
+         "cobertura": 0.095361,
+         "largura": 43.898472,
+         "votacoes": 388
+        },
+        "menos de 1/3": {
+         "cobertura": null,
+         "largura": null,
+         "votacoes": 0
+        }
+       },
+       "vale_para_o_ganho": false
+      },
+      "quantil": {
+       "geral": 1.96,
+       "por_faixa": null
+      }
+     },
+     "sem-modelo": {
+      "familia": "sem-modelo",
+      "medidas": {
+       "cobertura": {
+        "intervalo": [
+         0.951026,
+         0.983334
+        ],
+        "valor": 0.968476
+       },
+       "erro_do_ponto": {
+        "intervalo": [
+         105.713154,
+         119.588977
+        ],
+        "valor": 112.966725
+       },
+       "escore": {
+        "intervalo": [
+         436.210008,
+         458.983118
+        ],
+        "valor": 446.162872
+       },
+       "largura": {
+        "intervalo": [
+         429.0,
+         429.0
+        ],
+        "valor": 429.0
+       }
+      },
+      "metodo": "sem-modelo",
+      "no_treino_inteiro": {
+       "baixo": 4.0,
+       "cima": 433.0,
+       "mediana": 226.0,
+       "ponto": "o ponto é a mediana do placar no treino; só serve ao erro do ponto e não entra em veredito",
+       "votacoes": 1977
+      },
+      "por_faixa": {
+       "faixas": {
+        "2/3 ou mais": {
+         "cobertura": 0.95082,
+         "largura": 429.0,
+         "votacoes": 183
+        },
+        "de 1/3 a 2/3": {
+         "cobertura": 0.976804,
+         "largura": 429.0,
+         "votacoes": 388
+        },
+        "menos de 1/3": {
+         "cobertura": null,
+         "largura": null,
+         "votacoes": 0
+        }
+       },
+       "vale_para_o_ganho": false
+      }
+     }
+    },
+    "teste": [
+     "2023-01-01",
+     "2024-12-31"
+    ],
+    "treino": [
+     "2019-01-01",
+     "2022-12-31"
+    ],
+    "votacoes_de_teste": 571,
+    "votos_sim": {
+     "calibracao": {
+      "fora_das_linhas": 144,
+      "votos_sim": 249787
+     },
+     "teste": {
+      "fora_das_linhas": 151,
+      "votos_sim": 136914
+     }
+    }
+   },
+   "H2": {
+    "calibracao": {
+     "ajustado_so_em": [
+      "2019-01-01",
+      "2021-05-04"
+     ],
+     "ajuste": {
+      "ajustado_em": [
+       "2020-05-06",
+       "2021-05-04"
+      ],
+      "coeficientes": {
+       "geral": {
+        "constante": -0.131749,
+        "regra-1": -0.004834,
+        "regra-2": 0.719994,
+        "regra-3": -1.002492,
+        "regra-4": 0.28045,
+        "regra-7": 0.847597
+       },
+       "por_valor": {}
+      },
+      "entradas": [
+       "regra-1",
+       "regra-2",
+       "regra-3",
+       "regra-4",
+       "regra-7"
+      ],
+      "familia": "regras",
+      "grupos": null,
+      "linhas_do_periodo": 233849,
+      "parametros": {
+       "c": 1.0
+      },
+      "regras_contadas_em": [
+       "2019-01-01",
+       "2020-05-05"
+      ],
+      "treino": "tudo",
+      "votacoes": 456,
+      "votos": 187164
+     },
+     "dias": 152,
+     "erro_do_ponto": 98.71679,
+     "votacoes": 1114,
+     "votacoes_de": [
+      "2021-05-05",
+      "2022-12-31"
+     ]
+    },
+    "candidatos": {
+     "conforme": {
+      "cobertura_na_calibracao": 0.951526,
+      "comparacao": {
+       "dias": 123,
+       "diferenca_de_escore": {
+        "intervalo": [
+         41.55487,
+         85.263028
+        ],
+        "valor": 62.363549
+       },
+       "escore": {
+        "metodo": 508.526421,
+        "referencia": 446.162872
+       },
+       "referencia": "sem-modelo",
+       "vale_para_o_veredito": true,
+       "vence_no_escore": false,
+       "votacoes": 571
+      },
+      "comparacoes_informativas": [
+       {
+        "dias": 123,
+        "diferenca_de_escore": {
+         "intervalo": [
+          -2668.588572,
+          -2129.328849
+         ],
+         "valor": -2390.746596
+        },
+        "escore": {
+         "metodo": 508.526421,
+         "referencia": 2899.273017
+        },
+        "referencia": "independente",
+        "vale_para_o_veredito": false,
+        "vence_no_escore": true,
+        "votacoes": 571
+       }
+      ],
+      "condicoes": {
+       "cobertura_na_faixa_aceita": true,
+       "escore_menor_que_o_da_referencia": false,
+       "intervalo_da_cobertura_contem_95": false
+      },
+      "familia": "conforme",
+      "medidas": {
+       "cobertura": {
+        "intervalo": [
+         0.954801,
+         0.98328
+        ],
+        "valor": 0.970228
+       },
+       "erro_do_ponto": {
+        "intervalo": [
+         83.466282,
+         97.708684
+        ],
+        "valor": 90.382727
+       },
+       "escore": {
+        "intervalo": [
+         492.842318,
+         527.467615
+        ],
+        "valor": 508.526421
+       },
+       "largura": {
+        "intervalo": [
+         481.778276,
+         481.778276
+        ],
+        "valor": 481.778276
+       }
+      },
+      "metodo": "ciclo-5-conforme",
+      "motivos": [
+       "escore",
+       "cobertura incompatível com 95%"
+      ],
+      "parametros": {},
+      "por_faixa": {
+       "faixas": {
+        "2/3 ou mais": {
+         "cobertura": 0.963087,
+         "largura": 481.778276,
+         "votacoes": 298
+        },
+        "de 1/3 a 2/3": {
+         "cobertura": 0.978022,
+         "largura": 481.778276,
+         "votacoes": 273
+        },
+        "menos de 1/3": {
+         "cobertura": null,
+         "largura": null,
+         "votacoes": 0
+        }
+       },
+       "vale_para_o_ganho": false
+      },
+      "quantil": {
+       "geral": 240.889138,
+       "por_faixa": null
+      },
+      "veredito": "não vence"
+     },
+     "conforme-escalado": {
+      "cobertura_na_calibracao": 0.951526,
+      "comparacao": {
+       "dias": 123,
+       "diferenca_de_escore": {
+        "intervalo": [
+         83.386931,
+         117.903029
+        ],
+        "valor": 99.933755
+       },
+       "escore": {
+        "metodo": 546.096627,
+        "referencia": 446.162872
+       },
+       "referencia": "sem-modelo",
+       "vale_para_o_veredito": true,
+       "vence_no_escore": false,
+       "votacoes": 571
+      },
+      "comparacoes_informativas": [
+       {
+        "dias": 123,
+        "diferenca_de_escore": {
+         "intervalo": [
+          -2634.346491,
+          -2088.296675
+         ],
+         "valor": -2353.17639
+        },
+        "escore": {
+         "metodo": 546.096627,
+         "referencia": 2899.273017
+        },
+        "referencia": "independente",
+        "vale_para_o_veredito": false,
+        "vence_no_escore": true,
+        "votacoes": 571
+       }
+      ],
+      "condicoes": {
+       "cobertura_na_faixa_aceita": false,
+       "escore_menor_que_o_da_referencia": false,
+       "intervalo_da_cobertura_contem_95": false
+      },
+      "familia": "conforme-escalado",
+      "medidas": {
+       "cobertura": {
+        "intervalo": [
+         0.986347,
+         0.998308
+        ],
+        "valor": 0.992995
+       },
+       "erro_do_ponto": {
+        "intervalo": [
+         83.466282,
+         97.708684
+        ],
+        "valor": 90.382727
+       },
+       "escore": {
+        "intervalo": [
+         535.834113,
+         559.41747
+        ],
+        "valor": 546.096627
+       },
+       "largura": {
+        "intervalo": [
+         533.099789,
+         537.010501
+        ],
+        "valor": 535.005999
+       }
+      },
+      "metodo": "ciclo-5-conforme-escalado",
+      "motivos": [
+       "escore",
+       "largo demais",
+       "cobertura incompatível com 95%"
+      ],
+      "parametros": {},
+      "por_faixa": {
+       "faixas": {
+        "2/3 ou mais": {
+         "cobertura": 0.986577,
+         "largura": 525.943476,
+         "votacoes": 298
+        },
+        "de 1/3 a 2/3": {
+         "cobertura": 1.0,
+         "largura": 544.898423,
+         "votacoes": 273
+        },
+        "menos de 1/3": {
+         "cobertura": null,
+         "largura": null,
+         "votacoes": 0
+        }
+       },
+       "vale_para_o_ganho": false
+      },
+      "quantil": {
+       "geral": 25.085738,
+       "por_faixa": null
+      },
+      "veredito": "não vence"
+     },
+     "conforme-por-faixa": {
+      "cobertura_na_calibracao": 0.953321,
+      "comparacao": {
+       "dias": 123,
+       "diferenca_de_escore": {
+        "intervalo": [
+         107.825305,
+         143.134495
+        ],
+        "valor": 126.493635
+       },
+       "escore": {
+        "metodo": 572.656508,
+        "referencia": 446.162872
+       },
+       "referencia": "sem-modelo",
+       "vale_para_o_veredito": true,
+       "vence_no_escore": false,
+       "votacoes": 571
+      },
+      "comparacoes_informativas": [
+       {
+        "dias": 123,
+        "diferenca_de_escore": {
+         "intervalo": [
+          -2607.16604,
+          -2057.917864
+         ],
+         "valor": -2326.616509
+        },
+        "escore": {
+         "metodo": 572.656508,
+         "referencia": 2899.273017
+        },
+        "referencia": "independente",
+        "vale_para_o_veredito": false,
+        "vence_no_escore": true,
+        "votacoes": 571
+       }
+      ],
+      "condicoes": {
+       "cobertura_na_faixa_aceita": true,
+       "escore_menor_que_o_da_referencia": false,
+       "intervalo_da_cobertura_contem_95": false
+      },
+      "familia": "conforme-por-faixa",
+      "medidas": {
+       "cobertura": {
+        "intervalo": [
+         0.96266,
+         0.989779
+        ],
+        "valor": 0.977233
+       },
+       "erro_do_ponto": {
+        "intervalo": [
+         83.466282,
+         97.708684
+        ],
+        "valor": 90.382727
+       },
+       "escore": {
+        "intervalo": [
+         558.379545,
+         586.854903
+        ],
+        "valor": 572.656508
+       },
+       "largura": {
+        "intervalo": [
+         543.92217,
+         570.38291
+        ],
+        "valor": 557.416399
+       }
+      },
+      "metodo": "ciclo-5-conforme-por-faixa",
+      "motivos": [
+       "escore",
+       "cobertura incompatível com 95%"
+      ],
+      "parametros": {
+       "minimo_por_faixa": 100
+      },
+      "por_faixa": {
+       "faixas": {
+        "2/3 ou mais": {
+         "cobertura": 0.996644,
+         "largura": 655.620479,
+         "votacoes": 298
+        },
+        "de 1/3 a 2/3": {
+         "cobertura": 0.956044,
+         "largura": 450.219272,
+         "votacoes": 273
+        },
+        "menos de 1/3": {
+         "cobertura": null,
+         "largura": null,
+         "votacoes": 0
+        }
+       },
+       "vale_para_o_ganho": false
+      },
+      "quantil": {
+       "geral": 240.889138,
+       "por_faixa": {
+        "2/3 ou mais": {
+         "proprio": true,
+         "quantil": 327.810239,
+         "votacoes_de_calibracao": 128
+        },
+        "de 1/3 a 2/3": {
+         "proprio": true,
+         "quantil": 225.109636,
+         "votacoes_de_calibracao": 825
+        },
+        "menos de 1/3": {
+         "proprio": true,
+         "quantil": 285.908525,
+         "votacoes_de_calibracao": 161
+        }
+       }
+      },
+      "veredito": "não vence"
+     }
+    },
+    "onde_e_medido": {
+     "dias": 123,
+     "minimo_de_dias": 30,
+     "recorte": null,
+     "tem_veredito": true,
+     "votacoes": 571
+    },
+    "ponto": {
+     "ajuste": {
+      "ajustado_em": [
+       "2021-05-05",
+       "2022-12-31"
+      ],
+      "coeficientes": {
+       "geral": {
+        "constante": 0.16812,
+        "regra-1": -0.002098,
+        "regra-2": 0.87137,
+        "regra-3": 0.788379,
+        "regra-4": 0.531469,
+        "regra-7": 0.601626
+       },
+       "por_valor": {}
+      },
+      "entradas": [
+       "regra-1",
+       "regra-2",
+       "regra-3",
+       "regra-4",
+       "regra-7"
+      ],
+      "familia": "regras",
+      "grupos": null,
+      "linhas_do_periodo": 571194,
+      "parametros": {
+       "c": 1.0
+      },
+      "regras_contadas_em": [
+       "2019-01-01",
+       "2021-05-04"
+      ],
+      "treino": "tudo",
+      "votacoes": 1114,
+      "votos": 440220
+     },
+     "campeao_do_voto": "modelo-regras",
+     "regra_de_participacao": "regra-p3"
+    },
+    "referencia_a_vencer": "sem-modelo",
+    "referencias": {
+     "independente": {
+      "cobertura_na_calibracao": 0.153501,
+      "familia": "independente",
+      "medidas": {
+       "cobertura": {
+        "intervalo": [
+         0.142611,
+         0.206967
+        ],
+        "valor": 0.175131
+       },
+       "erro_do_ponto": {
+        "intervalo": [
+         83.466282,
+         97.708684
+        ],
+        "valor": 90.382727
+       },
+       "escore": {
+        "intervalo": [
+         2632.883745,
+         3180.474696
+        ],
+        "valor": 2899.273017
+       },
+       "largura": {
+        "intervalo": [
+         41.652176,
+         41.957728
+        ],
+        "valor": 41.801112
+       }
+      },
+      "metodo": "independente",
+      "por_faixa": {
+       "faixas": {
+        "2/3 ou mais": {
+         "cobertura": 0.271812,
+         "largura": 41.093038,
+         "votacoes": 298
+        },
+        "de 1/3 a 2/3": {
+         "cobertura": 0.069597,
+         "largura": 42.574027,
+         "votacoes": 273
+        },
+        "menos de 1/3": {
+         "cobertura": null,
+         "largura": null,
+         "votacoes": 0
+        }
+       },
+       "vale_para_o_ganho": false
+      },
+      "quantil": {
+       "geral": 1.96,
+       "por_faixa": null
+      }
+     },
+     "sem-modelo": {
+      "familia": "sem-modelo",
+      "medidas": {
+       "cobertura": {
+        "intervalo": [
+         0.951026,
+         0.983334
+        ],
+        "valor": 0.968476
+       },
+       "erro_do_ponto": {
+        "intervalo": [
+         105.713154,
+         119.588977
+        ],
+        "valor": 112.966725
+       },
+       "escore": {
+        "intervalo": [
+         436.210008,
+         458.983118
+        ],
+        "valor": 446.162872
+       },
+       "largura": {
+        "intervalo": [
+         429.0,
+         429.0
+        ],
+        "valor": 429.0
+       }
+      },
+      "metodo": "sem-modelo",
+      "no_treino_inteiro": {
+       "baixo": 4.0,
+       "cima": 433.0,
+       "mediana": 226.0,
+       "ponto": "o ponto é a mediana do placar no treino; só serve ao erro do ponto e não entra em veredito",
+       "votacoes": 1977
+      },
+      "por_faixa": {
+       "faixas": {
+        "2/3 ou mais": {
+         "cobertura": 0.959732,
+         "largura": 429.0,
+         "votacoes": 298
+        },
+        "de 1/3 a 2/3": {
+         "cobertura": 0.978022,
+         "largura": 429.0,
+         "votacoes": 273
+        },
+        "menos de 1/3": {
+         "cobertura": null,
+         "largura": null,
+         "votacoes": 0
+        }
+       },
+       "vale_para_o_ganho": false
+      }
+     }
+    },
+    "teste": [
+     "2023-01-01",
+     "2024-12-31"
+    ],
+    "treino": [
+     "2019-01-01",
+     "2022-12-31"
+    ],
+    "votacoes_de_teste": 571,
+    "votos_sim": {
+     "calibracao": {
+      "fora_das_linhas": 5,
+      "votos_sim": 249787
+     },
+     "teste": {
+      "fora_das_linhas": 8,
+      "votos_sim": 136914
+     }
+    }
+   },
+   "H3": {
+    "calibracao": {
+     "ajustado_so_em": [
+      "2019-01-01",
+      "2021-05-04"
+     ],
+     "ajuste": {
+      "ajustado_em": [
+       "2019-01-01",
+       "2021-05-04"
+      ],
+      "entradas": [
+       "tipo_proposicao",
+       "origem",
+       "ano_do_mandato",
+       "dep_votos",
+       "dep_taxa_sim",
+       "dep_taxa_sim_no_tipo",
+       "dep_alinhamento_ao_governo",
+       "dep_fidelidade",
+       "dep_participacao",
+       "partido",
+       "part_deputados",
+       "part_taxa_sim_no_tipo",
+       "part_alinhamento_ao_governo",
+       "part_coesao",
+       "autor_do_mesmo_partido",
+       "autor_alinhamento_ao_governo",
+       "dep_voto_anterior_na_proposicao",
+       "objeto",
+       "ordem_no_dia",
+       "dia_votacoes_encerradas",
+       "dia_taxa_sim",
+       "dep_dia_votos",
+       "dep_dia_taxa_sim",
+       "dep_dia_alinhamento_ao_governo",
+       "dep_ultimo_voto_no_dia",
+       "dep_taxa_sim_no_objeto",
+       "part_taxa_sim_no_objeto",
+       "orientacao_do_partido",
+       "origem_da_orientacao",
+       "orientacao_do_governo",
+       "orientacao_da_oposicao",
+       "peso_sim",
+       "peso_nao",
+       "afinidade",
+       "dep_divergencia"
+      ],
+      "familia": "arvores",
+      "grupos": null,
+      "linhas_do_periodo": 442523,
+      "parametros": {
+       "arvores": 200,
+       "folhas": 31,
+       "minimo_por_folha": 50,
+       "taxa_de_aprendizado": 0.1
+      },
+      "treino": "tudo",
+      "votacoes": 863,
+      "votos": 335319
+     },
+     "dias": 152,
+     "erro_do_ponto": 24.759514,
+     "votacoes": 1114,
+     "votacoes_de": [
+      "2021-05-05",
+      "2022-12-31"
+     ]
+    },
+    "candidatos": {
+     "conforme": {
+      "cobertura_na_calibracao": 0.951526,
+      "comparacao": {
+       "dias": 123,
+       "diferenca_de_escore": {
+        "intervalo": [
+         -290.721934,
+         -241.534105
+        ],
+        "valor": -267.398919
+       },
+       "escore": {
+        "metodo": 178.763953,
+        "referencia": 446.162872
+       },
+       "referencia": "sem-modelo",
+       "vale_para_o_veredito": true,
+       "vence_no_escore": true,
+       "votacoes": 571
+      },
+      "comparacoes_informativas": [
+       {
+        "dias": 123,
+        "diferenca_de_escore": {
+         "intervalo": [
+          -472.735382,
+          -331.545741
+         ],
+         "valor": -399.375904
+        },
+        "escore": {
+         "metodo": 178.763953,
+         "referencia": 578.139857
+        },
+        "referencia": "independente",
+        "vale_para_o_veredito": false,
+        "vence_no_escore": true,
+        "votacoes": 571
+       }
+      ],
+      "condicoes": {
+       "cobertura_na_faixa_aceita": true,
+       "escore_menor_que_o_da_referencia": true,
+       "intervalo_da_cobertura_contem_95": true
+      },
+      "familia": "conforme",
+      "medidas": {
+       "cobertura": {
+        "intervalo": [
+         0.905047,
+         0.9572
+        ],
+        "valor": 0.93345
+       },
+       "erro_do_ponto": {
+        "intervalo": [
+         23.443854,
+         28.462066
+        ],
+        "valor": 25.867948
+       },
+       "escore": {
+        "intervalo": [
+         159.563832,
+         202.569273
+        ],
+        "valor": 178.763953
+       },
+       "largura": {
+        "intervalo": [
+         130.501087,
+         130.501087
+        ],
+        "valor": 130.501087
+       }
+      },
+      "metodo": "ciclo-5-conforme",
+      "motivos": [],
+      "parametros": {},
+      "por_faixa": {
+       "faixas": {
+        "2/3 ou mais": {
+         "cobertura": 0.937107,
+         "largura": 130.501087,
+         "votacoes": 318
+        },
+        "de 1/3 a 2/3": {
+         "cobertura": 0.870588,
+         "largura": 130.501087,
+         "votacoes": 85
+        },
+        "menos de 1/3": {
+         "cobertura": 0.958333,
+         "largura": 130.501087,
+         "votacoes": 168
+        }
+       },
+       "vale_para_o_ganho": false
+      },
+      "quantil": {
+       "geral": 65.250544,
+       "por_faixa": null
+      },
+      "veredito": "vence"
+     },
+     "conforme-escalado": {
+      "cobertura_na_calibracao": 0.951526,
+      "comparacao": {
+       "dias": 123,
+       "diferenca_de_escore": {
+        "intervalo": [
+         -301.602507,
+         -248.163931
+        ],
+        "valor": -276.559791
+       },
+       "escore": {
+        "metodo": 169.603081,
+        "referencia": 446.162872
+       },
+       "referencia": "sem-modelo",
+       "vale_para_o_veredito": true,
+       "vence_no_escore": true,
+       "votacoes": 571
+      },
+      "comparacoes_informativas": [
+       {
+        "dias": 123,
+        "diferenca_de_escore": {
+         "intervalo": [
+          -481.548568,
+          -341.715656
+         ],
+         "valor": -408.536776
+        },
+        "escore": {
+         "metodo": 169.603081,
+         "referencia": 578.139857
+        },
+        "referencia": "independente",
+        "vale_para_o_veredito": false,
+        "vence_no_escore": true,
+        "votacoes": 571
+       }
+      ],
+      "condicoes": {
+       "cobertura_na_faixa_aceita": true,
+       "escore_menor_que_o_da_referencia": true,
+       "intervalo_da_cobertura_contem_95": true
+      },
+      "familia": "conforme-escalado",
+      "medidas": {
+       "cobertura": {
+        "intervalo": [
+         0.912052,
+         0.958192
+        ],
+        "valor": 0.936953
+       },
+       "erro_do_ponto": {
+        "intervalo": [
+         23.443854,
+         28.462066
+        ],
+        "valor": 25.867948
+       },
+       "escore": {
+        "intervalo": [
+         147.981006,
+         196.370748
+        ],
+        "valor": 169.603081
+       },
+       "largura": {
+        "intervalo": [
+         119.106896,
+         125.664004
+        ],
+        "valor": 122.316082
+       }
+      },
+      "metodo": "ciclo-5-conforme-escalado",
+      "motivos": [],
+      "parametros": {},
+      "por_faixa": {
+       "faixas": {
+        "2/3 ou mais": {
+         "cobertura": 0.943396,
+         "largura": 136.77835,
+         "votacoes": 318
+        },
+        "de 1/3 a 2/3": {
+         "cobertura": 0.905882,
+         "largura": 136.121911,
+         "votacoes": 85
+        },
+        "menos de 1/3": {
+         "cobertura": 0.940476,
+         "largura": 87.955981,
+         "votacoes": 168
+        }
+       },
+       "vale_para_o_ganho": false
+      },
+      "quantil": {
+       "geral": 7.969921,
+       "por_faixa": null
+      },
+      "veredito": "vence"
+     },
+     "conforme-por-faixa": {
+      "cobertura_na_calibracao": 0.953321,
+      "comparacao": {
+       "dias": 123,
+       "diferenca_de_escore": {
+        "intervalo": [
+         -293.807406,
+         -238.605759
+        ],
+        "valor": -268.418101
+       },
+       "escore": {
+        "metodo": 177.744771,
+        "referencia": 446.162872
+       },
+       "referencia": "sem-modelo",
+       "vale_para_o_veredito": true,
+       "vence_no_escore": true,
+       "votacoes": 571
+      },
+      "comparacoes_informativas": [
+       {
+        "dias": 123,
+        "diferenca_de_escore": {
+         "intervalo": [
+          -474.683629,
+          -333.693483
+         ],
+         "valor": -400.395085
+        },
+        "escore": {
+         "metodo": 177.744771,
+         "referencia": 578.139857
+        },
+        "referencia": "independente",
+        "vale_para_o_veredito": false,
+        "vence_no_escore": true,
+        "votacoes": 571
+       }
+      ],
+      "condicoes": {
+       "cobertura_na_faixa_aceita": true,
+       "escore_menor_que_o_da_referencia": true,
+       "intervalo_da_cobertura_contem_95": true
+      },
+      "familia": "conforme-por-faixa",
+      "medidas": {
+       "cobertura": {
+        "intervalo": [
+         0.919751,
+         0.964857
+        ],
+        "valor": 0.943958
+       },
+       "erro_do_ponto": {
+        "intervalo": [
+         23.443854,
+         28.462066
+        ],
+        "valor": 25.867948
+       },
+       "escore": {
+        "intervalo": [
+         154.629947,
+         206.149911
+        ],
+        "valor": 177.744771
+       },
+       "largura": {
+        "intervalo": [
+         123.740482,
+         132.387122
+        ],
+        "valor": 127.9466
+       }
+      },
+      "metodo": "ciclo-5-conforme-por-faixa",
+      "motivos": [],
+      "parametros": {
+       "minimo_por_faixa": 100
+      },
+      "por_faixa": {
+       "faixas": {
+        "2/3 ou mais": {
+         "cobertura": 0.959119,
+         "largura": 142.428312,
+         "votacoes": 318
+        },
+        "de 1/3 a 2/3": {
+         "cobertura": 0.964706,
+         "largura": 177.696632,
+         "votacoes": 85
+        },
+        "menos de 1/3": {
+         "cobertura": 0.904762,
+         "largura": 75.363641,
+         "votacoes": 168
+        }
+       },
+       "vale_para_o_ganho": false
+      },
+      "quantil": {
+       "geral": 65.250544,
+       "por_faixa": {
+        "2/3 ou mais": {
+         "proprio": true,
+         "quantil": 71.214156,
+         "votacoes_de_calibracao": 523
+        },
+        "de 1/3 a 2/3": {
+         "proprio": true,
+         "quantil": 88.848316,
+         "votacoes_de_calibracao": 162
+        },
+        "menos de 1/3": {
+         "proprio": true,
+         "quantil": 37.681821,
+         "votacoes_de_calibracao": 429
+        }
+       }
+      },
+      "veredito": "vence"
+     }
+    },
+    "onde_e_medido": {
+     "dias": 123,
+     "minimo_de_dias": 30,
+     "recorte": null,
+     "tem_veredito": true,
+     "votacoes": 571
+    },
+    "ponto": {
+     "ajuste": {
+      "ajustado_em": [
+       "2019-01-01",
+       "2022-12-31"
+      ],
+      "entradas": [
+       "tipo_proposicao",
+       "origem",
+       "ano_do_mandato",
+       "dep_votos",
+       "dep_taxa_sim",
+       "dep_taxa_sim_no_tipo",
+       "dep_alinhamento_ao_governo",
+       "dep_fidelidade",
+       "dep_participacao",
+       "partido",
+       "part_deputados",
+       "part_taxa_sim_no_tipo",
+       "part_alinhamento_ao_governo",
+       "part_coesao",
+       "autor_do_mesmo_partido",
+       "autor_alinhamento_ao_governo",
+       "dep_voto_anterior_na_proposicao",
+       "objeto",
+       "ordem_no_dia",
+       "dia_votacoes_encerradas",
+       "dia_taxa_sim",
+       "dep_dia_votos",
+       "dep_dia_taxa_sim",
+       "dep_dia_alinhamento_ao_governo",
+       "dep_ultimo_voto_no_dia",
+       "dep_taxa_sim_no_objeto",
+       "part_taxa_sim_no_objeto",
+       "orientacao_do_partido",
+       "origem_da_orientacao",
+       "orientacao_do_governo",
+       "orientacao_da_oposicao",
+       "peso_sim",
+       "peso_nao",
+       "afinidade",
+       "dep_divergencia"
+      ],
+      "familia": "arvores",
+      "grupos": null,
+      "linhas_do_periodo": 1013717,
+      "parametros": {
+       "arvores": 200,
+       "folhas": 31,
+       "minimo_por_folha": 50,
+       "taxa_de_aprendizado": 0.1
+      },
+      "treino": "tudo",
+      "votacoes": 1977,
+      "votos": 775539
+     },
+     "campeao_do_voto": "modelo-arvores",
+     "regra_de_participacao": "regra-p5"
+    },
+    "referencia_a_vencer": "sem-modelo",
+    "referencias": {
+     "independente": {
+      "cobertura_na_calibracao": 0.371634,
+      "familia": "independente",
+      "medidas": {
+       "cobertura": {
+        "intervalo": [
+         0.322632,
+         0.422313
+        ],
+        "valor": 0.37303
+       },
+       "erro_do_ponto": {
+        "intervalo": [
+         23.443854,
+         28.462066
+        ],
+        "valor": 25.867948
+       },
+       "escore": {
+        "intervalo": [
+         499.709452,
+         665.421647
+        ],
+        "valor": 578.139857
+       },
+       "largura": {
+        "intervalo": [
+         29.291321,
+         30.903876
+        ],
+        "valor": 30.080539
+       }
+      },
+      "metodo": "independente",
+      "por_faixa": {
+       "faixas": {
+        "2/3 ou mais": {
+         "cobertura": 0.386792,
+         "largura": 33.637167,
+         "votacoes": 318
+        },
+        "de 1/3 a 2/3": {
+         "cobertura": 0.305882,
+         "largura": 33.475733,
+         "votacoes": 85
+        },
+        "menos de 1/3": {
+         "cobertura": 0.380952,
+         "largura": 21.630544,
+         "votacoes": 168
+        }
+       },
+       "vale_para_o_ganho": false
+      },
+      "quantil": {
+       "geral": 1.96,
+       "por_faixa": null
+      }
+     },
+     "sem-modelo": {
+      "familia": "sem-modelo",
+      "medidas": {
+       "cobertura": {
+        "intervalo": [
+         0.951026,
+         0.983334
+        ],
+        "valor": 0.968476
+       },
+       "erro_do_ponto": {
+        "intervalo": [
+         105.713154,
+         119.588977
+        ],
+        "valor": 112.966725
+       },
+       "escore": {
+        "intervalo": [
+         436.210008,
+         458.983118
+        ],
+        "valor": 446.162872
+       },
+       "largura": {
+        "intervalo": [
+         429.0,
+         429.0
+        ],
+        "valor": 429.0
+       }
+      },
+      "metodo": "sem-modelo",
+      "no_treino_inteiro": {
+       "baixo": 4.0,
+       "cima": 433.0,
+       "mediana": 226.0,
+       "ponto": "o ponto é a mediana do placar no treino; só serve ao erro do ponto e não entra em veredito",
+       "votacoes": 1977
+      },
+      "por_faixa": {
+       "faixas": {
+        "2/3 ou mais": {
+         "cobertura": 0.95283,
+         "largura": 429.0,
+         "votacoes": 318
+        },
+        "de 1/3 a 2/3": {
+         "cobertura": 1.0,
+         "largura": 429.0,
+         "votacoes": 85
+        },
+        "menos de 1/3": {
+         "cobertura": 0.982143,
+         "largura": 429.0,
+         "votacoes": 168
+        }
+       },
+       "vale_para_o_ganho": false
+      }
+     }
+    },
+    "teste": [
+     "2023-01-01",
+     "2024-12-31"
+    ],
+    "treino": [
+     "2019-01-01",
+     "2022-12-31"
+    ],
+    "votacoes_de_teste": 571,
+    "votos_sim": {
+     "calibracao": {
+      "fora_das_linhas": 5,
+      "votos_sim": 249787
+     },
+     "teste": {
+      "fora_das_linhas": 8,
+      "votos_sim": 136914
+     }
+    }
+   }
+  },
+  "rodada-3": {
+   "H1": {
+    "calibracao": {
+     "ajustado_so_em": [
+      "2019-01-01",
+      "2021-10-28"
+     ],
+     "ajuste": {
+      "ajustado_em": [
+       "2020-08-25",
+       "2021-10-28"
+      ],
+      "coeficientes": {
+       "geral": {
+        "constante": 0.160445,
+        "regra-1": 0.008381,
+        "regra-2": -2.349038,
+        "regra-3": 1.534428,
+        "regra-7": 0.349896
+       },
+       "por_valor": {}
+      },
+      "entradas": [
+       "regra-1",
+       "regra-2",
+       "regra-3",
+       "regra-7"
+      ],
+      "familia": "regras",
+      "grupos": null,
+      "linhas_do_periodo": 418904,
+      "parametros": {
+       "c": 1.0
+      },
+      "regras_contadas_em": [
+       "2019-01-01",
+       "2020-08-13"
+      ],
+      "treino": "tudo",
+      "votacoes": 817,
+      "votos": 332874
+     },
+     "dias": 213,
+     "erro_do_ponto": 106.522017,
+     "votacoes": 1192,
+     "votacoes_de": [
+      "2021-11-03",
+      "2024-12-31"
+     ]
+    },
+    "candidatos": {
+     "conforme": {
+      "cobertura_na_calibracao": 0.951342,
+      "comparacao": {
+       "dias": 132,
+       "diferenca_de_escore": {
+        "intervalo": [
+         -29.420522,
+         11.125663
+        ],
+        "valor": -8.048358
+       },
+       "escore": {
+        "metodo": 451.926145,
+        "referencia": 459.974503
+       },
+       "referencia": "sem-modelo",
+       "vale_para_o_veredito": true,
+       "vence_no_escore": false,
+       "votacoes": 604
+      },
+      "comparacoes_informativas": [
+       {
+        "dias": 132,
+        "diferenca_de_escore": {
+         "intervalo": [
+          -2887.386671,
+          -2370.106316
+         ],
+         "valor": -2613.20613
+        },
+        "escore": {
+         "metodo": 451.926145,
+         "referencia": 3065.132275
+        },
+        "referencia": "independente",
+        "vale_para_o_veredito": false,
+        "vence_no_escore": true,
+        "votacoes": 604
+       }
+      ],
+      "condicoes": {
+       "cobertura_na_faixa_aceita": true,
+       "escore_menor_que_o_da_referencia": false,
+       "intervalo_da_cobertura_contem_95": true
+      },
+      "familia": "conforme",
+      "medidas": {
+       "cobertura": {
+        "intervalo": [
+         0.945897,
+         0.981234
+        ],
+        "valor": 0.965232
+       },
+       "erro_do_ponto": {
+        "intervalo": [
+         89.990086,
+         103.400516
+        ],
+        "valor": 96.320061
+       },
+       "escore": {
+        "intervalo": [
+         439.341226,
+         468.148724
+        ],
+        "valor": 451.926145
+       },
+       "largura": {
+        "intervalo": [
+         429.359575,
+         429.359575
+        ],
+        "valor": 429.359575
+       }
+      },
+      "metodo": "ciclo-5-conforme",
+      "motivos": [
+       "escore"
+      ],
+      "parametros": {},
+      "por_faixa": {
+       "faixas": {
+        "2/3 ou mais": {
+         "cobertura": 0.917526,
+         "largura": 429.359575,
+         "votacoes": 97
+        },
+        "de 1/3 a 2/3": {
+         "cobertura": 0.974359,
+         "largura": 429.359575,
+         "votacoes": 507
+        },
+        "menos de 1/3": {
+         "cobertura": null,
+         "largura": null,
+         "votacoes": 0
+        }
+       },
+       "vale_para_o_ganho": false
+      },
+      "quantil": {
+       "geral": 214.679787,
+       "por_faixa": null
+      },
+      "veredito": "não vence"
+     },
+     "conforme-escalado": {
+      "cobertura_na_calibracao": 0.951342,
+      "comparacao": {
+       "dias": 132,
+       "diferenca_de_escore": {
+        "intervalo": [
+         -28.892006,
+         11.878764
+        ],
+        "valor": -6.987867
+       },
+       "escore": {
+        "metodo": 452.986637,
+        "referencia": 459.974503
+       },
+       "referencia": "sem-modelo",
+       "vale_para_o_veredito": true,
+       "vence_no_escore": false,
+       "votacoes": 604
+      },
+      "comparacoes_informativas": [
+       {
+        "dias": 132,
+        "diferenca_de_escore": {
+         "intervalo": [
+          -2886.581545,
+          -2368.433518
+         ],
+         "valor": -2612.145639
+        },
+        "escore": {
+         "metodo": 452.986637,
+         "referencia": 3065.132275
+        },
+        "referencia": "independente",
+        "vale_para_o_veredito": false,
+        "vence_no_escore": true,
+        "votacoes": 604
+       }
+      ],
+      "condicoes": {
+       "cobertura_na_faixa_aceita": true,
+       "escore_menor_que_o_da_referencia": false,
+       "intervalo_da_cobertura_contem_95": false
+      },
+      "familia": "conforme-escalado",
+      "medidas": {
+       "cobertura": {
+        "intervalo": [
+         0.950754,
+         0.983472
+        ],
+        "valor": 0.968543
+       },
+       "erro_do_ponto": {
+        "intervalo": [
+         89.990086,
+         103.400516
+        ],
+        "valor": 96.320061
+       },
+       "escore": {
+        "intervalo": [
+         441.282236,
+         467.772593
+        ],
+        "valor": 452.986637
+       },
+       "largura": {
+        "intervalo": [
+         432.607903,
+         433.385692
+        ],
+        "valor": 433.021193
+       }
+      },
+      "metodo": "ciclo-5-conforme-escalado",
+      "motivos": [
+       "escore",
+       "cobertura incompatível com 95%"
+      ],
+      "parametros": {},
+      "por_faixa": {
+       "faixas": {
+        "2/3 ou mais": {
+         "cobertura": 0.927835,
+         "largura": 428.360819,
+         "votacoes": 97
+        },
+        "de 1/3 a 2/3": {
+         "cobertura": 0.976331,
+         "largura": 433.912822,
+         "votacoes": 507
+        },
+        "menos de 1/3": {
+         "cobertura": null,
+         "largura": null,
+         "votacoes": 0
+        }
+       },
+       "vale_para_o_ganho": false
+      },
+      "quantil": {
+       "geral": 19.348722,
+       "por_faixa": null
+      },
+      "veredito": "não vence"
+     },
+     "conforme-por-faixa": {
+      "cobertura_na_calibracao": 0.954698,
+      "comparacao": {
+       "dias": 132,
+       "diferenca_de_escore": {
+        "intervalo": [
+         -27.839308,
+         12.985299
+        ],
+        "valor": -6.053469
+       },
+       "escore": {
+        "metodo": 453.921034,
+        "referencia": 459.974503
+       },
+       "referencia": "sem-modelo",
+       "vale_para_o_veredito": true,
+       "vence_no_escore": false,
+       "votacoes": 604
+      },
+      "comparacoes_informativas": [
+       {
+        "dias": 132,
+        "diferenca_de_escore": {
+         "intervalo": [
+          -2885.7478,
+          -2367.656418
+         ],
+         "valor": -2611.211241
+        },
+        "escore": {
+         "metodo": 453.921034,
+         "referencia": 3065.132275
+        },
+        "referencia": "independente",
+        "vale_para_o_veredito": false,
+        "vence_no_escore": true,
+        "votacoes": 604
+       }
+      ],
+      "condicoes": {
+       "cobertura_na_faixa_aceita": true,
+       "escore_menor_que_o_da_referencia": false,
+       "intervalo_da_cobertura_contem_95": true
+      },
+      "familia": "conforme-por-faixa",
+      "medidas": {
+       "cobertura": {
+        "intervalo": [
+         0.949916,
+         0.984265
+        ],
+        "valor": 0.968543
+       },
+       "erro_do_ponto": {
+        "intervalo": [
+         89.990086,
+         103.400516
+        ],
+        "valor": 96.320061
+       },
+       "escore": {
+        "intervalo": [
+         441.992019,
+         469.110116
+        ],
+        "valor": 453.921034
+       },
+       "largura": {
+        "intervalo": [
+         432.943817,
+         433.514193
+        ],
+        "valor": 433.241495
+       }
+      },
+      "metodo": "ciclo-5-conforme-por-faixa",
+      "motivos": [
+       "escore"
+      ],
+      "parametros": {
+       "minimo_por_faixa": 100
+      },
+      "por_faixa": {
+       "faixas": {
+        "2/3 ou mais": {
+         "cobertura": 0.917526,
+         "largura": 429.359575,
+         "votacoes": 97
+        },
+        "de 1/3 a 2/3": {
+         "cobertura": 0.978304,
+         "largura": 433.98419,
+         "votacoes": 507
+        },
+        "menos de 1/3": {
+         "cobertura": null,
+         "largura": null,
+         "votacoes": 0
+        }
+       },
+       "vale_para_o_ganho": false
+      },
+      "quantil": {
+       "geral": 214.679787,
+       "por_faixa": {
+        "2/3 ou mais": {
+         "proprio": false,
+         "quantil": 214.679787,
+         "votacoes_de_calibracao": 95
+        },
+        "de 1/3 a 2/3": {
+         "proprio": true,
+         "quantil": 216.992095,
+         "votacoes_de_calibracao": 1097
+        },
+        "menos de 1/3": {
+         "proprio": false,
+         "quantil": 214.679787,
+         "votacoes_de_calibracao": 0
+        }
+       }
+      },
+      "veredito": "não vence"
+     }
+    },
+    "onde_e_medido": {
+     "dias": 132,
+     "minimo_de_dias": 30,
+     "recorte": null,
+     "tem_veredito": true,
+     "votacoes": 604
+    },
+    "ponto": {
+     "ajuste": {
+      "ajustado_em": [
+       "2021-11-03",
+       "2024-12-31"
+      ],
+      "coeficientes": {
+       "geral": {
+        "constante": 0.190027,
+        "regra-1": 0.011578,
+        "regra-2": -0.010787,
+        "regra-3": 0.995053,
+        "regra-7": 0.227071
+       },
+       "por_valor": {}
+      },
+      "entradas": [
+       "regra-1",
+       "regra-2",
+       "regra-3",
+       "regra-7"
+      ],
+      "familia": "regras",
+      "grupos": null,
+      "linhas_do_periodo": 611234,
+      "parametros": {
+       "c": 1.0
+      },
+      "regras_contadas_em": [
+       "2019-01-01",
+       "2021-10-28"
+      ],
+      "treino": "tudo",
+      "votacoes": 1192,
+      "votos": 463759
+     },
+     "campeao_do_voto": "modelo-regras",
+     "regra_de_participacao": "regra-p2"
+    },
+    "referencia_a_vencer": "sem-modelo",
+    "referencias": {
+     "independente": {
+      "cobertura_na_calibracao": 0.051174,
+      "familia": "independente",
+      "medidas": {
+       "cobertura": {
+        "intervalo": [
+         0.089385,
+         0.156401
+        ],
+        "valor": 0.122517
+       },
+       "erro_do_ponto": {
+        "intervalo": [
+         89.990086,
+         103.400516
+        ],
+        "valor": 96.320061
+       },
+       "escore": {
+        "intervalo": [
+         2820.652378,
+         3344.684894
+        ],
+        "valor": 3065.132275
+       },
+       "largura": {
+        "intervalo": [
+         43.822609,
+         43.901398
+        ],
+        "valor": 43.864475
+       }
+      },
+      "metodo": "independente",
+      "por_faixa": {
+       "faixas": {
+        "2/3 ou mais": {
+         "cobertura": 0.164948,
+         "largura": 43.392385,
+         "votacoes": 97
+        },
+        "de 1/3 a 2/3": {
+         "cobertura": 0.114398,
+         "largura": 43.954796,
+         "votacoes": 507
+        },
+        "menos de 1/3": {
+         "cobertura": null,
+         "largura": null,
+         "votacoes": 0
+        }
+       },
+       "vale_para_o_ganho": false
+      },
+      "quantil": {
+       "geral": 1.96,
+       "por_faixa": null
+      }
+     },
+     "sem-modelo": {
+      "familia": "sem-modelo",
+      "medidas": {
+       "cobertura": {
+        "intervalo": [
+         0.948089,
+         0.981568
+        ],
+        "valor": 0.966887
+       },
+       "erro_do_ponto": {
+        "intervalo": [
+         93.378791,
+         107.067134
+        ],
+        "valor": 99.852649
+       },
+       "escore": {
+        "intervalo": [
+         442.806847,
+         483.116511
+        ],
+        "valor": 459.974503
+       },
+       "largura": {
+        "intervalo": [
+         428.65,
+         428.65
+        ],
+        "valor": 428.65
+       }
+      },
+      "metodo": "sem-modelo",
+      "no_treino_inteiro": {
+       "baixo": 5.0,
+       "cima": 433.65,
+       "mediana": 244.0,
+       "ponto": "o ponto é a mediana do placar no treino; só serve ao erro do ponto e não entra em veredito",
+       "votacoes": 2548
+      },
+      "por_faixa": {
+       "faixas": {
+        "2/3 ou mais": {
+         "cobertura": 0.896907,
+         "largura": 428.65,
+         "votacoes": 97
+        },
+        "de 1/3 a 2/3": {
+         "cobertura": 0.980276,
+         "largura": 428.65,
+         "votacoes": 507
+        },
+        "menos de 1/3": {
+         "cobertura": null,
+         "largura": null,
+         "votacoes": 0
+        }
+       },
+       "vale_para_o_ganho": false
+      }
+     }
+    },
+    "teste": [
+     "2025-01-01",
+     "2026-12-31"
+    ],
+    "treino": [
+     "2019-01-01",
+     "2024-12-31"
+    ],
+    "votacoes_de_teste": 604,
+    "votos_sim": {
+     "calibracao": {
+      "fora_das_linhas": 257,
+      "votos_sim": 275972
+     },
+     "teste": {
+      "fora_das_linhas": 94,
+      "votos_sim": 147157
+     }
+    }
+   },
+   "H2": {
+    "calibracao": {
+     "ajustado_so_em": [
+      "2019-01-01",
+      "2021-10-28"
+     ],
+     "ajuste": {
+      "ajustado_em": [
+       "2020-08-25",
+       "2021-10-28"
+      ],
+      "coeficientes": {
+       "geral": {
+        "constante": -0.212818,
+        "regra-1": -0.011095,
+        "regra-2": 2.382956,
+        "regra-3": -0.409523,
+        "regra-4": 0.442146,
+        "regra-7": 0.495338
+       },
+       "por_valor": {}
+      },
+      "entradas": [
+       "regra-1",
+       "regra-2",
+       "regra-3",
+       "regra-4",
+       "regra-7"
+      ],
+      "familia": "regras",
+      "grupos": null,
+      "linhas_do_periodo": 418898,
+      "parametros": {
+       "c": 1.0
+      },
+      "regras_contadas_em": [
+       "2019-01-01",
+       "2020-08-13"
+      ],
+      "treino": "tudo",
+      "votacoes": 817,
+      "votos": 332991
+     },
+     "dias": 213,
+     "erro_do_ponto": 101.83342,
+     "votacoes": 1192,
+     "votacoes_de": [
+      "2021-11-03",
+      "2024-12-31"
+     ]
+    },
+    "candidatos": {
+     "conforme": {
+      "cobertura_na_calibracao": 0.951342,
+      "comparacao": {
+       "dias": 132,
+       "diferenca_de_escore": {
+        "intervalo": [
+         -8.348218,
+         64.452145
+        ],
+        "valor": 26.169123
+       },
+       "escore": {
+        "metodo": 486.143626,
+        "referencia": 459.974503
+       },
+       "referencia": "sem-modelo",
+       "vale_para_o_veredito": true,
+       "vence_no_escore": false,
+       "votacoes": 604
+      },
+      "comparacoes_informativas": [
+       {
+        "dias": 132,
+        "diferenca_de_escore": {
+         "intervalo": [
+          -2549.238336,
+          -2123.228608
+         ],
+         "valor": -2333.523763
+        },
+        "escore": {
+         "metodo": 486.143626,
+         "referencia": 2819.667389
+        },
+        "referencia": "independente",
+        "vale_para_o_veredito": false,
+        "vence_no_escore": true,
+        "votacoes": 604
+       }
+      ],
+      "condicoes": {
+       "cobertura_na_faixa_aceita": true,
+       "escore_menor_que_o_da_referencia": false,
+       "intervalo_da_cobertura_contem_95": true
+      },
+      "familia": "conforme",
+      "medidas": {
+       "cobertura": {
+        "intervalo": [
+         0.923932,
+         0.960397
+        ],
+        "valor": 0.943709
+       },
+       "erro_do_ponto": {
+        "intervalo": [
+         82.635486,
+         94.405882
+        ],
+        "valor": 88.385584
+       },
+       "escore": {
+        "intervalo": [
+         455.531805,
+         526.770039
+        ],
+        "valor": 486.143626
+       },
+       "largura": {
+        "intervalo": [
+         409.464353,
+         409.464353
+        ],
+        "valor": 409.464353
+       }
+      },
+      "metodo": "ciclo-5-conforme",
+      "motivos": [
+       "escore"
+      ],
+      "parametros": {},
+      "por_faixa": {
+       "faixas": {
+        "2/3 ou mais": {
+         "cobertura": 0.936387,
+         "largura": 409.464353,
+         "votacoes": 393
+        },
+        "de 1/3 a 2/3": {
+         "cobertura": 0.957346,
+         "largura": 409.464353,
+         "votacoes": 211
+        },
+        "menos de 1/3": {
+         "cobertura": null,
+         "largura": null,
+         "votacoes": 0
+        }
+       },
+       "vale_para_o_ganho": false
+      },
+      "quantil": {
+       "geral": 204.732177,
+       "por_faixa": null
+      },
+      "veredito": "não vence"
+     },
+     "conforme-escalado": {
+      "cobertura_na_calibracao": 0.951342,
+      "comparacao": {
+       "dias": 132,
+       "diferenca_de_escore": {
+        "intervalo": [
+         -15.200045,
+         63.034347
+        ],
+        "valor": 21.402673
+       },
+       "escore": {
+        "metodo": 481.377176,
+        "referencia": 459.974503
+       },
+       "referencia": "sem-modelo",
+       "vale_para_o_veredito": true,
+       "vence_no_escore": false,
+       "votacoes": 604
+      },
+      "comparacoes_informativas": [
+       {
+        "dias": 132,
+        "diferenca_de_escore": {
+         "intervalo": [
+          -2551.759012,
+          -2127.927206
+         ],
+         "valor": -2338.290213
+        },
+        "escore": {
+         "metodo": 481.377176,
+         "referencia": 2819.667389
+        },
+        "referencia": "independente",
+        "vale_para_o_veredito": false,
+        "vence_no_escore": true,
+        "votacoes": 604
+       }
+      ],
+      "condicoes": {
+       "cobertura_na_faixa_aceita": true,
+       "escore_menor_que_o_da_referencia": false,
+       "intervalo_da_cobertura_contem_95": true
+      },
+      "familia": "conforme-escalado",
+      "medidas": {
+       "cobertura": {
+        "intervalo": [
+         0.923794,
+         0.960246
+        ],
+        "valor": 0.943709
+       },
+       "erro_do_ponto": {
+        "intervalo": [
+         82.635486,
+         94.405882
+        ],
+        "valor": 88.385584
+       },
+       "escore": {
+        "intervalo": [
+         448.674999,
+         524.638869
+        ],
+        "valor": 481.377176
+       },
+       "largura": {
+        "intervalo": [
+         399.058762,
+         401.632009
+        ],
+        "valor": 400.292687
+       }
+      },
+      "metodo": "ciclo-5-conforme-escalado",
+      "motivos": [
+       "escore"
+      ],
+      "parametros": {},
+      "por_faixa": {
+       "faixas": {
+        "2/3 ou mais": {
+         "cobertura": 0.933842,
+         "largura": 394.704148,
+         "votacoes": 393
+        },
+        "de 1/3 a 2/3": {
+         "cobertura": 0.962085,
+         "largura": 410.701673,
+         "votacoes": 211
+        },
+        "menos de 1/3": {
+         "cobertura": null,
+         "largura": null,
+         "votacoes": 0
+        }
+       },
+       "vale_para_o_ganho": false
+      },
+      "quantil": {
+       "geral": 18.999828,
+       "por_faixa": null
+      },
+      "veredito": "não vence"
+     },
+     "conforme-por-faixa": {
+      "cobertura_na_calibracao": 0.952181,
+      "comparacao": {
+       "dias": 132,
+       "diferenca_de_escore": {
+        "intervalo": [
+         26.333619,
+         69.181812
+        ],
+        "valor": 48.217012
+       },
+       "escore": {
+        "metodo": 508.191516,
+        "referencia": 459.974503
+       },
+       "referencia": "sem-modelo",
+       "vale_para_o_veredito": true,
+       "vence_no_escore": false,
+       "votacoes": 604
+      },
+      "comparacoes_informativas": [
+       {
+        "dias": 132,
+        "diferenca_de_escore": {
+         "intervalo": [
+          -2537.03289,
+          -2092.321827
+         ],
+         "valor": -2311.475873
+        },
+        "escore": {
+         "metodo": 508.191516,
+         "referencia": 2819.667389
+        },
+        "referencia": "independente",
+        "vale_para_o_veredito": false,
+        "vence_no_escore": true,
+        "votacoes": 604
+       }
+      ],
+      "condicoes": {
+       "cobertura_na_faixa_aceita": true,
+       "escore_menor_que_o_da_referencia": false,
+       "intervalo_da_cobertura_contem_95": false
+      },
+      "familia": "conforme-por-faixa",
+      "medidas": {
+       "cobertura": {
+        "intervalo": [
+         0.961783,
+         0.986197
+        ],
+        "valor": 0.975166
+       },
+       "erro_do_ponto": {
+        "intervalo": [
+         82.635486,
+         94.405882
+        ],
+        "valor": 88.385584
+       },
+       "escore": {
+        "intervalo": [
+         493.115458,
+         528.332152
+        ],
+        "valor": 508.191516
+       },
+       "largura": {
+        "intervalo": [
+         479.944822,
+         489.75282
+        ],
+        "valor": 484.740382
+       }
+      },
+      "metodo": "ciclo-5-conforme-por-faixa",
+      "motivos": [
+       "escore",
+       "cobertura incompatível com 95%"
+      ],
+      "parametros": {
+       "minimo_por_faixa": 100
+      },
+      "por_faixa": {
+       "faixas": {
+        "2/3 ou mais": {
+         "cobertura": 0.984733,
+         "largura": 525.41513,
+         "votacoes": 393
+        },
+        "de 1/3 a 2/3": {
+         "cobertura": 0.957346,
+         "largura": 408.981252,
+         "votacoes": 211
+        },
+        "menos de 1/3": {
+         "cobertura": null,
+         "largura": null,
+         "votacoes": 0
+        }
+       },
+       "vale_para_o_ganho": false
+      },
+      "quantil": {
+       "geral": 204.732177,
+       "por_faixa": {
+        "2/3 ou mais": {
+         "proprio": true,
+         "quantil": 262.707565,
+         "votacoes_de_calibracao": 100
+        },
+        "de 1/3 a 2/3": {
+         "proprio": true,
+         "quantil": 204.490626,
+         "votacoes_de_calibracao": 1092
+        },
+        "menos de 1/3": {
+         "proprio": false,
+         "quantil": 204.732177,
+         "votacoes_de_calibracao": 0
+        }
+       }
+      },
+      "veredito": "não vence"
+     }
+    },
+    "onde_e_medido": {
+     "dias": 132,
+     "minimo_de_dias": 30,
+     "recorte": null,
+     "tem_veredito": true,
+     "votacoes": 604
+    },
+    "ponto": {
+     "ajuste": {
+      "ajustado_em": [
+       "2021-11-03",
+       "2024-12-31"
+      ],
+      "coeficientes": {
+       "geral": {
+        "constante": -0.08946,
+        "regra-1": -0.005451,
+        "regra-2": 0.797116,
+        "regra-3": 0.613914,
+        "regra-4": 1.039369,
+        "regra-7": 0.783642
+       },
+       "por_valor": {}
+      },
+      "entradas": [
+       "regra-1",
+       "regra-2",
+       "regra-3",
+       "regra-4",
+       "regra-7"
+      ],
+      "familia": "regras",
+      "grupos": null,
+      "linhas_do_periodo": 611314,
+      "parametros": {
+       "c": 1.0
+      },
+      "regras_contadas_em": [
+       "2019-01-01",
+       "2021-10-28"
+      ],
+      "treino": "tudo",
+      "votacoes": 1192,
+      "votos": 464155
+     },
+     "campeao_do_voto": "modelo-regras",
+     "regra_de_participacao": "regra-p3"
+    },
+    "referencia_a_vencer": "sem-modelo",
+    "referencias": {
+     "independente": {
+      "cobertura_na_calibracao": 0.081376,
+      "familia": "independente",
+      "medidas": {
+       "cobertura": {
+        "intervalo": [
+         0.135919,
+         0.197595
+        ],
+        "valor": 0.167219
+       },
+       "erro_do_ponto": {
+        "intervalo": [
+         82.635486,
+         94.405882
+        ],
+        "valor": 88.385584
+       },
+       "escore": {
+        "intervalo": [
+         2595.507652,
+         3049.310918
+        ],
+        "valor": 2819.667389
+       },
+       "largura": {
+        "intervalo": [
+         41.166435,
+         41.431888
+        ],
+        "valor": 41.293725
+       }
+      },
+      "metodo": "independente",
+      "por_faixa": {
+       "faixas": {
+        "2/3 ou mais": {
+         "cobertura": 0.203562,
+         "largura": 40.717218,
+         "votacoes": 393
+        },
+        "de 1/3 a 2/3": {
+         "cobertura": 0.099526,
+         "largura": 42.367504,
+         "votacoes": 211
+        },
+        "menos de 1/3": {
+         "cobertura": null,
+         "largura": null,
+         "votacoes": 0
+        }
+       },
+       "vale_para_o_ganho": false
+      },
+      "quantil": {
+       "geral": 1.96,
+       "por_faixa": null
+      }
+     },
+     "sem-modelo": {
+      "familia": "sem-modelo",
+      "medidas": {
+       "cobertura": {
+        "intervalo": [
+         0.948089,
+         0.981568
+        ],
+        "valor": 0.966887
+       },
+       "erro_do_ponto": {
+        "intervalo": [
+         93.378791,
+         107.067134
+        ],
+        "valor": 99.852649
+       },
+       "escore": {
+        "intervalo": [
+         442.806847,
+         483.116511
+        ],
+        "valor": 459.974503
+       },
+       "largura": {
+        "intervalo": [
+         428.65,
+         428.65
+        ],
+        "valor": 428.65
+       }
+      },
+      "metodo": "sem-modelo",
+      "no_treino_inteiro": {
+       "baixo": 5.0,
+       "cima": 433.65,
+       "mediana": 244.0,
+       "ponto": "o ponto é a mediana do placar no treino; só serve ao erro do ponto e não entra em veredito",
+       "votacoes": 2548
+      },
+      "por_faixa": {
+       "faixas": {
+        "2/3 ou mais": {
+         "cobertura": 0.961832,
+         "largura": 428.65,
+         "votacoes": 393
+        },
+        "de 1/3 a 2/3": {
+         "cobertura": 0.976303,
+         "largura": 428.65,
+         "votacoes": 211
+        },
+        "menos de 1/3": {
+         "cobertura": null,
+         "largura": null,
+         "votacoes": 0
+        }
+       },
+       "vale_para_o_ganho": false
+      }
+     }
+    },
+    "teste": [
+     "2025-01-01",
+     "2026-12-31"
+    ],
+    "treino": [
+     "2019-01-01",
+     "2024-12-31"
+    ],
+    "votacoes_de_teste": 604,
+    "votos_sim": {
+     "calibracao": {
+      "fora_das_linhas": 12,
+      "votos_sim": 275972
+     },
+     "teste": {
+      "fora_das_linhas": 23,
+      "votos_sim": 147157
+     }
+    }
+   },
+   "H3": {
+    "calibracao": {
+     "ajustado_so_em": [
+      "2019-01-01",
+      "2021-10-28"
+     ],
+     "ajuste": {
+      "ajustado_em": [
+       "2019-01-01",
+       "2021-10-28"
+      ],
+      "entradas": [
+       "tipo_proposicao",
+       "origem",
+       "ano_do_mandato",
+       "dep_votos",
+       "dep_taxa_sim",
+       "dep_taxa_sim_no_tipo",
+       "dep_alinhamento_ao_governo",
+       "dep_fidelidade",
+       "dep_participacao",
+       "partido",
+       "part_deputados",
+       "part_taxa_sim_no_tipo",
+       "part_alinhamento_ao_governo",
+       "part_coesao",
+       "autor_do_mesmo_partido",
+       "autor_alinhamento_ao_governo",
+       "dep_voto_anterior_na_proposicao",
+       "objeto",
+       "ordem_no_dia",
+       "dia_votacoes_encerradas",
+       "dia_taxa_sim",
+       "dep_dia_votos",
+       "dep_dia_taxa_sim",
+       "dep_dia_alinhamento_ao_governo",
+       "dep_ultimo_voto_no_dia",
+       "dep_taxa_sim_no_objeto",
+       "part_taxa_sim_no_objeto",
+       "orientacao_do_partido",
+       "origem_da_orientacao",
+       "orientacao_do_governo",
+       "orientacao_da_oposicao",
+       "peso_sim",
+       "peso_nao",
+       "afinidade",
+       "dep_divergencia"
+      ],
+      "familia": "arvores",
+      "grupos": null,
+      "linhas_do_periodo": 695254,
+      "parametros": {
+       "arvores": 200,
+       "folhas": 31,
+       "minimo_por_folha": 50,
+       "taxa_de_aprendizado": 0.1
+      },
+      "treino": "tudo",
+      "votacoes": 1356,
+      "votos": 538255
+     },
+     "dias": 213,
+     "erro_do_ponto": 26.930046,
+     "votacoes": 1192,
+     "votacoes_de": [
+      "2021-11-03",
+      "2024-12-31"
+     ]
+    },
+    "candidatos": {
+     "conforme": {
+      "cobertura_na_calibracao": 0.951342,
+      "comparacao": {
+       "dias": 132,
+       "diferenca_de_escore": {
+        "intervalo": [
+         -118.601489,
+         113.427073
+        ],
+        "valor": -6.250609
+       },
+       "escore": {
+        "metodo": 453.723894,
+        "referencia": 459.974503
+       },
+       "referencia": "sem-modelo",
+       "vale_para_o_veredito": true,
+       "vence_no_escore": false,
+       "votacoes": 604
+      },
+      "comparacoes_informativas": [
+       {
+        "dias": 132,
+        "diferenca_de_escore": {
+         "intervalo": [
+          -984.759389,
+          -725.873859
+         ],
+         "valor": -854.306549
+        },
+        "escore": {
+         "metodo": 453.723894,
+         "referencia": 1308.030443
+        },
+        "referencia": "independente",
+        "vale_para_o_veredito": false,
+        "vence_no_escore": true,
+        "votacoes": 604
+       }
+      ],
+      "condicoes": {
+       "cobertura_na_faixa_aceita": false,
+       "escore_menor_que_o_da_referencia": false,
+       "intervalo_da_cobertura_contem_95": false
+      },
+      "familia": "conforme",
+      "medidas": {
+       "cobertura": {
+        "intervalo": [
+         0.748209,
+         0.858743
+        ],
+        "valor": 0.80298
+       },
+       "erro_do_ponto": {
+        "intervalo": [
+         40.753159,
+         52.696231
+        ],
+        "valor": 46.480194
+       },
+       "escore": {
+        "intervalo": [
+         344.589209,
+         573.452597
+        ],
+        "valor": 453.723894
+       },
+       "largura": {
+        "intervalo": [
+         146.167522,
+         146.167522
+        ],
+        "valor": 146.167522
+       }
+      },
+      "metodo": "ciclo-5-conforme",
+      "motivos": [
+       "escore",
+       "estreito demais",
+       "cobertura incompatível com 95%"
+      ],
+      "parametros": {},
+      "por_faixa": {
+       "faixas": {
+        "2/3 ou mais": {
+         "cobertura": 0.848,
+         "largura": 146.167522,
+         "votacoes": 250
+        },
+        "de 1/3 a 2/3": {
+         "cobertura": 0.721612,
+         "largura": 146.167522,
+         "votacoes": 273
+        },
+        "menos de 1/3": {
+         "cobertura": 0.938272,
+         "largura": 146.167522,
+         "votacoes": 81
+        }
+       },
+       "vale_para_o_ganho": false
+      },
+      "quantil": {
+       "geral": 73.083761,
+       "por_faixa": null
+      },
+      "veredito": "não vence"
+     },
+     "conforme-escalado": {
+      "cobertura_na_calibracao": 0.951342,
+      "comparacao": {
+       "dias": 132,
+       "diferenca_de_escore": {
+        "intervalo": [
+         -151.993538,
+         63.658603
+        ],
+        "valor": -49.329486
+       },
+       "escore": {
+        "metodo": 410.645017,
+        "referencia": 459.974503
+       },
+       "referencia": "sem-modelo",
+       "vale_para_o_veredito": true,
+       "vence_no_escore": false,
+       "votacoes": 604
+      },
+      "comparacoes_informativas": [
+       {
+        "dias": 132,
+        "diferenca_de_escore": {
+         "intervalo": [
+          -1038.913652,
+          -760.179962
+         ],
+         "valor": -897.385426
+        },
+        "escore": {
+         "metodo": 410.645017,
+         "referencia": 1308.030443
+        },
+        "referencia": "independente",
+        "vale_para_o_veredito": false,
+        "vence_no_escore": true,
+        "votacoes": 604
+       }
+      ],
+      "condicoes": {
+       "cobertura_na_faixa_aceita": false,
+       "escore_menor_que_o_da_referencia": false,
+       "intervalo_da_cobertura_contem_95": false
+      },
+      "familia": "conforme-escalado",
+      "medidas": {
+       "cobertura": {
+        "intervalo": [
+         0.769841,
+         0.876085
+        ],
+        "valor": 0.824503
+       },
+       "erro_do_ponto": {
+        "intervalo": [
+         40.753159,
+         52.696231
+        ],
+        "valor": 46.480194
+       },
+       "escore": {
+        "intervalo": [
+         311.937956,
+         520.9865
+        ],
+        "valor": 410.645017
+       },
+       "largura": {
+        "intervalo": [
+         143.424457,
+         147.945423
+        ],
+        "valor": 145.686538
+       }
+      },
+      "metodo": "ciclo-5-conforme-escalado",
+      "motivos": [
+       "escore",
+       "estreito demais",
+       "cobertura incompatível com 95%"
+      ],
+      "parametros": {},
+      "por_faixa": {
+       "faixas": {
+        "2/3 ou mais": {
+         "cobertura": 0.88,
+         "largura": 153.678776,
+         "votacoes": 250
+        },
+        "de 1/3 a 2/3": {
+         "cobertura": 0.736264,
+         "largura": 149.012037,
+         "votacoes": 273
+        },
+        "menos de 1/3": {
+         "cobertura": 0.950617,
+         "largura": 109.810976,
+         "votacoes": 81
+        }
+       },
+       "vale_para_o_ganho": false
+      },
+      "quantil": {
+       "geral": 8.687931,
+       "por_faixa": null
+      },
+      "veredito": "não vence"
+     },
+     "conforme-por-faixa": {
+      "cobertura_na_calibracao": 0.953859,
+      "comparacao": {
+       "dias": 132,
+       "diferenca_de_escore": {
+        "intervalo": [
+         -149.269478,
+         41.514666
+        ],
+        "valor": -58.241217
+       },
+       "escore": {
+        "metodo": 401.733286,
+        "referencia": 459.974503
+       },
+       "referencia": "sem-modelo",
+       "vale_para_o_veredito": true,
+       "vence_no_escore": false,
+       "votacoes": 604
+      },
+      "comparacoes_informativas": [
+       {
+        "dias": 132,
+        "diferenca_de_escore": {
+         "intervalo": [
+          -1059.616578,
+          -761.39805
+         ],
+         "valor": -906.297157
+        },
+        "escore": {
+         "metodo": 401.733286,
+         "referencia": 1308.030443
+        },
+        "referencia": "independente",
+        "vale_para_o_veredito": false,
+        "vence_no_escore": true,
+        "votacoes": 604
+       }
+      ],
+      "condicoes": {
+       "cobertura_na_faixa_aceita": false,
+       "escore_menor_que_o_da_referencia": false,
+       "intervalo_da_cobertura_contem_95": false
+      },
+      "familia": "conforme-por-faixa",
+      "medidas": {
+       "cobertura": {
+        "intervalo": [
+         0.78,
+         0.880272
+        ],
+        "valor": 0.832781
+       },
+       "erro_do_ponto": {
+        "intervalo": [
+         40.753159,
+         52.696231
+        ],
+        "valor": 46.480194
+       },
+       "escore": {
+        "intervalo": [
+         312.563448,
+         502.040792
+        ],
+        "valor": 401.733286
+       },
+       "largura": {
+        "intervalo": [
+         152.54534,
+         159.316386
+        ],
+        "valor": 155.974188
+       }
+      },
+      "metodo": "ciclo-5-conforme-por-faixa",
+      "motivos": [
+       "escore",
+       "estreito demais",
+       "cobertura incompatível com 95%"
+      ],
+      "parametros": {
+       "minimo_por_faixa": 100
+      },
+      "por_faixa": {
+       "faixas": {
+        "2/3 ou mais": {
+         "cobertura": 0.868,
+         "largura": 156.477634,
+         "votacoes": 250
+        },
+        "de 1/3 a 2/3": {
+         "cobertura": 0.791209,
+         "largura": 174.125059,
+         "votacoes": 273
+        },
+        "menos de 1/3": {
+         "cobertura": 0.864198,
+         "largura": 93.245186,
+         "votacoes": 81
+        }
+       },
+       "vale_para_o_ganho": false
+      },
+      "quantil": {
+       "geral": 73.083761,
+       "por_faixa": {
+        "2/3 ou mais": {
+         "proprio": true,
+         "quantil": 78.238817,
+         "votacoes_de_calibracao": 631
+        },
+        "de 1/3 a 2/3": {
+         "proprio": true,
+         "quantil": 87.062529,
+         "votacoes_de_calibracao": 163
+        },
+        "menos de 1/3": {
+         "proprio": true,
+         "quantil": 46.622593,
+         "votacoes_de_calibracao": 398
+        }
+       }
+      },
+      "veredito": "não vence"
+     }
+    },
+    "onde_e_medido": {
+     "dias": 132,
+     "minimo_de_dias": 30,
+     "recorte": null,
+     "tem_veredito": true,
+     "votacoes": 604
+    },
+    "ponto": {
+     "ajuste": {
+      "ajustado_em": [
+       "2019-01-01",
+       "2024-12-31"
+      ],
+      "entradas": [
+       "tipo_proposicao",
+       "origem",
+       "ano_do_mandato",
+       "dep_votos",
+       "dep_taxa_sim",
+       "dep_taxa_sim_no_tipo",
+       "dep_alinhamento_ao_governo",
+       "dep_fidelidade",
+       "dep_participacao",
+       "partido",
+       "part_deputados",
+       "part_taxa_sim_no_tipo",
+       "part_alinhamento_ao_governo",
+       "part_coesao",
+       "autor_do_mesmo_partido",
+       "autor_alinhamento_ao_governo",
+       "dep_voto_anterior_na_proposicao",
+       "objeto",
+       "ordem_no_dia",
+       "dia_votacoes_encerradas",
+       "dia_taxa_sim",
+       "dep_dia_votos",
+       "dep_dia_taxa_sim",
+       "dep_dia_alinhamento_ao_governo",
+       "dep_ultimo_voto_no_dia",
+       "dep_taxa_sim_no_objeto",
+       "part_taxa_sim_no_objeto",
+       "orientacao_do_partido",
+       "origem_da_orientacao",
+       "orientacao_do_governo",
+       "orientacao_da_oposicao",
+       "peso_sim",
+       "peso_nao",
+       "afinidade",
+       "dep_divergencia"
+      ],
+      "familia": "arvores",
+      "grupos": null,
+      "linhas_do_periodo": 1306568,
+      "parametros": {
+       "arvores": 200,
+       "folhas": 31,
+       "minimo_por_folha": 50,
+       "taxa_de_aprendizado": 0.1
+      },
+      "treino": "tudo",
+      "votacoes": 2548,
+      "votos": 1002410
+     },
+     "campeao_do_voto": "modelo-arvores",
+     "regra_de_participacao": "regra-p5"
+    },
+    "referencia_a_vencer": "sem-modelo",
+    "referencias": {
+     "independente": {
+      "cobertura_na_calibracao": 0.356544,
+      "familia": "independente",
+      "medidas": {
+       "cobertura": {
+        "intervalo": [
+         0.197344,
+         0.286141
+        ],
+        "valor": 0.240066
+       },
+       "erro_do_ponto": {
+        "intervalo": [
+         40.753159,
+         52.696231
+        ],
+        "valor": 46.480194
+       },
+       "escore": {
+        "intervalo": [
+         1094.512985,
+         1542.40952
+        ],
+        "valor": 1308.030443
+       },
+       "largura": {
+        "intervalo": [
+         32.356604,
+         33.376536
+        ],
+        "valor": 32.866931
+       }
+      },
+      "metodo": "independente",
+      "por_faixa": {
+       "faixas": {
+        "2/3 ou mais": {
+         "cobertura": 0.268,
+         "largura": 34.669982,
+         "votacoes": 250
+        },
+        "de 1/3 a 2/3": {
+         "cobertura": 0.157509,
+         "largura": 33.617164,
+         "votacoes": 273
+        },
+        "menos de 1/3": {
+         "cobertura": 0.432099,
+         "largura": 24.773392,
+         "votacoes": 81
+        }
+       },
+       "vale_para_o_ganho": false
+      },
+      "quantil": {
+       "geral": 1.96,
+       "por_faixa": null
+      }
+     },
+     "sem-modelo": {
+      "familia": "sem-modelo",
+      "medidas": {
+       "cobertura": {
+        "intervalo": [
+         0.948089,
+         0.981568
+        ],
+        "valor": 0.966887
+       },
+       "erro_do_ponto": {
+        "intervalo": [
+         93.378791,
+         107.067134
+        ],
+        "valor": 99.852649
+       },
+       "escore": {
+        "intervalo": [
+         442.806847,
+         483.116511
+        ],
+        "valor": 459.974503
+       },
+       "largura": {
+        "intervalo": [
+         428.65,
+         428.65
+        ],
+        "valor": 428.65
+       }
+      },
+      "metodo": "sem-modelo",
+      "no_treino_inteiro": {
+       "baixo": 5.0,
+       "cima": 433.65,
+       "mediana": 244.0,
+       "ponto": "o ponto é a mediana do placar no treino; só serve ao erro do ponto e não entra em veredito",
+       "votacoes": 2548
+      },
+      "por_faixa": {
+       "faixas": {
+        "2/3 ou mais": {
+         "cobertura": 0.92,
+         "largura": 428.65,
+         "votacoes": 250
+        },
+        "de 1/3 a 2/3": {
+         "cobertura": 1.0,
+         "largura": 428.65,
+         "votacoes": 273
+        },
+        "menos de 1/3": {
+         "cobertura": 1.0,
+         "largura": 428.65,
+         "votacoes": 81
+        }
+       },
+       "vale_para_o_ganho": false
+      }
+     }
+    },
+    "teste": [
+     "2025-01-01",
+     "2026-12-31"
+    ],
+    "treino": [
+     "2019-01-01",
+     "2024-12-31"
+    ],
+    "votacoes_de_teste": 604,
+    "votos_sim": {
+     "calibracao": {
+      "fora_das_linhas": 12,
+      "votos_sim": 275972
+     },
+     "teste": {
+      "fora_das_linhas": 23,
+      "votos_sim": 147157
+     }
+    }
+   }
+  }
+ },
+ "usos_anteriores_da_rodada_3": 4,
+ "versoes": {
+  "dependencias": {
+   "cloudpickle": "3.1.3",
+   "contourpy": "1.4.0",
+   "cycler": "0.12.1",
+   "fonttools": "4.69.1",
+   "iniconfig": "2.3.1",
+   "joblib": "1.6.0",
+   "kiwisolver": "1.5.1",
+   "matplotlib": "3.11.2",
+   "narwhals": "2.31.0",
+   "numpy": "2.5.3",
+   "packaging": "26.4",
+   "pandas": "3.0.5",
+   "pillow": "13.0.0",
+   "pluggy": "1.7.0",
+   "pyarrow": "24.0.0",
+   "pygments": "2.21.1",
+   "pyparsing": "3.3.4",
+   "pytest": "9.1.1",
+   "python-dateutil": "4.0.0",
+   "scikit-learn": "1.10.0",
+   "scipy": "1.18.1",
+   "threadpoolctl": "3.8.0",
+   "tzdata": "2026.6"
+  },
+  "python": "3.13.18"
+ }
+}
