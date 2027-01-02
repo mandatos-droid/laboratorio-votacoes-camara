@@ -1,0 +1,23 @@
+{
+ "captura": "2027-01-02",
+ "capturado_em": "2027-01-02T09:30:07Z",
+ "visto_de": "2027-01-02T06:30:07",
+ "primeira": false,
+ "codigo_da_base": "f899b704f039f0fc984452243498600460d934a4fb2051f45648db2e7484183a",
+ "codigo_mudou": false,
+ "unidades": 56220,
+ "mudancas": {
+  "nova": 0,
+  "alterada": 0,
+  "removida": 0
+ },
+ "mudancas_por_tabela": {},
+ "linhas_guardadas": {
+  "desenvolvimento": 0,
+  "posterior": 0
+ },
+ "so_impressao_digital": [
+  "prova"
+ ],
+ "sha256_do_livro": "e5908b490bf45a2567442e9c67ba51d3b584f29ad2f3cf75af52e7862f58586e"
+}
